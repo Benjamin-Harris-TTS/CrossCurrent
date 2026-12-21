@@ -19,3 +19,12 @@ gradle-app.setting
 .project
 # JDT-specific (Eclipse Java Development Tools)
 .classpath
+.idea/
+*.iml
+.DS_Store
+run/
+*.jar
+!gradle/wrapper/gradle-wrapper.jar
+out/
+.vscode/
+*.log
