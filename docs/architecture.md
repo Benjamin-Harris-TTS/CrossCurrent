@@ -194,6 +194,13 @@ same commands, so anything you can do in one you can do in the other.
   how many regions it holds leases for and lease status (healthy, renewing,
   expired).
 - No region map; the workers table shows how many regions each one holds.
+- **Watchdog:** a timer for each worker showing how long since its last
+  heartbeat or tick, filling up toward the timeout (for example 10s). If it
+  hits the timeout, the watchdog triggers: the worker's leases are released,
+  a thread dump is saved if the worker is frozen, and it can be restarted.
+- **Trigger history:** a list of past watchdog triggers with the time, the
+  worker, what happened (no heartbeat, a tick that took too long) and what
+  was done about it.
 - **Player list:** every connected player and which worker they're on.
 
 **Commands with highlighting and autofill**

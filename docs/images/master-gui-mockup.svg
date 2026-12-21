@@ -133,7 +133,7 @@
 <text x="184.0" y="628" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" font-size="13" font-weight="normal" fill="#AAAAAA" text-anchor="start">worker-a</text>
 <text x="184.0" y="650" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" font-size="13" font-weight="normal" fill="#FFFF55" text-anchor="start">worker-b</text>
 <text x="184.0" y="672" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" font-size="13" font-weight="normal" fill="#AAAAAA" text-anchor="start">worker-c</text>
-<rect x="644" y="48" width="304" height="628" fill="none" stroke="#A8A8A8" stroke-width="1" rx="3"/>
+<rect x="644" y="48" width="304" height="332" fill="none" stroke="#A8A8A8" stroke-width="1" rx="3"/>
 <rect x="654" y="40" width="96.4" height="16" fill="#ECECEC"/>
 <text x="659" y="52" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12" font-weight="bold" fill="#1E1E1E" text-anchor="start">Players (41)</text>
 <rect x="652" y="62" width="288" height="28" fill="#FFFFFF"/>
@@ -166,35 +166,41 @@
 <rect x="652" y="314" width="288" height="28" fill="#F1F1F1"/>
 <text x="662" y="332" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12" font-weight="normal" fill="#1E1E1E" text-anchor="start">IronIvy</text>
 <text x="930" y="332" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12" font-weight="normal" fill="#666666" text-anchor="end">Worker A</text>
-<rect x="652" y="342" width="288" height="28" fill="#FFFFFF"/>
-<text x="662" y="360" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12" font-weight="normal" fill="#1E1E1E" text-anchor="start">EnderEmma</text>
-<text x="930" y="360" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12" font-weight="normal" fill="#666666" text-anchor="end">Worker B</text>
-<rect x="652" y="370" width="288" height="28" fill="#F1F1F1"/>
-<text x="662" y="388" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12" font-weight="normal" fill="#1E1E1E" text-anchor="start">BlockBob</text>
-<text x="930" y="388" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12" font-weight="normal" fill="#666666" text-anchor="end">Worker C</text>
-<rect x="652" y="398" width="288" height="28" fill="#FFFFFF"/>
-<text x="662" y="416" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12" font-weight="normal" fill="#1E1E1E" text-anchor="start">LavaLuke</text>
-<text x="930" y="416" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12" font-weight="normal" fill="#666666" text-anchor="end">Worker B</text>
-<rect x="652" y="426" width="288" height="28" fill="#F1F1F1"/>
-<text x="662" y="444" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12" font-weight="normal" fill="#1E1E1E" text-anchor="start">OakOliver</text>
-<text x="930" y="444" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12" font-weight="normal" fill="#666666" text-anchor="end">Worker A</text>
-<rect x="652" y="454" width="288" height="28" fill="#FFFFFF"/>
-<text x="662" y="472" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12" font-weight="normal" fill="#1E1E1E" text-anchor="start">TorchTina</text>
-<text x="930" y="472" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12" font-weight="normal" fill="#666666" text-anchor="end">Worker B</text>
-<rect x="652" y="482" width="288" height="28" fill="#F1F1F1"/>
-<text x="662" y="500" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12" font-weight="normal" fill="#1E1E1E" text-anchor="start">DiamondDan</text>
-<text x="930" y="500" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12" font-weight="normal" fill="#666666" text-anchor="end">Worker A</text>
-<rect x="652" y="510" width="288" height="28" fill="#FFFFFF"/>
-<text x="662" y="528" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12" font-weight="normal" fill="#1E1E1E" text-anchor="start">GravelGus</text>
-<text x="930" y="528" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12" font-weight="normal" fill="#666666" text-anchor="end">Worker B</text>
-<rect x="652" y="538" width="288" height="28" fill="#F1F1F1"/>
-<text x="662" y="556" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12" font-weight="normal" fill="#1E1E1E" text-anchor="start">QuartzQuinn</text>
-<text x="930" y="556" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12" font-weight="normal" fill="#666666" text-anchor="end">Worker C</text>
-<rect x="652" y="566" width="288" height="28" fill="#FFFFFF"/>
-<text x="662" y="584" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12" font-weight="normal" fill="#1E1E1E" text-anchor="start">SnowySue</text>
-<text x="930" y="584" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12" font-weight="normal" fill="#666666" text-anchor="end">Worker B</text>
-<rect x="652" y="594" width="288" height="28" fill="#F1F1F1"/>
-<text x="662" y="612" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12" font-weight="normal" fill="#1E1E1E" text-anchor="start">BeaconBen</text>
-<text x="930" y="612" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12" font-weight="normal" fill="#666666" text-anchor="end">Worker A</text>
-<text x="796" y="662" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="11" font-weight="normal" fill="#777777" text-anchor="middle">... and 21 more</text>
+<text x="796" y="366" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="11" font-weight="normal" fill="#777777" text-anchor="middle">... and 31 more</text>
+<rect x="644" y="394" width="304" height="282" fill="none" stroke="#A8A8A8" stroke-width="1" rx="3"/>
+<rect x="654" y="386" width="168.4" height="16" fill="#ECECEC"/>
+<text x="659" y="398" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12" font-weight="bold" fill="#1E1E1E" text-anchor="start">Watchdog (timeout 10s)</text>
+<rect x="652" y="408" width="288" height="26" fill="#FFFFFF"/>
+<text x="660" y="425" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12" font-weight="normal" fill="#1E1E1E" text-anchor="start">Worker A</text>
+<rect x="728" y="416" width="130" height="10" fill="#E2E2E2" rx="2"/>
+<rect x="728" y="416" width="6" height="10" fill="#2E8B57" rx="2"/>
+<text x="932" y="425" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="bold" fill="#2E8B57" text-anchor="end">0.1s</text>
+<rect x="652" y="434" width="288" height="26" fill="#F1F1F1"/>
+<text x="660" y="451" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12" font-weight="normal" fill="#1E1E1E" text-anchor="start">Worker B</text>
+<rect x="728" y="442" width="130" height="10" fill="#E2E2E2" rx="2"/>
+<rect x="728" y="442" width="42" height="10" fill="#C27A12" rx="2"/>
+<text x="932" y="451" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="bold" fill="#C27A12" text-anchor="end">3.2s</text>
+<rect x="652" y="460" width="288" height="26" fill="#FFFFFF"/>
+<text x="660" y="477" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12" font-weight="normal" fill="#1E1E1E" text-anchor="start">Worker C</text>
+<rect x="728" y="468" width="130" height="10" fill="#E2E2E2" rx="2"/>
+<rect x="728" y="468" width="3" height="10" fill="#2E8B57" rx="2"/>
+<text x="932" y="477" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="bold" fill="#2E8B57" text-anchor="end">0.0s</text>
+<rect x="652" y="486" width="288" height="26" fill="#F1F1F1"/>
+<text x="660" y="503" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12" font-weight="normal" fill="#1E1E1E" text-anchor="start">Worker D</text>
+<rect x="728" y="494" width="130" height="10" fill="#E2E2E2" rx="2"/>
+<rect x="728" y="494" width="130" height="10" fill="#C0392B" rx="2"/>
+<text x="932" y="503" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="bold" fill="#C0392B" text-anchor="end">Triggered</text>
+<text x="656" y="534" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12" font-weight="bold" fill="#1E1E1E" text-anchor="start">Trigger history</text>
+<rect x="652" y="542" width="288" height="42" fill="#FFFFFF"/>
+<text x="660" y="559" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="normal" fill="#555555" text-anchor="start">20:21:22</text>
+<text x="932" y="559" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12" font-weight="bold" fill="#1E1E1E" text-anchor="end">Worker D</text>
+<text x="660" y="576" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="normal" fill="#333333" text-anchor="start">No heartbeat for 10s → leases reassigned</text>
+<rect x="652" y="584" width="288" height="42" fill="#F1F1F1"/>
+<text x="660" y="601" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="normal" fill="#555555" text-anchor="start">19:47:03</text>
+<text x="932" y="601" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12" font-weight="bold" fill="#1E1E1E" text-anchor="end">Worker B</text>
+<text x="660" y="618" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="normal" fill="#333333" text-anchor="start">Tick took 12.4s → thread dump saved</text>
+<rect x="652" y="626" width="288" height="42" fill="#FFFFFF"/>
+<text x="660" y="643" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="normal" fill="#555555" text-anchor="start">Yesterday 23:14</text>
+<text x="932" y="643" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12" font-weight="bold" fill="#1E1E1E" text-anchor="end">Worker C</text>
+<text x="660" y="660" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="normal" fill="#333333" text-anchor="start">No heartbeat for 10s → restarted</text>
 </svg>
