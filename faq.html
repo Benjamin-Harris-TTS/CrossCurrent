@@ -34,6 +34,36 @@ section div[style*="border: 1px solid #A8A8A8"][data-shown]:hover{transform:tran
 [data-theme]{transition:background-color .3s ease,color .3s ease}
 @keyframes cc-stripes-move{from{background-position:0 0}to{background-position:28px 0}}
 @media (prefers-reduced-motion: no-preference){.cc-stripes{animation:cc-stripes-move 1.2s linear infinite;will-change:background-position}}
+/* Top bar menu (phones and small tablets) */
+header{position:relative;z-index:50}
+.cc-menu{display:contents}
+.cc-menu-btn{display:none;align-items:center;gap:10px;font:inherit;font-size:14px;color:#FFFFFF;background:transparent;border:1px solid #5A5D62;border-radius:6px;padding:10px 14px;min-height:44px;cursor:pointer}
+.cc-menu-btn:hover{background:#3A3D42}
+.cc-menu-btn:focus-visible{outline:2px solid #FFFFFF;outline-offset:2px}
+.cc-burger{position:relative;width:16px;height:12px;flex:none}
+.cc-burger i{position:absolute;left:0;width:16px;height:2px;border-radius:2px;background:currentColor;transition:transform .25s ease,opacity .2s ease,top .25s ease}
+.cc-burger i:nth-child(1){top:0}.cc-burger i:nth-child(2){top:5px}.cc-burger i:nth-child(3){top:10px}
+.cc-menu-btn[aria-expanded="true"] .cc-burger i:nth-child(1){top:5px;transform:rotate(45deg)}
+.cc-menu-btn[aria-expanded="true"] .cc-burger i:nth-child(2){opacity:0}
+.cc-menu-btn[aria-expanded="true"] .cc-burger i:nth-child(3){top:5px;transform:rotate(-45deg)}
+@media (max-width: 1000px){
+.cc-menu-btn{display:inline-flex}
+nav > a{display:inline-flex;align-items:center;min-height:44px;box-sizing:border-box}
+.cc-menu{display:flex;flex-direction:column;position:absolute;top:calc(100% + 8px);right:16px;width:min(280px,calc(100vw - 32px));box-sizing:border-box;padding:8px;background:var(--cc-panel);color:var(--cc-text);border:1px solid var(--cc-border2);border-radius:14px;box-shadow:0 16px 40px rgba(0,0,0,.22),0 2px 6px rgba(0,0,0,.08);transform-origin:top right;opacity:0;visibility:hidden;transform:translateY(-8px) scale(.96);pointer-events:none;transition:opacity .2s ease,transform .25s cubic-bezier(.2,.8,.2,1),visibility 0s linear .25s}
+.cc-menu.cc-open{opacity:1;visibility:visible;transform:none;pointer-events:auto;transition:opacity .2s ease,transform .25s cubic-bezier(.2,.8,.2,1),visibility 0s}
+.cc-menu > a{color:var(--cc-text) !important;padding:12px 14px !important;border-radius:8px;font-size:15px;font-weight:500}
+.cc-menu > a:hover{background:var(--cc-zebra);opacity:1}
+.cc-menu > a:focus-visible{outline:2px solid var(--cc-link);outline-offset:-2px}
+.cc-menu .cc-switch{color:var(--cc-text);justify-content:space-between;padding:10px 14px;margin-bottom:6px;border-bottom:1px solid var(--cc-line);border-radius:8px 8px 0 0;font-size:15px;font-weight:500}
+.cc-menu .cc-switch input:checked + .cc-track{background:var(--cc-link)}
+.cc-menu .cc-switch input:focus-visible + .cc-track{outline-color:var(--cc-link)}
+.cc-menu > *{opacity:0;transform:translateY(-4px);transition:opacity .2s ease,transform .25s ease}
+.cc-menu.cc-open > *{opacity:1;transform:none}
+.cc-menu.cc-open > :nth-child(2){transition-delay:.03s}.cc-menu.cc-open > :nth-child(3){transition-delay:.06s}
+.cc-menu.cc-open > :nth-child(4){transition-delay:.09s}.cc-menu.cc-open > :nth-child(5){transition-delay:.12s}
+.cc-menu.cc-open > :nth-child(6){transition-delay:.15s}.cc-menu.cc-open > :nth-child(7){transition-delay:.18s}
+}
+@media (prefers-reduced-motion: reduce){.cc-menu,.cc-menu > *,.cc-burger i{transition:none !important}}
 </style>
 </head>
 <body>
@@ -48,12 +78,15 @@ section div[style*="border: 1px solid #A8A8A8"][data-shown]:hover{transform:tran
 <svg width="28" height="28" viewBox="0 0 64 64" aria-hidden="true"><rect x="4" y="4" width="30" height="34" rx="3" fill="#6AA8E8"/><rect x="38" y="4" width="22" height="18" rx="3" fill="#9A85E0"/><rect x="38" y="26" width="9" height="12" rx="2" fill="#5CC093"/><rect x="51" y="26" width="9" height="12" rx="2" fill="#E9A24C"/><rect x="4" y="42" width="56" height="18" rx="3" fill="#5CC093"/></svg>
 <span style="font-weight: 800; font-size: 18px; letter-spacing: -0.01em">CrossCurrent</span>
 </div>
-<nav style="display: flex; flex-wrap: wrap; gap: 4px; align-items: center; font-size: 14px">
+<nav aria-label="Main" style="display: flex; flex-wrap: wrap; gap: 4px; align-items: center; font-size: 14px">
+<button type="button" class="cc-menu-btn" aria-expanded="false" aria-controls="cc-menu"><span class="cc-burger" aria-hidden="true"><i></i><i></i><i></i></span>Menu</button>
+<div class="cc-menu" id="cc-menu">
 <label class="cc-switch"><span>Dark mode</span><input type="checkbox" role="switch" id="cc-theme-toggle"><span class="cc-track" aria-hidden="true"></span></label>
 <a href="index.html" style="color: #D6D6D6; text-decoration: none; padding: 12px 10px">Home</a>
 <a href="equipment.html" style="color: #D6D6D6; text-decoration: none; padding: 12px 10px">Equipment</a>
-<a href="https://github.com/Benjamin-Harris-TTS/Beige/issues/new" style="color: #D6D6D6; text-decoration: none; padding: 12px 10px">Contact the dev</a>
-<a href="https://github.com/Benjamin-Harris-TTS/Beige" style="color: #FFFFFF; text-decoration: none; padding: 10px 14px; border: 1px solid #5A5D62; border-radius: 6px">GitHub</a>
+<a href="https://github.com/Benjamin-Harris-TTS/CrossCurrent/issues/new" style="color: #D6D6D6; text-decoration: none; padding: 12px 10px">Contact the dev</a>
+</div>
+<a href="https://github.com/Benjamin-Harris-TTS/CrossCurrent" style="color: #FFFFFF; text-decoration: none; padding: 10px 14px; border: 1px solid #5A5D62; border-radius: 6px">GitHub</a>
 </nav>
 </div>
 </header>
@@ -79,7 +112,7 @@ section div[style*="border: 1px solid #A8A8A8"][data-shown]:hover{transform:tran
 <footer style="background: #2B2D30; color: #C9C9C9">
 <div style="max-width: 1200px; margin: 0 auto; padding: 32px 24px; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 16px; font-size: 14px">
 <div><span style="color: #FFFFFF; font-weight: 700">CrossCurrent</span> · Open source under GPLv3 · Not affiliated with Mojang or PaperMC</div>
-<div style="display: flex; flex-wrap: wrap; gap: 20px"><a href="https://github.com/Benjamin-Harris-TTS/Beige/issues/new" style="color: #FFFFFF">Contact the dev</a><a href="https://github.com/Benjamin-Harris-TTS/Beige" style="color: #FFFFFF">View on GitHub</a></div>
+<div style="display: flex; flex-wrap: wrap; gap: 20px"><a href="https://github.com/Benjamin-Harris-TTS/CrossCurrent/issues/new" style="color: #FFFFFF">Contact the dev</a><a href="https://github.com/Benjamin-Harris-TTS/CrossCurrent" style="color: #FFFFFF">View on GitHub</a></div>
 </div>
 </footer>
 
