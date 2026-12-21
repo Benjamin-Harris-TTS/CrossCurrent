@@ -131,9 +131,27 @@ for faster reloads. The journal is always the official copy.
   (for example, a strong machine at 2 and a small VM at 1), and the master
   also uses live stats to give stronger workers more regions.
 
+**Dynamic leasing (Decided)**
+- Leases move automatically based on how each worker is performing. If a
+  worker starts slowing down badly, its regions are moved to other machines
+  that have room.
+- The **master** makes the move, not the struggling worker, so two workers
+  never fight over the same region. A worker that knows it's in trouble can
+  send an **"overloaded" signal** so the master acts right away instead of
+  waiting to notice.
+- Regions move **one at a time**, starting with the ones that cost the most
+  tick time, until the worker is healthy again.
+- Each region goes to the healthiest worker, taking capacity weights into
+  account.
+- **No ping-pong:** a region that just moved stays put for a cooldown period,
+  and a worker has to stay fast for a while before it's given regions back.
+- Empty regions with no players are released entirely, like unloaded chunks.
+
 Still open:
-- What load signal the master uses (tick time, players, entities).
-- When a region moves, and how to avoid moving it back and forth.
+- Exact thresholds (for example, MSPT above 40 for 5 seconds counts as
+  "slowing down badly").
+- What to do when one region alone is too heavy for any worker (for example,
+  a huge farm or 50 players in one spot).
 
 ## Tool compatibility (Decided)
 
