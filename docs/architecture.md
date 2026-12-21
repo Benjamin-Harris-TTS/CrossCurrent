@@ -485,6 +485,29 @@ keeping entity IDs straight, and the one-tick delay for redstone at borders.
    example with the Chunky plugin) means border generation only matters at
    the edge of the explored world.
 
+## Mob spawning (Decided)
+
+Goal: spawning works **the same as default Minecraft/Paper**, including at
+borders.
+
+- **Default mob caps and settings.** Each player has the normal local mob
+  cap, with the same rules and limits as Paper. Spawn settings come from the
+  master's config, so every worker uses the same values.
+- **Each worker only spawns mobs in chunks it owns**, never into a
+  neighbor's chunks.
+- **A player's cap is split by area.** Near a border, a player's spawnable
+  chunks are on more than one worker. Each worker may fill only its share of
+  that player's cap, based on how many of those chunks it owns (for example
+  60% on Worker A and 40% on Worker B), so together they never go over the
+  normal cap.
+- **Mobs across the border count too.** Each worker already sees its
+  neighbors' mobs in the border zone and counts them when checking whether a
+  player's area is full, so mobs wandering across don't cause extra spawns.
+- **Despawning** is handled by whichever worker owns the mob, using the
+  normal rules.
+- **Mob farms** work like vanilla: the master avoids putting borders through
+  busy areas, so most farms sit inside one region.
+
 ## Player and plugin data (Decided)
 
 - Player data (inventories, advancements, positions) and plugin data
