@@ -99,20 +99,16 @@ chunks are in its RAM, and every save goes to the shared chunk journal.
 **Handing off a region**
 
 ```mermaid
-sequenceDiagram
-    participant A as Worker A (old owner)
-    participant M as Master
-    participant J as Chunk journal
-    participant B as Worker B (new owner)
-    M->>A: Release region 5
-    A->>J: Save last changes (version 42)
-    A->>J: Seal region 5
-    A->>A: Unload chunks from RAM
-    M->>B: Lease region 5, version 43
-    B->>J: Load latest chunks
-    Note over B: B now runs region 5
-    A--xJ: Any late save with version 42 is rejected
+flowchart LR
+    A[Worker A<br/>old owner] -->|1. save and seal| J[Chunk journal]
+    M[Master] -. 2. new lease, higher version .-> B[Worker B<br/>new owner]
+    J -->|3. load chunks| B
 ```
+
+1. Worker A saves its last changes, seals the region and unloads it from RAM.
+2. The master gives Worker B a lease with a higher version number.
+3. Worker B loads the latest chunks from the journal and takes over. Any late
+   save from Worker A with the old version is rejected.
 
 If Worker A crashed and never sealed the region, its lease runs out, the
 master issues version 43 to Worker B, and B starts from the last complete
