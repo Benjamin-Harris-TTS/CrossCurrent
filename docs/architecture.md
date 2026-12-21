@@ -1,10 +1,10 @@
-# Architecture
+# Beige architecture
 
 Status: draft. Sections marked **Open** still need a decision.
 
 ## Goal
 
-Let one Minecraft world run across several servers, so large servers can
+Beige lets one Minecraft world run across several servers, so large servers can
 hold more players with better performance. PaperMC is the first target, and
 the design should allow other Java loaders later.
 
