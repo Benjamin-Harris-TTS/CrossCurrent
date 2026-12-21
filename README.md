@@ -1,10 +1,10 @@
-# Beige
+# CrossCurrent
 
 **Dynamic multi-server scaling for Minecraft**
 
 Spreads chunk/region load across multiple servers for higher player counts and smoother gameplay. Built for PaperMC, more loaders planned for the future.
 
-Clean, neutral, and in the background: Beige just works.
+Built for the newest Minecraft versions: many servers, one world, always in motion.
 
 ## Layout
 
