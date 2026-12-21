@@ -9,6 +9,15 @@ CrossCurrent lets one Minecraft world run across several servers, so large
 servers can hold more players with better performance. PaperMC is the first
 target, and the design should allow other Java loaders later.
 
+## Design principle: the master coordinates, it doesn't carry
+
+The workers, gateways and chunk journal are the backbone: they run the
+world, keep players connected and save everything. The master is a
+dispatcher. It decides who does what and handles change (new players, new
+regions, rebalancing, crash recovery), but the live game doesn't run
+through it. If the master goes offline, the world keeps running; nothing new
+gets assigned until it's back.
+
 ## Overview
 
 ![Overview](images/diagram-overview.svg)
@@ -20,7 +29,7 @@ instructions from the master.
 
 | Piece | Job |
 |---|---|
-| Gateway | The only address players connect to. Holds each player's connection and moves it between workers. Custom-built, not Velocity. |
+| Gateway | What players connect to. Holds each player's connection and moves it between workers. Custom-built, not Velocity. A cluster can run several gateways at once. |
 | Master | Decides which worker owns which region, hands out leases, and tells the gateway where each region lives. Never touches gameplay or chunk data. |
 | Workers | Game servers (PaperMC first). Each one runs only the regions it holds a lease for, with those chunks in RAM. |
 | Chunk journal | Shared, append-only storage that every worker saves into. The official copy of the world. |
@@ -47,6 +56,11 @@ instructions from the master.
   that region are moved to the new worker.
 - The gateway and master can start as **one program** for testing, but stay
   separate modules so they can run on separate machines later.
+- **Multiple gateways:** a cluster can run several gateways, all active at
+  once. Gateways make no decisions (they follow the master's routing map), so
+  adding more is simple. Players are spread across them, for example with a
+  DNS record listing every gateway. If a gateway dies, only its players are
+  disconnected and rejoin through another gateway.
 
 ![Routing players](images/diagram-routing.svg)
 
@@ -162,15 +176,63 @@ Most plugins assume one server that sees everything. Expected groups:
 - Where player data, inventories, advancements and plugin data are stored so
   every worker can reach them.
 
-## Failure handling (Open)
+## Failure handling
 
-- Worker crash: covered by lease expiry and the journal (see Storage).
-- Still open: what happens to players connected through a crashed worker, and
-  what happens if the master or gateway goes down.
-- Future: backup masters for large servers, so another master takes over if
-  one dies. These decide who's in charge by voting, so masters run in **odd
-  numbers** (3 or 5) to always have a majority. This applies to masters only,
-  never to workers.
+**Worker or machine crash (Decided):** the machine watchdog and lease expiry
+catch it, and the master reassigns its regions (see Storage). Players stay
+connected through the gateway and see a short freeze.
+
+**Gateway crash (Decided):** with several gateways, only the players on the
+dead gateway are disconnected; they rejoin through another one.
+
+**Master down mode (Decided):** if the master goes offline, the server stays
+live for players already online:
+- **Keeps working:** gameplay in regions that already have owners, chunk
+  loading and generation inside those regions, crossing borders between
+  owned regions (the gateway uses its copy of the routing map), and saving
+  (the chunk journal is on its own machine, not the master's).
+- **Paused until the master returns:** new players can't join (the gateway
+  shows a "server is busy, try again in a moment" message), regions with no
+  owner can't be loaded or generated (players stop at their edge),
+  rebalancing, and recovering regions from a worker that crashes meanwhile.
+- **Leases are frozen:** nothing can renew them, so workers keep running the
+  regions they hold instead of letting the leases expire. When the master
+  returns, it reads the current leases, resumes renewals and reopens joins
+  and new regions.
+- **Cut-off worker vs. dead master:** a worker only enters master down mode
+  if the **gateway agrees** the master is unreachable. If the gateway can
+  still reach the master, the worker is the one cut off and must stop. The
+  journal's version check also rejects any stale saves from it.
+
+**Multiple masters (Future, optional):** one master is enough for most
+servers, because master down mode keeps the game running. Large public
+servers that need rebalancing and joins to never pause can run 3 or 5
+masters that vote on a leader (for example with Raft). Only the leader hands
+out leases; the others keep a live copy and take over within seconds. Masters
+run in **odd numbers** so a vote always has a majority. The master should be
+written so this can be added later without a redesign.
+
+**Still open:** replicating the chunk journal across machines, so storage
+isn't a single point of failure.
+
+## Example deployment: 8 machines
+
+An example cluster of 8 machines (for example Mac minis):
+
+![Example deployment with 8 machines](images/diagram-example-8-machines.svg)
+
+| Machines | Role | Notes |
+|---|---|---|
+| 1-2 | Gateways | Players connect to either one. If one dies, only its players rejoin. |
+| 3 | Master | Leases, watchdog, GUI. If it dies, master down mode keeps the game live. |
+| 4-7 | Workers | Run the regions, load spread across all four. Losing one moves its regions to the other three. |
+| 8 | Storage | Chunk journal and compactor, on mirrored SSDs. Off-machine snapshots to a NAS or cloud. |
+
+- No single machine takes the whole server down, except storage: if machine
+  8 dies, saves stop until it's back. Mirrored drives and off-machine
+  snapshots protect against data loss.
+- Networking: the storage machine and both gateways carry the most traffic,
+  so they should get 10 Gb first.
 
 ## Network and hardware (Recommended)
 
@@ -214,6 +276,9 @@ owners can pick whichever OS they prefer.
   Both are supported and tested before each release. Linux is lighter on RAM
   per VM and the usual choice for game servers.
 - **Development: macOS** on the Mac with Claude Code, plus the master GUI app.
+- **macOS as a server OS** is also allowed, for clusters built from Mac minis
+  (current Apple Silicon Macs don't run Linux well). Each one runs headless,
+  starts CrossCurrent at boot and never sleeps.
   Hackintosh is not supported (macOS Tahoe is the last release for Intel).
 
 **CPU architectures: x86 and ARM**
