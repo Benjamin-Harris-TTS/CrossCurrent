@@ -150,32 +150,37 @@ for faster reloads. The journal is always the official copy.
 
 ## Region ownership
 
-**Dynamic, non-uniform regions (Decided)**
+**Dynamic rectangular regions (Decided)**
 
-![Regions of different sizes and shapes, with a crowd split into small regions](images/diagram-dynamic-regions.svg)
+![Rectangular regions of different sizes, with a crowd split into small ones](images/diagram-dynamic-regions.svg)
 
-- Regions **change size and shape** as players move around, and don't have
-  to be uniform. Quiet areas are covered by a few big regions; busy spots are
-  covered by many small ones spread across workers.
-- The world is divided into small **cells** (a small square group of chunks,
-  for example 4x4 chunks; configurable). A region is a group of cells owned
-  together, and each region still has its own lease and version number.
-- The master changes regions by moving cells between neighboring regions:
-  **growing, shrinking, splitting and merging** them. Moving a border by a
-  few cells is a small handoff, much cheaper than moving a whole region.
-  When cells move, both regions get new lease versions.
-- Shapes stay **compact** (no long thin strips), because every border adds
-  border-zone traffic. The master also avoids drawing borders through busy
-  redstone, using the per-region load numbers.
-- Ownership no longer has to line up with Minecraft's 32x32 region files.
+- **Every region is a rectangle of chunks**, described by **two chunk
+  coordinates**: its two opposite corners, plus the dimension (overworld,
+  nether or end). For example, "overworld, chunk (10, -4) to chunk (25, 3)."
+- Regions **change size** as players move around: quiet areas are covered by
+  a few big rectangles, busy spots by many small ones spread across workers.
+  Sizes don't have to match each other.
+- Regions never overlap. Areas no one is in have no region at all.
+- **Splitting:** a busy rectangle is cut in two along a straight line (left
+  and right, or top and bottom), and each half can go to a different worker.
+- **Merging:** two neighboring rectangles merge back into one when it's quiet,
+  as long as together they still form a rectangle.
+- Each region has its own lease and version number. When a region is split
+  or merged, the new regions get new versions.
+- Rectangles keep things simple: "who owns this chunk?" is a quick check of
+  whether it falls between two corners, borders are straight, regions have
+  few neighbors and corners are simple.
+- A minimum region size (for example 4x4 chunks; configurable) prevents
+  slivers. The master avoids putting split lines through busy redstone,
+  using the per-region load numbers, and cooldowns stop borders from
+  jittering.
+- Ownership doesn't have to line up with Minecraft's 32x32 region files.
   That's fine: workers only write to the journal, and the compactor is the
   only thing that writes region files.
-- Cooldowns apply to border changes too, so borders don't jitter back and
-  forth.
 
 **Crowds in one spot (Decided)**
-1. **Shrink and split:** the region around a crowd is split into smaller
-   regions on different workers, down to the cell size. They merge back
+1. **Shrink and split:** the rectangle around a crowd is split into smaller
+   rectangles on different workers, down to the minimum size. They merge back
    when the crowd leaves.
 2. **Its own worker:** if a small region is still heavy, the master moves
    everything else off that worker so it spends all its time on the crowd.
