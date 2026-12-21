@@ -168,6 +168,10 @@ Most plugins assume one server that sees everything. Expected groups:
 The master gets both a graphical window and a text console. They share the
 same commands, so anything you can do in one you can do in the other.
 
+![Master GUI mockup](images/master-gui-mockup.svg)
+
+*Mockup only. Names and numbers are examples.*
+
 **GUI window**
 - Styled like the Paper/vanilla server window: stat graphs at the top, a log
   in the middle and a command box at the bottom, with the same look and feel.
