@@ -216,6 +216,27 @@ owners can pick whichever OS they prefer.
 - **Development: macOS** on the Mac with Claude Code, plus the master GUI app.
   Hackintosh is not supported (macOS Tahoe is the last release for Intel).
 
+**CPU architectures: x86 and ARM**
+- CrossCurrent runs on both **x86** and **ARM** (Java is the same on both),
+  and a cluster can **mix** them. Capacity weights handle speed differences.
+- ARM suits CrossCurrent well. ARM servers (for example Ampere, AWS Graviton
+  or Hetzner ARM) have many cores and use little power. A single Minecraft
+  server leans on one main thread, but CrossCurrent gives every worker its
+  own main thread, so many cores running many small workers plays to its
+  strengths.
+- Watch for:
+  - **Single-core speed:** typical ARM server cores are slower than modern
+    x86 cores. Give each ARM worker fewer regions, and benchmark.
+  - **Plugins with native code:** a few plugins ship x86-only native code
+    and won't run on ARM until their authors add ARM builds.
+  - **OS:** ARM servers mean Linux in practice, since Windows Server for ARM
+    isn't generally available to install.
+- **Development on the Mac (M4 Pro):** Java and builds run natively. The Mac
+  can run ARM VMs only (Parallels or UTM): ARM Linux and Windows 11 on ARM
+  (not Windows Server) are both useful for catching OS-specific bugs early,
+  including Windows file locking. Multi-machine testing happens on the R715.
+- Test on an ARM Linux VM regularly, not just before releases.
+
 **Windows notes**
 - **File locking:** Windows can block one program from reading a file
   another program has open. The chunk journal and compactor must open
