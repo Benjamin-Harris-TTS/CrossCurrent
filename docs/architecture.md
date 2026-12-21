@@ -203,10 +203,6 @@ Most plugins assume one server that sees everything. Expected groups:
 The master gets both a graphical window and a text console. They share the
 same commands, so anything you can do in one you can do in the other.
 
-![Master GUI mockup](images/master-gui-mockup.svg)
-
-*Mockup only. Names and numbers are examples.*
-
 **GUI window**
 - Styled like the Paper/vanilla server window: stat graphs at the top, a log
   in the middle and a command box at the bottom, with the same look and feel.
@@ -239,7 +235,7 @@ same commands, so anything you can do in one you can do in the other.
 - In the terminal console, tab completion and colors use **JLine**, which
   Paper's console also relies on.
 
-**Example states**
+**Example states** (mockups; names and numbers are examples)
 
 Healthy: every lease renews quietly, with the odd region renewing or being
 unloaded.
