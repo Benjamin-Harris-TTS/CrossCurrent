@@ -40,6 +40,7 @@ the master.
 | Workers | Game servers (PaperMC first). Each one runs only the regions it holds a lease for, with those chunks in RAM. |
 | Chunk journal | Shared, append-only storage that every worker saves into. The official copy of the world. |
 | Compactor | Background process that turns the journal into normal Minecraft region files. |
+| Master GUI and console | Window and terminal for watching machine and worker stats and running commands, with in-game style autofill. |
 | Protocol | The messages between the gateway, master and workers. |
 | Core | Loader-independent region and ownership logic shared by everything. |
 
@@ -161,6 +162,37 @@ Most plugins assume one server that sees everything. Expected groups:
 - Worker crash: covered by lease expiry and the journal (see Storage).
 - Still open: what happens to players connected through a crashed worker, and
   what happens if the master or gateway goes down.
+
+## Master GUI and console (Planned)
+
+The master gets both a graphical window and a text console. They share the
+same commands, so anything you can do in one you can do in the other.
+
+**GUI window**
+- Styled like the Paper/vanilla server window: stat graphs at the top, a log
+  in the middle and a command box at the bottom, with the same look and feel.
+- **Machine stats:** CPU, RAM, disk and network for the computer the master
+  runs on, with live graphs.
+- **Worker stats:** for each worker, TPS/MSPT, player count, RAM, which
+  regions it owns and lease status (healthy, renewing, expired), with graphs.
+- **Player list:** every connected player and which worker they're on.
+
+**Commands with highlighting and autofill**
+- Typing a `/command` shows suggestions and colors each part as you type,
+  the same way the in-game chat box does.
+- Built on **Brigadier**, Mojang's open-source command library (MIT license)
+  that Minecraft itself uses. Define each command once, and Brigadier gives
+  parsing, suggestions and highlighting in both the GUI and the console.
+- In the terminal console, tab completion and colors use **JLine**, which
+  Paper's console also relies on.
+
+**Open questions**
+- The master will usually run on a server with no screen (like a VM on the
+  R715). Options: the GUI runs inside the master and needs a display, or the
+  GUI is a separate app (for example on the Mac) that connects to the master
+  over the network. The second is more flexible.
+- Which commands to start with (for example: list workers, move a region,
+  drain a worker before shutdown, show lease status).
 
 ## Built-in backups (Future)
 
