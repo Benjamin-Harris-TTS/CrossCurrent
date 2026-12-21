@@ -433,6 +433,58 @@ the owner **makes** them.
 **Hardest parts (most testing needed):** a fully seamless gateway switch,
 keeping entity IDs straight, and the one-tick delay for redstone at borders.
 
+## Dimensions and portals (Decided)
+
+- **Each dimension has its own regions.** The overworld, nether and end are
+  each split into their own rectangles (a region's two corners always come
+  with its dimension). A worker can hold regions in more than one dimension
+  at once.
+- **Going through a portal is a handoff:**
+  1. A player steps into a portal on Worker A.
+  2. Worker A works out the arrival point (nether coordinates are the
+     overworld's divided by 8).
+  3. The master checks who owns that spot. If a worker owns it, the player
+     is handed to that worker. If nobody does yet, the master creates a
+     region there and leases it to the **best worker** (most spare traffic,
+     load and RAM).
+  4. The gateway switches the player over.
+- Changing dimension already shows a loading screen in normal Minecraft, so
+  this handoff is completely hidden from players.
+- **Finding or building the arrival portal:** Minecraft searches a large area
+  around the arrival point for an existing portal and builds one if none is
+  found. The master makes sure the arrival region **covers the whole search
+  area**, so one worker can search and build without asking neighbors.
+- **Mobs and items** going through portals are handed off the same way.
+- **The End:** the main island and the dragon fight stay **pinned to one
+  region on one worker** and are never split, so the fight can't get
+  tangled across workers. The outer islands work normally.
+- **`/tp` to another dimension and respawning** in another dimension work the
+  same as a portal handoff.
+
+## World generation (Decided)
+
+1. **Same seed and settings everywhere.** Every worker gets the same seed and
+   generator settings from the master's config, so whichever worker
+   generates a chunk produces exactly the same terrain, biomes and structure
+   layouts.
+2. **The owner generates its own chunks.**
+3. **Border chunks get a temporary generation lease.** New chunks need their
+   neighbors while generating, because trees, ores and structure pieces
+   spill across chunk edges. When a new chunk is on a border, the master
+   gives one worker a short **generation lease over a small area** around it
+   (about 3x3 chunks) so it can generate with full access to the neighbors.
+   The result is saved to the journal and each owner loads its chunks. The
+   master never hands out overlapping generation leases at the same time.
+4. **Structures across borders.** Villages, strongholds and other structures
+   are laid out from the seed, so each piece lands in the same place no
+   matter which worker generates its chunk. Villagers and other mobs created
+   during generation belong to whoever owns the chunk they're in.
+5. **Lighting at borders.** When a chunk's light depends on a neighbor's
+   blocks, the owner recalculates it when border-zone updates arrive.
+6. **Advice for owners:** pre-generating the world before opening (for
+   example with the Chunky plugin) means border generation only matters at
+   the edge of the explored world.
+
 ## Player and plugin data (Decided)
 
 - Player data (inventories, advancements, positions) and plugin data
