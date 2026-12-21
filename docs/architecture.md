@@ -148,10 +148,49 @@ journal entries.
 **Optional later:** workers can keep a local cache of recently owned chunks
 for faster reloads. The journal is always the official copy.
 
-## Region ownership (Proposed)
+## Region ownership
 
-- Regions match Minecraft's region files: **32x32 chunks**. This keeps
-  ownership and region files lined up one-to-one.
+**Dynamic, non-uniform regions (Decided)**
+
+![Regions of different sizes and shapes, with a crowd split into small regions](images/diagram-dynamic-regions.svg)
+
+- Regions **change size and shape** as players move around, and don't have
+  to be uniform. Quiet areas are covered by a few big regions; busy spots are
+  covered by many small ones spread across workers.
+- The world is divided into small **cells** (a small square group of chunks,
+  for example 4x4 chunks; configurable). A region is a group of cells owned
+  together, and each region still has its own lease and version number.
+- The master changes regions by moving cells between neighboring regions:
+  **growing, shrinking, splitting and merging** them. Moving a border by a
+  few cells is a small handoff, much cheaper than moving a whole region.
+  When cells move, both regions get new lease versions.
+- Shapes stay **compact** (no long thin strips), because every border adds
+  border-zone traffic. The master also avoids drawing borders through busy
+  redstone, using the per-region load numbers.
+- Ownership no longer has to line up with Minecraft's 32x32 region files.
+  That's fine: workers only write to the journal, and the compactor is the
+  only thing that writes region files.
+- Cooldowns apply to border changes too, so borders don't jitter back and
+  forth.
+
+**Crowds in one spot (Decided)**
+1. **Shrink and split:** the region around a crowd is split into smaller
+   regions on different workers, down to the cell size. They merge back
+   when the crowd leaves.
+2. **Its own worker:** if a small region is still heavy, the master moves
+   everything else off that worker so it spends all its time on the crowd.
+3. **Gateways take per-player work:** compression and encryption of player
+   traffic happen on the gateways, freeing worker CPU for the game.
+4. **Copies of spawn (owner setting):** areas where nobody builds, like a
+   spawn hub, can run as several identical copies, each holding some of the
+   players.
+5. **Slow only the heavy spot (owner setting, last resort):** the crowded
+   region ticks slower (for example 15 TPS) while the rest of the world
+   stays at full speed.
+6. **Advice for owners:** several spawn points or random teleport on join
+   keep players from piling up in one place.
+- Limit: if hundreds of players stand in the same couple of chunks, that
+  spot still has to run on one worker.
 
 **Number of workers (Decided)**
 - Any number of workers works: 1 for testing, 5, or more. Regions are
@@ -219,8 +258,6 @@ Load is measured by three things: **server traffic, load and RAM usage**.
 
 Still open:
 - Exact default numbers for the rules below (to be tuned in load tests).
-- What to do when one region alone is too heavy for any worker (for example,
-  a huge farm or 50 players in one spot).
 
 ## Tool compatibility (Decided)
 
@@ -337,9 +374,8 @@ the owner **makes** them.
   a **neighbor update** and applied on its next tick.
 - This adds about **one tick of delay** at borders. Most things won't
   notice, but precise redstone timed across a border could break.
-- To limit it: regions are 32x32 chunks (512x512 blocks), so most builds sit
-  inside one region, and the master avoids moving borders through busy
-  redstone areas.
+- To limit it: the master avoids drawing borders through busy redstone
+  areas, so most builds sit inside one region.
 
 **6. Chat, tab list and scoreboards**
 - **Chat:** handled by the gateways, which pass messages to each other so
@@ -496,10 +532,9 @@ tests)
 
 **2. Leader-elected masters** (see Failure handling) become required.
 
-**3. Crowds in one spot:** thousands of players at spawn would land in a few
-regions that no single worker can hold. Needs **smaller, adjustable regions**
-(splitting a busy 32x32 region into smaller pieces on different workers) or
-running busy areas like spawn as several separate copies.
+**3. Crowds in one spot:** handled by dynamic regions and the crowd tools in
+Region ownership; at this size, spawn copies and random spawn points matter
+most.
 
 **4. One world, many locations:** gateways can be worldwide, but workers
 sharing one world need to stay close together (same data center).
