@@ -508,11 +508,18 @@ regions to the other workers.
 
 ![Master GUI, machine failure](images/gui-machine-failure.svg)
 
+**Where the GUI runs (Decided)**
+- The GUI is its own app that connects to the master over the network. It
+  can run **on a separate device** (for example the Mac) or **on the master
+  machine itself**, where it simply connects locally.
+- The master doesn't need a screen; the text console works on its own.
+- The GUI connection requires a **login** and is **encrypted**, and the
+  master's GUI port should only be reachable on the local network or over a
+  VPN, never open to the internet.
+- More than one GUI can be connected at once (for example, two staff
+  members).
+
 **Open questions**
-- The master will usually run on a server with no screen (like a VM on the
-  R715). Options: the GUI runs inside the master and needs a display, or the
-  GUI is a separate app (for example on the Mac) that connects to the master
-  over the network. The second is more flexible.
 - Which commands to start with (for example: list workers, move a region,
   drain a worker before shutdown, show lease status).
 
