@@ -100,9 +100,9 @@ chunks are in its RAM, and every save goes to the shared chunk journal.
 
 ```mermaid
 flowchart LR
-    A[Worker A<br/>old owner] -->|1. save and seal| J[Chunk journal]
-    M[Master] -. 2. new lease, higher version .-> B[Worker B<br/>new owner]
-    J -->|3. load chunks| B
+    A["Worker A (old owner)"] -->|"Step 1: save and seal"| J[Chunk journal]
+    M[Master] -.->|"Step 2: new lease, higher version"| B["Worker B (new owner)"]
+    J -->|"Step 3: load chunks"| B
 ```
 
 1. Worker A saves its last changes, seals the region and unloads it from RAM.
