@@ -306,17 +306,29 @@ tests)
   copy** on another machine. A worker saves to the primary, which sends the
   save to the copy and only confirms it once **both** have it. One storage
   machine dying never loses a confirmed save.
-- **While a copy is missing:** if the copy's machine is down, the primary
-  keeps saving on its own and the region is marked **unprotected** (shown in
-  the GUI) until a new copy is made. A second failure during that window
-  could lose data, so rebuilding the copy happens right away.
+- **Where to save:** the master tells workers. Every lease includes the
+  region's storage location ("region r.4.2, version 42, save to Storage 1").
+  Workers keep a copy of this **storage map**, like the gateway's routing
+  map, and the master sends updates when it changes.
+- **While a copy is missing:** if one of a region's two machines is down, the
+  other keeps saving on its own and the region is marked **unprotected** in
+  the GUI. A second failure before the machine returns could lose recent
+  saves; off-machine snapshots are the fallback.
 - **Version checks:** the primary checks each save's lease version and
   rejects stale ones, the same as the single journal. The master tells
   storage machines the current version whenever it issues a lease.
-- **Storage machine failure:** the master promotes a replica to primary for
-  every region the dead machine held, and has a new copy made on another
-  machine. Workers switch to saving to the new primary. Only one extra
-  machine is involved: the one receiving the new copy.
+- **Storage machine failure:** the master promotes the copy to primary for
+  every region the dead machine held and sends the updated storage map to
+  the workers, which switch to saving to the new primary. No new copy is made
+  on another machine.
+- **When the machine comes back:** it rejoins as the **copy**, catches up on
+  the saves it missed from the new primary, and the regions are protected
+  again.
+- **Master down mode:** workers keep saving using the storage map they
+  already have. If a storage machine also fails while the master is down,
+  saves for its regions wait in the workers' RAM until the master returns
+  and promotes the copy. Workers never switch storage machines on their own,
+  so two machines can never both act as primary.
 - **World files:** each storage machine compacts its own regions into normal
   region files, all written to one shared place (a NAS or S3-compatible
   object storage), so it's still one normal world folder.
