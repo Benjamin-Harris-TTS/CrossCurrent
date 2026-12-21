@@ -215,12 +215,70 @@ Most plugins assume one server that sees everything. Expected groups:
 - **Needs an adapter:** plugins that need the whole world or every player
   (tab lists, global chat).
 
-## Crossing a border (Open)
+## Crossing a border (Proposed)
 
-- How workers see players, mobs and blocks just across the border.
-- How entities are transferred, and who owns one standing on the line.
-- Redstone, pistons, explosions and water/lava flowing across a border.
-- Chat, tab list and scoreboards across all workers.
+![A player crossing from Worker A to Worker B](images/diagram-border-crossing.svg)
+
+**The rule: the owner is always in charge.** Whatever is in a region
+(blocks, mobs, players, chests) is simulated only by the worker holding that
+region's lease. Other workers can **see** it and **ask** for changes, but only
+the owner **makes** them.
+
+**1. Seeing across a border (border zones)**
+- Each worker gets a read-only view of a strip of chunks along its borders
+  that belongs to its neighbors, about as deep as a player can see.
+- The owner of the strip streams changes to its neighbors: blocks placed or
+  broken, mobs moving, players walking.
+- A player near the edge on Worker A sees Worker B's players, mobs and
+  builds as if it were one server. Worker A shows them; Worker B controls
+  them.
+
+**2. A player walking across**
+1. The player walks into a region owned by Worker B. The handoff only
+   happens once they're a few blocks **past** the border, so players walking
+   along the line don't bounce back and forth.
+2. Worker A packages the player (position, speed, inventory, health,
+   effects) and sends it to Worker B, and saves it to storage.
+3. The gateway switches the player's connection to Worker B. B already has
+   the surrounding chunks from its border zone, so the gateway hides the
+   switch: no loading screen and no respawn.
+4. The gateway translates **entity IDs**, since each worker numbers mobs and
+   players differently, so the client never sees a mismatch.
+
+**3. Mobs, items and arrows**
+- Whoever owns the region an entity is in runs it.
+- When one crosses the line, it's handed off to the neighbor in one piece.
+- An entity exactly on the line belongs to the region containing its block
+  position, with the same "few blocks past" margin to prevent flip-flopping.
+
+**4. Doing things across the border**
+- **Hitting a mob on the other side:** Worker A sends Worker B "player X hit
+  mob Y," and B applies the damage.
+- **Opening a chest across the border:** the chest belongs to B, so A asks
+  B; B handles the inventory and sends updates back.
+- **Explosions on the line:** the worker where the explosion starts works
+  out the damage; blocks that break in B's region are sent to B as requests
+  and B removes them.
+
+**5. Redstone, pistons and water**
+- When something at the edge affects a neighbor's block (a redstone signal,
+  a piston push, flowing water or lava), the change is sent to the owner as
+  a **neighbor update** and applied on its next tick.
+- This adds about **one tick of delay** at borders. Most things won't
+  notice, but precise redstone timed across a border could break.
+- To limit it: regions are 32x32 chunks (512x512 blocks), so most builds sit
+  inside one region, and the master avoids moving borders through busy
+  redstone areas.
+
+**6. Chat, tab list and scoreboards**
+- **Chat:** handled by the gateways, which pass messages to each other so
+  everyone sees everyone.
+- **Tab list:** built by the gateways from every worker's player list.
+- **Scoreboards and teams:** stored with player data and synced to all
+  workers.
+
+**Hardest parts (most testing needed):** a fully seamless gateway switch,
+keeping entity IDs straight, and the one-tick delay for redstone at borders.
 
 ## Player and plugin data (Decided)
 

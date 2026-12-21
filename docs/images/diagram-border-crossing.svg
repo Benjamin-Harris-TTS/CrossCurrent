@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="440" viewBox="0 0 900 440">
+<defs>
+<marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#555555"/></marker>
+<marker id="ahs" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M10,0 L0,5 L10,10 z" fill="#555555"/></marker>
+<marker id="ao" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#D98A2B"/></marker>
+</defs>
+<rect width="900" height="440" fill="#ECECEC" rx="8"/>
+<rect x="350" y="26" width="200" height="56" fill="#FFFFFF" stroke="#A8A8A8" rx="4"/>
+<rect x="350" y="26" width="5" height="56" fill="#7B61C9" rx="2"/>
+<text x="452.0" y="51.0" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="13" font-weight="bold" fill="#1E1E1E" text-anchor="middle">Gateway</text>
+<text x="452.0" y="68.0" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="normal" fill="#666666" text-anchor="middle">Switches the connection</text>
+<path d="M400 82 L400 100 L250 100 L250 126" fill="none" stroke="#555555" stroke-width="1.4" marker-end="url(#ah)"/>
+<text x="258" y="118" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="normal" fill="#666666" text-anchor="start">before</text>
+<path d="M500 82 L500 100 L650 100 L650 126" fill="none" stroke="#555555" stroke-width="1.4" marker-end="url(#ah)"/>
+<text x="658" y="118" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="normal" fill="#666666" text-anchor="start">after</text>
+<rect x="60" y="130" width="390" height="200" fill="#FFFFFF" stroke="#A8A8A8" rx="4"/>
+<rect x="450" y="130" width="390" height="200" fill="#FFFFFF" stroke="#A8A8A8" rx="4"/>
+<rect x="60" y="130" width="5" height="200" fill="#4A90D9"/>
+<rect x="835" y="130" width="5" height="200" fill="#4A90D9"/>
+<text x="80" y="154" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="13" font-weight="bold" fill="#1E1E1E" text-anchor="start">Worker A's region</text>
+<text x="80" y="171" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="normal" fill="#666666" text-anchor="start">Worker A is in charge here</text>
+<text x="820" y="154" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="13" font-weight="bold" fill="#1E1E1E" text-anchor="end">Worker B's region</text>
+<text x="820" y="171" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="normal" fill="#666666" text-anchor="end">Worker B is in charge here</text>
+<rect x="370" y="190" width="160" height="140" fill="#4A90D9" fill-opacity="0.10" stroke="#4A90D9" stroke-opacity="0.5" stroke-dasharray="4 3"/>
+<text x="450" y="206" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="bold" fill="#2F6FB0" text-anchor="middle">Border zone</text>
+<text x="450" y="221" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="normal" fill="#2F6FB0" text-anchor="middle">both sides can see</text>
+<line x1="450" y1="130" x2="450" y2="190" stroke="#555555" stroke-width="1.6"/>
+<line x1="450" y1="230" x2="450" y2="330" stroke="#555555" stroke-width="1.6"/>
+<line x1="490" y1="232" x2="490" y2="330" stroke="#C27A12" stroke-width="1.4" stroke-dasharray="4 3"/>
+<text x="497" y="318" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="normal" fill="#C27A12" text-anchor="start">handoff point</text>
+<circle cx="400" cy="270" r="8" fill="#1E1E1E"/>
+<text x="400" y="298" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="normal" fill="#1E1E1E" text-anchor="middle">Player</text>
+<path d="M412 270 L520 270" fill="none" stroke="#555555" stroke-width="1.4" marker-end="url(#ah)"/>
+<text x="60" y="362" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12" font-weight="normal" fill="#1E1E1E" text-anchor="start">1. The player walks a few blocks past the border.</text>
+<text x="60" y="382" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12" font-weight="normal" fill="#1E1E1E" text-anchor="start">2. Worker A sends the player's data to Worker B.</text>
+<text x="60" y="402" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12" font-weight="normal" fill="#1E1E1E" text-anchor="start">3. The gateway switches the player to Worker B. No loading screen.</text>
+<text x="520" y="362" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12" font-weight="bold" fill="#1E1E1E" text-anchor="start">Rule: the owner is always in charge.</text>
+<text x="520" y="382" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12" font-weight="normal" fill="#666666" text-anchor="start">Other workers can see and ask,</text>
+<text x="520" y="402" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12" font-weight="normal" fill="#666666" text-anchor="start">but only the owner makes changes.</text>
+</svg>
