@@ -365,6 +365,42 @@ sharing one world need to stay close together (same data center).
 **5. Player and plugin data** live on the storage machines alongside the
 journal, sharded and replicated the same way (2 copies).
 
+## Security (Decided)
+
+**1. Private cluster network behind a firewall (main protection)**
+- All CrossCurrent machines (master, workers, storage, gateways) are on
+  their own private network: a separate switch or VLAN behind a physical
+  **firewall**. ("Firewall" here is the network device; "gateway" always
+  means CrossCurrent's player gateways.)
+- The firewall only lets cluster machines talk to each other.
+- From the internet, the **only** thing allowed in is the Minecraft port on
+  the **player gateways**. Master, workers and storage are unreachable from
+  outside.
+- Admin access (Remote Desktop, the GUI) comes in over a **VPN** only.
+
+**2. Certificates inside the network (second layer)**
+- Every machine gets a **certificate** for its role (master, worker,
+  storage, gateway), and every connection between cluster parts checks it
+  (mutual TLS). Only real CrossCurrent machines with the right role can
+  talk: a worker can't act as the master, and a plugin on a worker can't
+  fake leases or saves.
+- The master hands out certificates when a machine is added, and can revoke
+  one if a machine is removed or compromised.
+- This protects against threats already inside the network: a malicious
+  plugin, a compromised machine or a firewall misconfiguration.
+
+**3. DDoS protection in the gateways**
+- Gateways are the only part facing the internet, so they handle attack
+  protection: rate limiting new connections per IP, dropping malformed or
+  incomplete handshakes, limiting how fast players can join, and blocking
+  known bad addresses.
+- The front door's join flow already passes through gateways, so the master
+  never sees attack traffic.
+- **Limit:** very large floods (many gigabits per second) fill up the
+  internet connection before reaching the gateways, so nothing on the
+  gateway can stop them. Large public servers should put an upstream DDoS
+  protection service or a protected host in front of the gateways.
+
 ## Network and hardware (Recommended)
 
 Fast wired links between the gateway, master, workers and chunk journal are
