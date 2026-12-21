@@ -512,7 +512,12 @@ regions to the other workers.
 - The GUI is its own app that connects to the master over the network. It
   can run **on a separate device** (for example the Mac) or **on the master
   machine itself**, where it simply connects locally.
-- The master doesn't need a screen; the text console works on its own.
+- **Using the GUI that runs on the master from somewhere else:** connect to
+  the master machine with **Remote Desktop** and use the GUI there. This
+  needs a master OS with a desktop (for example Windows Server with the
+  desktop experience). Like the GUI port, Remote Desktop should only be
+  reachable on the local network or over a VPN.
+- Without a screen or Remote Desktop, the text console works on its own.
 - The GUI connection requires a **login** and is **encrypted**, and the
   master's GUI port should only be reachable on the local network or over a
   VPN, never open to the internet.
