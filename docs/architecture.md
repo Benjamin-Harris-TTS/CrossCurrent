@@ -226,7 +226,9 @@ same commands, so anything you can do in one you can do in the other.
   than gone, and it can be restarted.
 - **Trigger history:** a list of past watchdog triggers with the time, the
   machine, what happened (no heartbeat, frozen) and what was done about it.
-- **Player list:** every connected player and which worker they're on.
+- **Player list:** every connected player, which worker they're on and their
+  ping (green under 80 ms, orange under 150 ms, red above), with the average
+  ping of all players in the title.
 
 **Commands with highlighting and autofill**
 - Typing a `/command` shows suggestions and colors each part as you type,

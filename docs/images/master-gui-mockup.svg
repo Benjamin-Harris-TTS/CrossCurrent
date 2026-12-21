@@ -1,5 +1,5 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="960" height="736" viewBox="0 0 960 736">
-<rect width="960" height="736" fill="#ECECEC" rx="8"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="832" viewBox="0 0 960 832">
+<rect width="960" height="832" fill="#ECECEC" rx="8"/>
 <rect width="960" height="30" fill="#3C3F41" rx="8"/><rect y="20" width="960" height="10" fill="#3C3F41"/>
 <circle cx="18" cy="15" r="6" fill="#FF5F57"/>
 <circle cx="36" cy="15" r="6" fill="#FEBC2E"/>
@@ -63,7 +63,7 @@
 <text x="24" y="270" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12" font-weight="normal" fill="#1E1E1E" text-anchor="start">vm-worker-d</text>
 <text x="146" y="270" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12" font-weight="normal" fill="#555555" text-anchor="start">Worker D</text>
 <text x="252" y="270" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12" font-weight="bold" fill="#C0392B" text-anchor="start">Offline: no data for 14s</text>
-<rect x="12" y="302" width="620" height="166" fill="none" stroke="#A8A8A8" stroke-width="1" rx="3"/>
+<rect x="12" y="302" width="620" height="180" fill="none" stroke="#A8A8A8" stroke-width="1" rx="3"/>
 <rect x="22" y="294" width="60.4" height="16" fill="#ECECEC"/>
 <text x="27" y="306" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12" font-weight="bold" fill="#1E1E1E" text-anchor="start">Workers</text>
 <rect x="20" y="316" width="604" height="24" fill="#DADADA"/>
@@ -119,64 +119,78 @@
 <text x="116" y="468" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="10.5" font-weight="normal" fill="#555555" text-anchor="start">Renewing / moving</text>
 <circle cx="244" cy="464" r="4" fill="#C0392B"/>
 <text x="252" y="468" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="10.5" font-weight="normal" fill="#555555" text-anchor="start">Expired</text>
-<rect x="12" y="482" width="620" height="194" fill="none" stroke="#A8A8A8" stroke-width="1" rx="3"/>
-<rect x="22" y="474" width="31.6" height="16" fill="#ECECEC"/>
-<text x="27" y="486" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12" font-weight="bold" fill="#1E1E1E" text-anchor="start">Log</text>
-<rect x="20" y="494" width="604" height="24" fill="#FFFFFF"/>
-<text x="28" y="510" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" font-size="11.5" font-weight="normal" fill="#1E1E1E" text-anchor="start">[20:21:04 INFO] Worker C renewing lease on r.4.-2 (v41)</text>
-<rect x="20" y="518" width="604" height="24" fill="#F1F1F1"/>
-<text x="28" y="534" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" font-size="11.5" font-weight="normal" fill="#1E1E1E" text-anchor="start">[20:21:04 INFO] Lease r.4.-2 renewed (v41, 10s)</text>
-<rect x="20" y="542" width="604" height="24" fill="#FFFFFF"/>
-<text x="28" y="558" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" font-size="11.5" font-weight="normal" fill="#1E1E1E" text-anchor="start">[20:21:09 INFO] Steve_42 crossed border: Worker A -> Worker B</text>
-<rect x="20" y="566" width="604" height="24" fill="#F1F1F1"/>
-<text x="28" y="582" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" font-size="11.5" font-weight="normal" fill="#B26A00" text-anchor="start">[20:21:12 WARN] Worker D missed lease renewal (r.0.3, r.1.3)</text>
-<rect x="20" y="590" width="604" height="24" fill="#FFFFFF"/>
-<text x="28" y="606" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" font-size="11.5" font-weight="normal" fill="#B26A00" text-anchor="start">[20:21:22 WARN] Worker D leases expired, reassigning 2 regions</text>
-<rect x="20" y="614" width="604" height="24" fill="#F1F1F1"/>
-<text x="28" y="630" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" font-size="11.5" font-weight="normal" fill="#1E1E1E" text-anchor="start">[20:21:22 INFO] r.0.3 leased to Worker C (v43)</text>
-<rect x="20" y="638" width="604" height="24" fill="#FFFFFF"/>
-<text x="28" y="654" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" font-size="11.5" font-weight="normal" fill="#1E1E1E" text-anchor="start">[20:21:22 INFO] r.1.3 leased to Worker A (v18)</text>
-<rect x="12" y="688" width="620" height="34" fill="#FFFFFF" stroke="#A8A8A8" rx="3"/>
-<text x="24" y="710" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" font-size="13" xml:space="preserve"><tspan fill="#1E1E1E">/region move </tspan><tspan fill="#1A8FA0">r.4.-2 </tspan><tspan fill="#B8860B">worker-</tspan><tspan fill="#1E1E1E">|</tspan></text>
-<rect x="176.0" y="608" width="150" height="76" fill="#1C1C1C" fill-opacity="0.94" rx="2"/>
-<text x="184.0" y="628" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" font-size="13" font-weight="normal" fill="#AAAAAA" text-anchor="start">worker-a</text>
-<text x="184.0" y="650" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" font-size="13" font-weight="normal" fill="#FFFF55" text-anchor="start">worker-b</text>
-<text x="184.0" y="672" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" font-size="13" font-weight="normal" fill="#AAAAAA" text-anchor="start">worker-c</text>
+<rect x="12" y="496" width="620" height="276" fill="none" stroke="#A8A8A8" stroke-width="1" rx="3"/>
+<rect x="22" y="488" width="31.6" height="16" fill="#ECECEC"/>
+<text x="27" y="500" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12" font-weight="bold" fill="#1E1E1E" text-anchor="start">Log</text>
+<rect x="20" y="508" width="604" height="24" fill="#FFFFFF"/>
+<text x="28" y="524" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" font-size="11.5" font-weight="normal" fill="#1E1E1E" text-anchor="start">[20:21:04 INFO] Worker C renewing lease on r.4.-2 (v41)</text>
+<rect x="20" y="532" width="604" height="24" fill="#F1F1F1"/>
+<text x="28" y="548" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" font-size="11.5" font-weight="normal" fill="#1E1E1E" text-anchor="start">[20:21:04 INFO] Lease r.4.-2 renewed (v41, 10s)</text>
+<rect x="20" y="556" width="604" height="24" fill="#FFFFFF"/>
+<text x="28" y="572" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" font-size="11.5" font-weight="normal" fill="#1E1E1E" text-anchor="start">[20:21:09 INFO] Steve_42 crossed border: Worker A -> Worker B</text>
+<rect x="20" y="580" width="604" height="24" fill="#F1F1F1"/>
+<text x="28" y="596" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" font-size="11.5" font-weight="normal" fill="#B26A00" text-anchor="start">[20:21:12 WARN] Worker D missed lease renewal (r.0.3, r.1.3)</text>
+<rect x="20" y="604" width="604" height="24" fill="#FFFFFF"/>
+<text x="28" y="620" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" font-size="11.5" font-weight="normal" fill="#B26A00" text-anchor="start">[20:21:22 WARN] Worker D leases expired, reassigning 2 regions</text>
+<rect x="20" y="628" width="604" height="24" fill="#F1F1F1"/>
+<text x="28" y="644" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" font-size="11.5" font-weight="normal" fill="#1E1E1E" text-anchor="start">[20:21:22 INFO] r.0.3 leased to Worker C (v43)</text>
+<rect x="20" y="652" width="604" height="24" fill="#FFFFFF"/>
+<text x="28" y="668" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" font-size="11.5" font-weight="normal" fill="#1E1E1E" text-anchor="start">[20:21:22 INFO] r.1.3 leased to Worker A (v18)</text>
+<rect x="12" y="784" width="620" height="34" fill="#FFFFFF" stroke="#A8A8A8" rx="3"/>
+<text x="24" y="806" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" font-size="13" xml:space="preserve"><tspan fill="#1E1E1E">/region move </tspan><tspan fill="#1A8FA0">r.4.-2 </tspan><tspan fill="#B8860B">worker-</tspan><tspan fill="#1E1E1E">|</tspan></text>
+<rect x="176" y="694" width="170" height="76" fill="#1C1C1C" fill-opacity="0.94" rx="2"/>
+<text x="184" y="714" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" font-size="13" font-weight="normal" fill="#AAAAAA" text-anchor="start">worker-a</text>
+<text x="184" y="736" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" font-size="13" font-weight="normal" fill="#FFFF55" text-anchor="start">worker-b</text>
+<text x="184" y="758" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" font-size="13" font-weight="normal" fill="#AAAAAA" text-anchor="start">worker-c</text>
 <rect x="644" y="48" width="304" height="332" fill="none" stroke="#A8A8A8" stroke-width="1" rx="3"/>
-<rect x="654" y="40" width="96.4" height="16" fill="#ECECEC"/>
-<text x="659" y="52" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12" font-weight="bold" fill="#1E1E1E" text-anchor="start">Players (41)</text>
-<rect x="652" y="62" width="288" height="28" fill="#FFFFFF"/>
-<text x="662" y="80" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12" font-weight="normal" fill="#1E1E1E" text-anchor="start">Steve_42</text>
-<text x="930" y="80" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12" font-weight="normal" fill="#666666" text-anchor="end">Worker B</text>
-<rect x="652" y="90" width="288" height="28" fill="#F1F1F1"/>
-<text x="662" y="108" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12" font-weight="normal" fill="#1E1E1E" text-anchor="start">AlexBuilds</text>
-<text x="930" y="108" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12" font-weight="normal" fill="#666666" text-anchor="end">Worker A</text>
-<rect x="652" y="118" width="288" height="28" fill="#FFFFFF"/>
-<text x="662" y="136" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12" font-weight="normal" fill="#1E1E1E" text-anchor="start">RedstoneRay</text>
-<text x="930" y="136" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12" font-weight="normal" fill="#666666" text-anchor="end">Worker C</text>
-<rect x="652" y="146" width="288" height="28" fill="#F1F1F1"/>
-<text x="662" y="164" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12" font-weight="normal" fill="#1E1E1E" text-anchor="start">MinerMae</text>
-<text x="930" y="164" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12" font-weight="normal" fill="#666666" text-anchor="end">Worker B</text>
-<rect x="652" y="174" width="288" height="28" fill="#FFFFFF"/>
-<text x="662" y="192" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12" font-weight="normal" fill="#1E1E1E" text-anchor="start">Creeperkid</text>
-<text x="930" y="192" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12" font-weight="normal" fill="#666666" text-anchor="end">Worker A</text>
-<rect x="652" y="202" width="288" height="28" fill="#F1F1F1"/>
-<text x="662" y="220" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12" font-weight="normal" fill="#1E1E1E" text-anchor="start">SkyBase_Sam</text>
-<text x="930" y="220" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12" font-weight="normal" fill="#666666" text-anchor="end">Worker B</text>
-<rect x="652" y="230" width="288" height="28" fill="#FFFFFF"/>
-<text x="662" y="248" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12" font-weight="normal" fill="#1E1E1E" text-anchor="start">Farmer_Joe</text>
-<text x="930" y="248" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12" font-weight="normal" fill="#666666" text-anchor="end">Worker C</text>
-<rect x="652" y="258" width="288" height="28" fill="#F1F1F1"/>
-<text x="662" y="276" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12" font-weight="normal" fill="#1E1E1E" text-anchor="start">NetherNick</text>
-<text x="930" y="276" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12" font-weight="normal" fill="#666666" text-anchor="end">Worker A</text>
-<rect x="652" y="286" width="288" height="28" fill="#FFFFFF"/>
-<text x="662" y="304" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12" font-weight="normal" fill="#1E1E1E" text-anchor="start">PixelPip</text>
-<text x="930" y="304" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12" font-weight="normal" fill="#666666" text-anchor="end">Worker B</text>
-<rect x="652" y="314" width="288" height="28" fill="#F1F1F1"/>
-<text x="662" y="332" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12" font-weight="normal" fill="#1E1E1E" text-anchor="start">IronIvy</text>
-<text x="930" y="332" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12" font-weight="normal" fill="#666666" text-anchor="end">Worker A</text>
-<text x="796" y="366" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="11" font-weight="normal" fill="#777777" text-anchor="middle">... and 31 more</text>
-<rect x="644" y="394" width="304" height="282" fill="none" stroke="#A8A8A8" stroke-width="1" rx="3"/>
+<rect x="654" y="40" width="218.8" height="16" fill="#ECECEC"/>
+<text x="659" y="52" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12" font-weight="bold" fill="#1E1E1E" text-anchor="start">Players (41) - avg ping 52 ms</text>
+<rect x="652" y="62" width="288" height="22" fill="#DADADA"/>
+<text x="660" y="77" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="bold" fill="#1E1E1E" text-anchor="start">Player</text>
+<text x="858" y="77" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="bold" fill="#1E1E1E" text-anchor="end">Worker</text>
+<text x="932" y="77" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="bold" fill="#1E1E1E" text-anchor="end">Ping</text>
+<rect x="652" y="84" width="288" height="27" fill="#FFFFFF"/>
+<text x="660" y="102" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12" font-weight="normal" fill="#1E1E1E" text-anchor="start">Steve_42</text>
+<text x="858" y="102" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12" font-weight="normal" fill="#666666" text-anchor="end">Worker B</text>
+<text x="932" y="102" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12" font-weight="bold" fill="#2E8B57" text-anchor="end">38 ms</text>
+<rect x="652" y="111" width="288" height="27" fill="#F1F1F1"/>
+<text x="660" y="129" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12" font-weight="normal" fill="#1E1E1E" text-anchor="start">AlexBuilds</text>
+<text x="858" y="129" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12" font-weight="normal" fill="#666666" text-anchor="end">Worker A</text>
+<text x="932" y="129" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12" font-weight="bold" fill="#2E8B57" text-anchor="end">22 ms</text>
+<rect x="652" y="138" width="288" height="27" fill="#FFFFFF"/>
+<text x="660" y="156" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12" font-weight="normal" fill="#1E1E1E" text-anchor="start">RedstoneRay</text>
+<text x="858" y="156" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12" font-weight="normal" fill="#666666" text-anchor="end">Worker C</text>
+<text x="932" y="156" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12" font-weight="bold" fill="#2E8B57" text-anchor="end">64 ms</text>
+<rect x="652" y="165" width="288" height="27" fill="#F1F1F1"/>
+<text x="660" y="183" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12" font-weight="normal" fill="#1E1E1E" text-anchor="start">MinerMae</text>
+<text x="858" y="183" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12" font-weight="normal" fill="#666666" text-anchor="end">Worker B</text>
+<text x="932" y="183" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12" font-weight="bold" fill="#2E8B57" text-anchor="end">41 ms</text>
+<rect x="652" y="192" width="288" height="27" fill="#FFFFFF"/>
+<text x="660" y="210" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12" font-weight="normal" fill="#1E1E1E" text-anchor="start">Creeperkid</text>
+<text x="858" y="210" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12" font-weight="normal" fill="#666666" text-anchor="end">Worker A</text>
+<text x="932" y="210" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12" font-weight="bold" fill="#C27A12" text-anchor="end">118 ms</text>
+<rect x="652" y="219" width="288" height="27" fill="#F1F1F1"/>
+<text x="660" y="237" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12" font-weight="normal" fill="#1E1E1E" text-anchor="start">SkyBase_Sam</text>
+<text x="858" y="237" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12" font-weight="normal" fill="#666666" text-anchor="end">Worker B</text>
+<text x="932" y="237" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12" font-weight="bold" fill="#2E8B57" text-anchor="end">29 ms</text>
+<rect x="652" y="246" width="288" height="27" fill="#FFFFFF"/>
+<text x="660" y="264" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12" font-weight="normal" fill="#1E1E1E" text-anchor="start">Farmer_Joe</text>
+<text x="858" y="264" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12" font-weight="normal" fill="#666666" text-anchor="end">Worker C</text>
+<text x="932" y="264" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12" font-weight="bold" fill="#2E8B57" text-anchor="end">55 ms</text>
+<rect x="652" y="273" width="288" height="27" fill="#F1F1F1"/>
+<text x="660" y="291" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12" font-weight="normal" fill="#1E1E1E" text-anchor="start">NetherNick</text>
+<text x="858" y="291" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12" font-weight="normal" fill="#666666" text-anchor="end">Worker A</text>
+<text x="932" y="291" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12" font-weight="bold" fill="#2E8B57" text-anchor="end">33 ms</text>
+<rect x="652" y="300" width="288" height="27" fill="#FFFFFF"/>
+<text x="660" y="318" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12" font-weight="normal" fill="#1E1E1E" text-anchor="start">PixelPip</text>
+<text x="858" y="318" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12" font-weight="normal" fill="#666666" text-anchor="end">Worker B</text>
+<text x="932" y="318" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12" font-weight="bold" fill="#C0392B" text-anchor="end">172 ms</text>
+<rect x="652" y="327" width="288" height="27" fill="#F1F1F1"/>
+<text x="660" y="345" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12" font-weight="normal" fill="#1E1E1E" text-anchor="start">IronIvy</text>
+<text x="858" y="345" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12" font-weight="normal" fill="#666666" text-anchor="end">Worker A</text>
+<text x="932" y="345" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12" font-weight="bold" fill="#2E8B57" text-anchor="end">47 ms</text>
+<text x="796" y="368" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="11" font-weight="normal" fill="#777777" text-anchor="middle">... and 31 more</text>
+<rect x="644" y="394" width="304" height="378" fill="none" stroke="#A8A8A8" stroke-width="1" rx="3"/>
 <rect x="654" y="386" width="168.4" height="16" fill="#ECECEC"/>
 <text x="659" y="398" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12" font-weight="bold" fill="#1E1E1E" text-anchor="start">Watchdog (timeout 10s)</text>
 <rect x="652" y="408" width="288" height="26" fill="#FFFFFF"/>
