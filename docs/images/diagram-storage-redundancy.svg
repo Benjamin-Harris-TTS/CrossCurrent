@@ -1,74 +1,61 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="900" height="560" viewBox="0 0 900 560">
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="520" viewBox="0 0 900 520">
 <defs>
 <marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#555555"/></marker>
 <marker id="ahs" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M10,0 L0,5 L10,10 z" fill="#555555"/></marker>
 <marker id="ao" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#D98A2B"/></marker>
 </defs>
-<rect width="900" height="560" fill="#ECECEC" rx="8"/>
-<rect x="40" y="40" width="820" height="206" fill="none" stroke="#A8A8A8" rx="3"/>
+<rect width="900" height="520" fill="#ECECEC" rx="8"/>
+<rect x="40" y="40" width="820" height="180" fill="none" stroke="#A8A8A8" rx="3"/>
 <rect x="50" y="32" width="264.79999999999995" height="16" fill="#ECECEC"/>
-<text x="55" y="44" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12" font-weight="bold" fill="#1E1E1E" text-anchor="start">Normal save: region r.4.2 has 3 copies</text>
-<rect x="60" y="110" width="160" height="56" fill="#FFFFFF" stroke="#A8A8A8" rx="4"/>
-<rect x="60" y="110" width="5" height="56" fill="#4A90D9" rx="2"/>
-<text x="142.0" y="135.0" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="13" font-weight="bold" fill="#1E1E1E" text-anchor="middle">Worker A</text>
-<text x="142.0" y="152.0" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="normal" fill="#666666" text-anchor="middle">Owns r.4.2</text>
-<rect x="300" y="70" width="180" height="56" fill="#FFFFFF" stroke="#A8A8A8" rx="4"/>
-<rect x="300" y="70" width="5" height="56" fill="#3BA676" rx="2"/>
-<text x="392.0" y="95.0" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="13" font-weight="bold" fill="#1E1E1E" text-anchor="middle">Storage 1</text>
-<text x="392.0" y="112.0" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="normal" fill="#666666" text-anchor="middle">Primary</text>
-<rect x="600" y="70" width="180" height="56" fill="#FFFFFF" stroke="#A8A8A8" rx="4"/>
-<rect x="600" y="70" width="5" height="56" fill="#3BA676" rx="2"/>
-<text x="692.0" y="95.0" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="13" font-weight="bold" fill="#1E1E1E" text-anchor="middle">Storage 2</text>
-<text x="692.0" y="112.0" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="normal" fill="#666666" text-anchor="middle">Replica</text>
-<rect x="600" y="160" width="180" height="56" fill="#FFFFFF" stroke="#A8A8A8" rx="4"/>
-<rect x="600" y="160" width="5" height="56" fill="#3BA676" rx="2"/>
-<text x="692.0" y="185.0" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="13" font-weight="bold" fill="#1E1E1E" text-anchor="middle">Storage 3</text>
-<text x="692.0" y="202.0" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="normal" fill="#666666" text-anchor="middle">Replica</text>
-<path d="M220 138 L260 138 L260 98 L296 98" fill="none" stroke="#555555" stroke-width="1.4" marker-end="url(#ah)"/>
-<text x="232" y="128" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="normal" fill="#666666" text-anchor="start">save</text>
-<path d="M480 98 L596 98" fill="none" stroke="#555555" stroke-width="1.4" marker-end="url(#ah)"/>
-<text x="538" y="90" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="normal" fill="#666666" text-anchor="middle">copy</text>
-<path d="M480 112 L540 112 L540 188 L596 188" fill="none" stroke="#555555" stroke-width="1.4" marker-end="url(#ah)"/>
-<text x="548" y="160" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="normal" fill="#666666" text-anchor="start">copy</text>
-<text x="300" y="152" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="normal" fill="#666666" text-anchor="start">Confirmed once 2 of the 3</text>
-<text x="300" y="168" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="normal" fill="#666666" text-anchor="start">copies have the save</text>
-<rect x="40" y="282" width="820" height="220" fill="none" stroke="#A8A8A8" rx="3"/>
-<rect x="50" y="274" width="258.2" height="16" fill="#ECECEC"/>
-<text x="55" y="286" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12" font-weight="bold" fill="#1E1E1E" text-anchor="start">Storage 1 fails: a replica takes over</text>
-<rect x="60" y="310" width="160" height="56" fill="#FFFFFF" stroke="#A8A8A8" rx="4"/>
-<rect x="60" y="310" width="5" height="56" fill="#D98A2B" rx="2"/>
-<text x="142.0" y="335.0" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="13" font-weight="bold" fill="#1E1E1E" text-anchor="middle">Master</text>
-<text x="142.0" y="352.0" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="normal" fill="#666666" text-anchor="middle">Reassigns storage</text>
-<rect x="60" y="420" width="160" height="56" fill="#FFFFFF" stroke="#A8A8A8" rx="4"/>
-<rect x="60" y="420" width="5" height="56" fill="#4A90D9" rx="2"/>
-<text x="142.0" y="445.0" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="13" font-weight="bold" fill="#1E1E1E" text-anchor="middle">Worker A</text>
-<text x="142.0" y="462.0" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="normal" fill="#666666" text-anchor="middle">Owns r.4.2</text>
-<rect x="300" y="310" width="180" height="56" fill="#F6F6F6" stroke="#C9C9C9" rx="4" stroke-dasharray="4 3"/>
-<rect x="300" y="310" width="5" height="56" fill="#C0392B" rx="2"/>
-<text x="392" y="335" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="13" font-weight="bold" fill="#999999" text-anchor="middle">Storage 1</text>
-<text x="392" y="352" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="bold" fill="#C0392B" text-anchor="middle">Offline</text>
-<rect x="600" y="310" width="180" height="56" fill="#FFFFFF" stroke="#A8A8A8" rx="4"/>
-<rect x="600" y="310" width="5" height="56" fill="#3BA676" rx="2"/>
-<text x="692.0" y="335.0" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="13" font-weight="bold" fill="#1E1E1E" text-anchor="middle">Storage 2</text>
-<text x="692.0" y="352.0" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="normal" fill="#666666" text-anchor="middle">New primary</text>
-<rect x="300" y="420" width="180" height="56" fill="#FFFFFF" stroke="#A8A8A8" rx="4"/>
-<rect x="300" y="420" width="5" height="56" fill="#3BA676" rx="2"/>
-<text x="392.0" y="445.0" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="13" font-weight="bold" fill="#1E1E1E" text-anchor="middle">Storage 4</text>
-<text x="392.0" y="462.0" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="normal" fill="#666666" text-anchor="middle">New replica</text>
-<rect x="600" y="420" width="180" height="56" fill="#FFFFFF" stroke="#A8A8A8" rx="4"/>
-<rect x="600" y="420" width="5" height="56" fill="#3BA676" rx="2"/>
-<text x="692.0" y="445.0" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="13" font-weight="bold" fill="#1E1E1E" text-anchor="middle">Storage 3</text>
-<text x="692.0" y="462.0" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="normal" fill="#666666" text-anchor="middle">Replica</text>
-<path d="M140 310 L140 298 L690 298 L690 306" fill="none" stroke="#D98A2B" stroke-width="1.4" stroke-dasharray="5 4" marker-end="url(#ao)"/>
-<text x="560" y="293" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="normal" fill="#666666" text-anchor="middle">promote</text>
-<path d="M220 434 L250 434 L250 392 L560 392 L560 338 L596 338" fill="none" stroke="#555555" stroke-width="1.4" marker-end="url(#ah)"/>
-<text x="400" y="386" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="normal" fill="#666666" text-anchor="middle">saves go to the new primary</text>
-<path d="M690 366 L690 416" fill="none" stroke="#555555" stroke-width="1.4" marker-end="url(#ah)"/>
-<text x="698" y="396" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="normal" fill="#666666" text-anchor="start">copy</text>
-<path d="M600 356 L580 356 L580 448 L484 448" fill="none" stroke="#555555" stroke-width="1.4" marker-end="url(#ah)"/>
-<text x="532" y="442" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="normal" fill="#666666" text-anchor="middle">new copy</text>
-<line x1="40" y1="532" x2="70" y2="532" stroke="#555555" stroke-width="1.4"/>
-<text x="78" y="536" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="normal" fill="#666666" text-anchor="start">Players and chunk data</text>
-<line x1="240" y1="532" x2="270" y2="532" stroke="#D98A2B" stroke-width="1.4" stroke-dasharray="5 4"/>
-<text x="278" y="536" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="normal" fill="#666666" text-anchor="start">Instructions from the master</text>
+<text x="55" y="44" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12" font-weight="bold" fill="#1E1E1E" text-anchor="start">Normal save: region r.4.2 has 2 copies</text>
+<rect x="60" y="96" width="160" height="56" fill="#FFFFFF" stroke="#A8A8A8" rx="4"/>
+<rect x="60" y="96" width="5" height="56" fill="#4A90D9" rx="2"/>
+<text x="142.0" y="121.0" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="13" font-weight="bold" fill="#1E1E1E" text-anchor="middle">Worker A</text>
+<text x="142.0" y="138.0" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="normal" fill="#666666" text-anchor="middle">Owns r.4.2</text>
+<rect x="330" y="96" width="180" height="56" fill="#FFFFFF" stroke="#A8A8A8" rx="4"/>
+<rect x="330" y="96" width="5" height="56" fill="#3BA676" rx="2"/>
+<text x="422.0" y="121.0" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="13" font-weight="bold" fill="#1E1E1E" text-anchor="middle">Storage 1</text>
+<text x="422.0" y="138.0" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="normal" fill="#666666" text-anchor="middle">Primary</text>
+<rect x="620" y="96" width="180" height="56" fill="#FFFFFF" stroke="#A8A8A8" rx="4"/>
+<rect x="620" y="96" width="5" height="56" fill="#3BA676" rx="2"/>
+<text x="712.0" y="121.0" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="13" font-weight="bold" fill="#1E1E1E" text-anchor="middle">Storage 2</text>
+<text x="712.0" y="138.0" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="normal" fill="#666666" text-anchor="middle">Copy</text>
+<path d="M220 124 L326 124" fill="none" stroke="#555555" stroke-width="1.4" marker-end="url(#ah)"/>
+<text x="273" y="116" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="normal" fill="#666666" text-anchor="middle">save</text>
+<path d="M510 124 L616 124" fill="none" stroke="#555555" stroke-width="1.4" marker-end="url(#ah)"/>
+<text x="563" y="116" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="normal" fill="#666666" text-anchor="middle">copy</text>
+<text x="420" y="186" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="normal" fill="#666666" text-anchor="middle">Confirmed once both machines have the save</text>
+<rect x="40" y="262" width="820" height="200" fill="none" stroke="#A8A8A8" rx="3"/>
+<rect x="50" y="254" width="251.6" height="16" fill="#ECECEC"/>
+<text x="55" y="266" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12" font-weight="bold" fill="#1E1E1E" text-anchor="start">Storage 1 fails: the copy takes over</text>
+<rect x="60" y="292" width="160" height="56" fill="#FFFFFF" stroke="#A8A8A8" rx="4"/>
+<rect x="60" y="292" width="5" height="56" fill="#D98A2B" rx="2"/>
+<text x="142.0" y="317.0" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="13" font-weight="bold" fill="#1E1E1E" text-anchor="middle">Master</text>
+<text x="142.0" y="334.0" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="normal" fill="#666666" text-anchor="middle">Reassigns storage</text>
+<rect x="60" y="390" width="160" height="56" fill="#FFFFFF" stroke="#A8A8A8" rx="4"/>
+<rect x="60" y="390" width="5" height="56" fill="#4A90D9" rx="2"/>
+<text x="142.0" y="415.0" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="13" font-weight="bold" fill="#1E1E1E" text-anchor="middle">Worker A</text>
+<text x="142.0" y="432.0" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="normal" fill="#666666" text-anchor="middle">Owns r.4.2</text>
+<rect x="330" y="292" width="180" height="56" fill="#F6F6F6" stroke="#C9C9C9" rx="4" stroke-dasharray="4 3"/>
+<rect x="330" y="292" width="5" height="56" fill="#C0392B" rx="2"/>
+<text x="422" y="317" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="13" font-weight="bold" fill="#999999" text-anchor="middle">Storage 1</text>
+<text x="422" y="334" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="bold" fill="#C0392B" text-anchor="middle">Offline</text>
+<rect x="620" y="292" width="180" height="56" fill="#FFFFFF" stroke="#A8A8A8" rx="4"/>
+<rect x="620" y="292" width="5" height="56" fill="#3BA676" rx="2"/>
+<text x="712.0" y="317.0" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="13" font-weight="bold" fill="#1E1E1E" text-anchor="middle">Storage 2</text>
+<text x="712.0" y="334.0" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="normal" fill="#666666" text-anchor="middle">New primary</text>
+<rect x="620" y="390" width="180" height="56" fill="#FFFFFF" stroke="#A8A8A8" rx="4"/>
+<rect x="620" y="390" width="5" height="56" fill="#3BA676" rx="2"/>
+<text x="712.0" y="415.0" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="13" font-weight="bold" fill="#1E1E1E" text-anchor="middle">Storage 3</text>
+<text x="712.0" y="432.0" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="normal" fill="#666666" text-anchor="middle">New copy</text>
+<path d="M140 292 L140 280 L710 280 L710 288" fill="none" stroke="#D98A2B" stroke-width="1.4" stroke-dasharray="5 4" marker-end="url(#ao)"/>
+<text x="600" y="275" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="normal" fill="#666666" text-anchor="middle">promote</text>
+<path d="M220 418 L250 418 L250 370 L580 370 L580 320 L616 320" fill="none" stroke="#555555" stroke-width="1.4" marker-end="url(#ah)"/>
+<text x="415" y="364" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="normal" fill="#666666" text-anchor="middle">saves go to the new primary</text>
+<path d="M710 348 L710 386" fill="none" stroke="#555555" stroke-width="1.4" marker-end="url(#ah)"/>
+<text x="718" y="370" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="normal" fill="#666666" text-anchor="start">new copy</text>
+<line x1="40" y1="494" x2="70" y2="494" stroke="#555555" stroke-width="1.4"/>
+<text x="78" y="498" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="normal" fill="#666666" text-anchor="start">Players and chunk data</text>
+<line x1="240" y1="494" x2="270" y2="494" stroke="#D98A2B" stroke-width="1.4" stroke-dasharray="5 4"/>
+<text x="278" y="498" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="normal" fill="#666666" text-anchor="start">Instructions from the master</text>
 </svg>

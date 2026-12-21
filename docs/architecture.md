@@ -214,7 +214,7 @@ Most plugins assume one server that sees everything. Expected groups:
   (economy, ranks) live on the **storage machines**, next to the chunk
   journal, so all saved state is in one place with the same protection.
 - Small servers: on the one storage machine (mirrored drives, off-machine
-  snapshots). Large servers: sharded and kept in 3 copies, like the journal.
+  snapshots). Large servers: sharded and kept in 2 copies, like the journal.
 - Still open: the exact format (a database or files in the journal).
 
 ## Failure handling
@@ -292,7 +292,7 @@ tests)
 | Gateways | ~20 | About 1,250 players each, in more than one location for good ping worldwide. |
 | Masters | 3 | Leader-elected (one leader, two standbys). Required at this size so rebalancing never pauses. |
 | Workers | ~200 | About 125 players each; all in the same data center so border syncing stays fast. |
-| Storage | ~12 | Sharded journal and player data, 3 copies of everything. |
+| Storage | ~12 | Sharded journal and player data, 2 copies of everything. |
 | World files | Object storage | Shared region files (for example MinIO) for BlueMap and backups. |
 
 **1. Redundant, sharded storage**
@@ -302,16 +302,21 @@ tests)
 - **Sharding:** each region is assigned to a storage machine (for example by
   a formula on its coordinates), spreading saves evenly. Adding a machine
   moves a small slice of regions onto it.
-- **Replication:** every region has a **primary** storage machine and **2
-  replicas** on other machines. A worker saves to the primary, which copies
-  the save to the replicas and only confirms it once **at least 2 of 3**
-  have it. A storage machine dying never loses a confirmed save.
+- **Replication:** every region has a **primary** storage machine and **1
+  copy** on another machine. A worker saves to the primary, which sends the
+  save to the copy and only confirms it once **both** have it. One storage
+  machine dying never loses a confirmed save.
+- **While a copy is missing:** if the copy's machine is down, the primary
+  keeps saving on its own and the region is marked **unprotected** (shown in
+  the GUI) until a new copy is made. A second failure during that window
+  could lose data, so rebuilding the copy happens right away.
 - **Version checks:** the primary checks each save's lease version and
   rejects stale ones, the same as the single journal. The master tells
   storage machines the current version whenever it issues a lease.
 - **Storage machine failure:** the master promotes a replica to primary for
-  every region the dead machine held, and has a new third copy made
-  elsewhere. Workers switch to saving to the new primary.
+  every region the dead machine held, and has a new copy made on another
+  machine. Workers switch to saving to the new primary. Only one extra
+  machine is involved: the one receiving the new copy.
 - **World files:** each storage machine compacts its own regions into normal
   region files, all written to one shared place (a NAS or S3-compatible
   object storage), so it's still one normal world folder.
@@ -332,7 +337,7 @@ running busy areas like spawn as several separate copies.
 sharing one world need to stay close together (same data center).
 
 **5. Player and plugin data** live on the storage machines alongside the
-journal, sharded and replicated the same way (3 copies).
+journal, sharded and replicated the same way (2 copies).
 
 ## Network and hardware (Recommended)
 
