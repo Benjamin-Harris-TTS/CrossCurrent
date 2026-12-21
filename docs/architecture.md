@@ -230,15 +230,61 @@ Still open:
   the standalone BlueMap CLI.
 - Live player markers on BlueMap are **not planned**.
 
-## Plugin compatibility (Open)
+## Paper plugins (Decided)
 
-Most plugins assume one server that sees everything. Expected groups:
+CrossCurrent must work with **normal Paper plugins**. Server owners install
+plugins the usual way, and the goal is that most plugins work without
+changes.
+
+- **Same plugins everywhere:** plugin jars and their configs are uploaded to
+  the master once and sent to every worker (see Configuration), so every
+  worker runs the identical set.
+- **Events happen where the action is:** a plugin's events fire on the worker
+  that owns the region (block broken, mob killed, player joins that
+  worker).
+- **Plugin data:** plugins that save to files would each keep separate copies
+  on every worker. Plugins with global data (economy, permissions, homes,
+  land claims) should use a shared database; many already support MySQL or
+  similar. CrossCurrent can also offer shared storage on the storage
+  machines.
+- **Repeating tasks run on every worker:** a plugin that broadcasts an
+  announcement every 10 minutes would send it once per worker. CrossCurrent
+  provides a small **API** so plugins can say "run this on one worker only,"
+  send messages to all workers, or check which worker owns a location.
+
+Expected groups:
 - **Works as is:** plugins that only affect what's near the player (custom
   items, block effects, most cosmetics).
-- **Needs syncing:** plugins with global data (economy, permissions, homes,
-  land claims). These need a shared database.
-- **Needs an adapter:** plugins that need the whole world or every player
-  (tab lists, global chat).
+- **Needs syncing:** plugins with global data. Needs a shared database.
+- **Needs an adapter or the CrossCurrent API:** plugins that need the whole
+  world or every player, or run global repeating tasks.
+
+## Configuration (Decided)
+
+- Server owners **upload config files to the master** (server settings,
+  Paper configs, plugin jars and plugin configs). The master sends them to
+  **every worker's server files**, so all workers stay identical.
+- Settings that differ per machine (its role, address, capacity weight,
+  certificate) are kept separately on each machine and are not overwritten.
+- When configs change, the master pushes the new version and workers reload
+  or restart one at a time (draining each first), so the server stays up.
+- The master keeps previous versions, so a bad config can be rolled back.
+
+## Commands (Decided)
+
+Commands have to reach every server that needs them to work properly.
+
+- **Global commands** change something for the whole world, for example
+  `/gamerule`, `/difficulty`, `/time set`, `/weather`, `/whitelist`, `/ban`.
+  They go to the **master**, which sends them to **every worker** (and to the
+  gateways for bans and the whitelist), so all workers stay in sync.
+- **Local commands** affect one player or one place, for example `/tp`,
+  `/give`, `/gamemode`, `/setblock`. They run on the worker that owns that
+  player or location; CrossCurrent forwards them there.
+- **World time and weather** come from the master as one shared clock, so
+  it's the same time of day on every worker.
+- Plugin commands run where the plugin says; plugins can use the CrossCurrent
+  API to mark a command as global.
 
 ## Crossing a border (Proposed)
 
@@ -312,6 +358,9 @@ keeping entity IDs straight, and the one-tick delay for redstone at borders.
   journal, so all saved state is in one place with the same protection.
 - Small servers: on the one storage machine (mirrored drives, off-machine
   snapshots). Large servers: sharded and kept in 2 copies, like the journal.
+- **Workers keep a copy** of the player data for players currently on them,
+  so it's fast to read and change. The storage machines (the journal) hold
+  the **official copy**, and workers save changes to it.
 - Still open: the exact format (a database or files in the journal).
 
 ## Failure handling
@@ -483,6 +532,20 @@ journal, sharded and replicated the same way (2 copies).
   internet connection before reaching the gateways, so nothing on the
   gateway can stop them. Large public servers should put an upstream DDoS
   protection service or a protected host in front of the gateways.
+
+## Logs (Decided)
+
+- Each worker stores its **own logs on its own storage**. The master,
+  gateways and storage machines also keep their own logs locally.
+- Log lines include the time, machine and any region or player involved, so
+  a problem can be traced across machines.
+- The GUI can fetch logs from any machine to show them in one place.
+
+## Future items
+
+- **Updates without downtime:** updating CrossCurrent or Minecraft across a
+  cluster (for example, draining and updating one worker at a time).
+- **Bedrock players:** for example with Geyser on the gateways.
 
 ## Network and hardware (Recommended)
 
