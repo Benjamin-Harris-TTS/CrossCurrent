@@ -123,6 +123,14 @@ for faster reloads. The journal is always the official copy.
 - Regions match Minecraft's region files: **32x32 chunks**. This keeps
   ownership and region files lined up one-to-one.
 
+**Number of workers (Decided)**
+- Any number of workers works: 1 for testing, 5, or more. Regions are
+  assigned by load, not split evenly, so nothing has to divide into equal
+  parts. Workers can be added or removed while the server is running.
+- Machines don't have to be equal. Each worker gets a **capacity weight**
+  (for example, a strong machine at 2 and a small VM at 1), and the master
+  also uses live stats to give stronger workers more regions.
+
 Still open:
 - What load signal the master uses (tick time, players, entities).
 - When a region moves, and how to avoid moving it back and forth.
@@ -162,6 +170,10 @@ Most plugins assume one server that sees everything. Expected groups:
 - Worker crash: covered by lease expiry and the journal (see Storage).
 - Still open: what happens to players connected through a crashed worker, and
   what happens if the master or gateway goes down.
+- Future: backup masters for large servers, so another master takes over if
+  one dies. These decide who's in charge by voting, so masters run in **odd
+  numbers** (3 or 5) to always have a majority. This applies to masters only,
+  never to workers.
 
 ## Master GUI and console (Planned)
 
