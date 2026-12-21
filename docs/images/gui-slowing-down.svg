@@ -135,25 +135,33 @@
 <rect x="22" y="488" width="31.6" height="16" fill="#ECECEC"/>
 <text x="27" y="500" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12" font-weight="bold" fill="#1E1E1E" text-anchor="start">Log</text>
 <rect x="20" y="508" width="604" height="24" fill="#FFFFFF"/>
-<text x="28" y="524" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" font-size="11.5" font-weight="normal" fill="#B26A00" text-anchor="start">[21:40:02 WARN] Worker B MSPT 58 for 5s, marked overloaded</text>
+<text x="28" y="524" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" font-size="11.5" font-weight="normal" fill="#1E1E1E" text-anchor="start">[21:39:31 INFO] 14 players gathered in r.3.1 (Worker B)</text>
 <rect x="20" y="532" width="604" height="24" fill="#F1F1F1"/>
-<text x="28" y="548" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" font-size="11.5" font-weight="normal" fill="#1E1E1E" text-anchor="start">[21:40:02 INFO] Worker B sent overloaded signal</text>
+<text x="28" y="548" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" font-size="11.5" font-weight="normal" fill="#1E1E1E" text-anchor="start">[21:39:40 INFO] Worker B MSPT rising: 32 -> 41</text>
 <rect x="20" y="556" width="604" height="24" fill="#FFFFFF"/>
-<text x="28" y="572" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" font-size="11.5" font-weight="normal" fill="#1E1E1E" text-anchor="start">[21:40:03 INFO] Moving r.3.-1 (cost 21ms) Worker B -> Worker D (v15)</text>
+<text x="28" y="572" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" font-size="11.5" font-weight="normal" fill="#B26A00" text-anchor="start">[21:39:50 WARN] Worker B MSPT 49, watching</text>
 <rect x="20" y="580" width="604" height="24" fill="#F1F1F1"/>
-<text x="28" y="596" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" font-size="11.5" font-weight="normal" fill="#1E1E1E" text-anchor="start">[21:40:05 INFO] Moving r.2.-1 (cost 14ms) Worker B -> Worker C (v9)</text>
+<text x="28" y="596" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" font-size="11.5" font-weight="normal" fill="#1E1E1E" text-anchor="start">[21:39:57 INFO] Lease r.0.2 renewed (v11, 10s)</text>
 <rect x="20" y="604" width="604" height="24" fill="#FFFFFF"/>
-<text x="28" y="620" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" font-size="11.5" font-weight="normal" fill="#1E1E1E" text-anchor="start">[21:40:08 INFO] Moving r.3.0 (cost 11ms) Worker B -> Worker A (v22)</text>
+<text x="28" y="620" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" font-size="11.5" font-weight="normal" fill="#B26A00" text-anchor="start">[21:40:02 WARN] Worker B MSPT 58 for 5s, marked overloaded</text>
 <rect x="20" y="628" width="604" height="24" fill="#F1F1F1"/>
-<text x="28" y="644" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" font-size="11.5" font-weight="normal" fill="#B26A00" text-anchor="start">[21:40:08 WARN] Worker B still slow (MSPT 70), next move in 2s</text>
+<text x="28" y="644" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" font-size="11.5" font-weight="normal" fill="#1E1E1E" text-anchor="start">[21:40:02 INFO] Worker B sent overloaded signal</text>
 <rect x="20" y="652" width="604" height="24" fill="#FFFFFF"/>
-<text x="28" y="668" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" font-size="11.5" font-weight="normal" fill="#1E1E1E" text-anchor="start">[21:40:10 INFO] r.3.-1 on cooldown for 5 min</text>
+<text x="28" y="668" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" font-size="11.5" font-weight="normal" fill="#1E1E1E" text-anchor="start">[21:40:03 INFO] Moving r.3.-1 (cost 21ms) Worker B -> Worker D (v15)</text>
+<rect x="20" y="676" width="604" height="24" fill="#F1F1F1"/>
+<text x="28" y="692" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" font-size="11.5" font-weight="normal" fill="#1E1E1E" text-anchor="start">[21:40:05 INFO] Moving r.2.-1 (cost 14ms) Worker B -> Worker C (v9)</text>
+<rect x="20" y="700" width="604" height="24" fill="#FFFFFF"/>
+<text x="28" y="716" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" font-size="11.5" font-weight="normal" fill="#1E1E1E" text-anchor="start">[21:40:08 INFO] Moving r.3.0 (cost 11ms) Worker B -> Worker A (v22)</text>
+<rect x="20" y="724" width="604" height="24" fill="#F1F1F1"/>
+<text x="28" y="740" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" font-size="11.5" font-weight="normal" fill="#B26A00" text-anchor="start">[21:40:08 WARN] Worker B still slow (MSPT 70), next move in 2s</text>
+<rect x="20" y="748" width="604" height="24" fill="#FFFFFF"/>
+<text x="28" y="764" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" font-size="11.5" font-weight="normal" fill="#1E1E1E" text-anchor="start">[21:40:10 INFO] r.3.-1 on cooldown for 5 min</text>
 <rect x="12" y="784" width="620" height="34" fill="#FFFFFF" stroke="#A8A8A8" rx="3"/>
 <text x="24" y="806" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" font-size="13" xml:space="preserve"><tspan fill="#1E1E1E">/region move </tspan><tspan fill="#1A8FA0">r.3.1 </tspan><tspan fill="#B8860B">worker-</tspan><tspan fill="#1E1E1E">|</tspan></text>
-<rect x="176" y="694" width="170" height="76" fill="#1C1C1C" fill-opacity="0.94" rx="2"/>
-<text x="184" y="714" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" font-size="13" font-weight="normal" fill="#AAAAAA" text-anchor="start">worker-a</text>
-<text x="184" y="736" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" font-size="13" font-weight="normal" fill="#FFFF55" text-anchor="start">worker-c</text>
-<text x="184" y="758" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" font-size="13" font-weight="normal" fill="#AAAAAA" text-anchor="start">worker-d</text>
+<rect x="176" y="690" width="170" height="76" fill="#1C1C1C" fill-opacity="0.8" stroke="#555555" stroke-width="1" rx="3"/>
+<text x="184" y="710" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" font-size="13" font-weight="normal" fill="#E6E6E6" text-anchor="start">worker-a</text>
+<text x="184" y="732" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" font-size="13" font-weight="normal" fill="#FFFF55" text-anchor="start">worker-c</text>
+<text x="184" y="754" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" font-size="13" font-weight="normal" fill="#E6E6E6" text-anchor="start">worker-d</text>
 <rect x="644" y="48" width="304" height="332" fill="none" stroke="#A8A8A8" stroke-width="1" rx="3"/>
 <rect x="654" y="40" width="218.8" height="16" fill="#ECECEC"/>
 <text x="659" y="52" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12" font-weight="bold" fill="#1E1E1E" text-anchor="start">Players (41) - avg ping 74 ms</text>

@@ -124,23 +124,31 @@
 <rect x="22" y="488" width="31.6" height="16" fill="#ECECEC"/>
 <text x="27" y="500" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12" font-weight="bold" fill="#1E1E1E" text-anchor="start">Log</text>
 <rect x="20" y="508" width="604" height="24" fill="#FFFFFF"/>
-<text x="28" y="524" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" font-size="11.5" font-weight="normal" fill="#B26A00" text-anchor="start">[22:15:31 WARN] vm-worker-d missed heartbeat (3s)</text>
+<text x="28" y="524" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" font-size="11.5" font-weight="normal" fill="#1E1E1E" text-anchor="start">[22:15:02 INFO] Lease r.1.2 renewed (v19, 10s)</text>
 <rect x="20" y="532" width="604" height="24" fill="#F1F1F1"/>
-<text x="28" y="548" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" font-size="11.5" font-weight="normal" fill="#B26A00" text-anchor="start">[22:15:38 WARN] vm-worker-d watchdog triggered (10s)</text>
+<text x="28" y="548" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" font-size="11.5" font-weight="normal" fill="#1E1E1E" text-anchor="start">[22:15:10 INFO] BlockBob crossed border: Worker C -> Worker D</text>
 <rect x="20" y="556" width="604" height="24" fill="#FFFFFF"/>
-<text x="28" y="572" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" font-size="11.5" font-weight="normal" fill="#B26A00" text-anchor="start">[22:15:38 WARN] 9 leases on Worker D expired</text>
+<text x="28" y="572" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" font-size="11.5" font-weight="normal" fill="#1E1E1E" text-anchor="start">[22:15:19 INFO] Lease r.4.2 renewed (v30, 10s)</text>
 <rect x="20" y="580" width="604" height="24" fill="#F1F1F1"/>
-<text x="28" y="596" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" font-size="11.5" font-weight="normal" fill="#1E1E1E" text-anchor="start">[22:15:38 INFO] Reassigning 9 regions from Worker D</text>
+<text x="28" y="596" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" font-size="11.5" font-weight="normal" fill="#1E1E1E" text-anchor="start">[22:15:28 INFO] Last heartbeat from vm-worker-d</text>
 <rect x="20" y="604" width="604" height="24" fill="#FFFFFF"/>
-<text x="28" y="620" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" font-size="11.5" font-weight="normal" fill="#1E1E1E" text-anchor="start">[22:15:38 INFO] r.4.2 leased to Worker A (v31)</text>
+<text x="28" y="620" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" font-size="11.5" font-weight="normal" fill="#B26A00" text-anchor="start">[22:15:31 WARN] vm-worker-d missed heartbeat (3s)</text>
 <rect x="20" y="628" width="604" height="24" fill="#F1F1F1"/>
-<text x="28" y="644" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" font-size="11.5" font-weight="normal" fill="#1E1E1E" text-anchor="start">[22:15:38 INFO] r.4.3 leased to Worker C (v17)</text>
+<text x="28" y="644" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" font-size="11.5" font-weight="normal" fill="#B26A00" text-anchor="start">[22:15:38 WARN] vm-worker-d watchdog triggered (10s)</text>
 <rect x="20" y="652" width="604" height="24" fill="#FFFFFF"/>
-<text x="28" y="668" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" font-size="11.5" font-weight="normal" fill="#1E1E1E" text-anchor="start">[22:15:39 INFO] 2 players moved off Worker D, 7 waiting</text>
+<text x="28" y="668" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" font-size="11.5" font-weight="normal" fill="#B26A00" text-anchor="start">[22:15:38 WARN] 9 leases on Worker D expired</text>
+<rect x="20" y="676" width="604" height="24" fill="#F1F1F1"/>
+<text x="28" y="692" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" font-size="11.5" font-weight="normal" fill="#1E1E1E" text-anchor="start">[22:15:38 INFO] Reassigning 9 regions from Worker D</text>
+<rect x="20" y="700" width="604" height="24" fill="#FFFFFF"/>
+<text x="28" y="716" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" font-size="11.5" font-weight="normal" fill="#1E1E1E" text-anchor="start">[22:15:38 INFO] r.4.2 leased to Worker A (v31)</text>
+<rect x="20" y="724" width="604" height="24" fill="#F1F1F1"/>
+<text x="28" y="740" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" font-size="11.5" font-weight="normal" fill="#1E1E1E" text-anchor="start">[22:15:38 INFO] r.4.3 leased to Worker C (v17)</text>
+<rect x="20" y="748" width="604" height="24" fill="#FFFFFF"/>
+<text x="28" y="764" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" font-size="11.5" font-weight="normal" fill="#1E1E1E" text-anchor="start">[22:15:39 INFO] 2 players moved off Worker D, 7 waiting</text>
 <rect x="12" y="784" width="620" height="34" fill="#FFFFFF" stroke="#A8A8A8" rx="3"/>
 <text x="24" y="806" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" font-size="13" xml:space="preserve"><tspan fill="#1E1E1E">/machine </tspan><tspan fill="#1A8FA0">restart </tspan><tspan fill="#B8860B">vm-worker-</tspan><tspan fill="#1E1E1E">|</tspan></text>
-<rect x="164" y="738" width="170" height="32" fill="#1C1C1C" fill-opacity="0.94" rx="2"/>
-<text x="172" y="758" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" font-size="13" font-weight="normal" fill="#FFFF55" text-anchor="start">vm-worker-d</text>
+<rect x="164" y="734" width="170" height="32" fill="#1C1C1C" fill-opacity="0.8" stroke="#555555" stroke-width="1" rx="3"/>
+<text x="172" y="754" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" font-size="13" font-weight="normal" fill="#FFFF55" text-anchor="start">vm-worker-d</text>
 <rect x="644" y="48" width="304" height="332" fill="none" stroke="#A8A8A8" stroke-width="1" rx="3"/>
 <rect x="654" y="40" width="218.8" height="16" fill="#ECECEC"/>
 <text x="659" y="52" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12" font-weight="bold" fill="#1E1E1E" text-anchor="start">Players (41) - avg ping 61 ms</text>
