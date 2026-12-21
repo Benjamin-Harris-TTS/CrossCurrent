@@ -121,6 +121,21 @@ chunks are in its RAM, and every save goes to the shared chunk journal.
   are rejected.** A frozen worker that wakes up can never overwrite a region
   someone else now owns.
 
+**Leases are never edited (Decided)**
+- **Renewing only extends the time.** "Region 7, version 42, owned by Worker
+  A" gets another few seconds; nothing else changes.
+- **Any change issues a new lease with a new version, right away:** if a
+  region is resized, split, merged or moved to another worker, the old
+  lease ends and the new region or regions get new versions. This happens
+  as soon as the master decides, not at the next renewal.
+- **Why:** each version must mean exactly one rectangle owned by one worker,
+  so storage can always tell whether a save is current. Editing a lease
+  while keeping its version would make stale saves impossible to spot.
+- **Not part of a lease's identity:** the storage location. If a storage
+  machine fails over, the master sends an updated storage map, and the
+  region's version stays the same because its owner and rectangle didn't
+  change.
+
 **Append-only journal**
 - Workers **append** chunk snapshots to a per-region journal instead of
   overwriting files. A crash mid-save can only lose the unfinished last
@@ -177,6 +192,32 @@ for faster reloads. The journal is always the official copy.
 - Ownership doesn't have to line up with Minecraft's 32x32 region files.
   That's fine: workers only write to the journal, and the compactor is the
   only thing that writes region files.
+
+**Splitting a region (Decided)**
+
+Example: a crowd builds up in Region 2 on Worker B.
+1. **The master notices:** Worker B's reports show Region 2 using most of its
+   load and RAM, and the slowdowns keep coming back.
+2. **The master plans the split:** a straight line through Region 2,
+   ideally between groups of players and not through busy redstone. Worker
+   B keeps one half; the other half goes to the worker with the most spare
+   traffic, load and RAM (say Worker D).
+3. **Worker B releases the half it's giving up:** it saves that half's
+   chunks, mobs and items to the journal and seals Region 2 (version 42).
+4. **Two new leases:** the half B keeps gets version 43 (its chunks are
+   already in B's RAM, so nothing reloads); the other half goes to Worker D
+   as version 44, and D loads it from the journal.
+5. **Players in the moving half** are handed to Worker D like a border
+   crossing; the gateway switches them with no loading screen. Players in
+   the other half don't notice anything.
+6. **The split line becomes a normal border**, with border zones on both
+   sides.
+7. **Late saves from Worker B stamped version 42 are rejected.**
+- Players in the moving half may see a brief freeze while Worker D takes
+  over; everyone else keeps playing normally.
+- **Merging back:** when the crowd leaves and the cooldown has passed, the
+  master merges the halves into one rectangle with a new version, using the
+  same steps in reverse.
 
 **Crowds in one spot (Decided)**
 1. **Shrink and split:** the rectangle around a crowd is split into smaller
