@@ -198,6 +198,35 @@ Most plugins assume one server that sees everything. Expected groups:
   numbers** (3 or 5) to always have a majority. This applies to masters only,
   never to workers.
 
+## Network and hardware (Recommended)
+
+Fast wired links between the gateway, master, workers and chunk journal are
+recommended, not required, so smaller servers can still run on normal
+gigabit. Latency matters more than raw speed.
+
+**What crosses the network**
+- **Gateway and workers:** every player's packets. Light per player but
+  constant, and any delay here adds to players' ping.
+- **Workers and chunk journal:** constant chunk saves, plus bursts when a
+  region moves and a whole 32x32 region of chunks is loaded. The heaviest
+  traffic.
+- **Master and everything else:** replies and lease messages. Very small.
+
+**Tiers**
+- **Testing (R715):** VMs talk through the host's virtual switch, which is
+  already very fast. No network cards needed.
+- **Minimum:** wired 1 Gb Ethernet. Never Wi-Fi between cluster machines.
+- **Recommended for large servers:** 10 Gb SFP+ cards in PCIe slots (used
+  cards such as Mellanox ConnectX-3 or Intel X520 are inexpensive).
+  - Same rack, short runs: DAC (direct-attach copper) cables, cheaper than
+    fiber and just as fast over a few meters.
+  - Longer runs or between rooms: fiber with SFP+ modules.
+- **Storage:** the machine holding the chunk journal gains the most from a
+  fast link and fast disks (SSDs).
+
+Fast internal links can't fix players' own internet connection. They only
+make sure CrossCurrent doesn't add lag of its own.
+
 ## Master GUI and console (Planned)
 
 The master gets both a graphical window and a text console. They share the
