@@ -602,7 +602,7 @@ gigabit. Latency matters more than raw speed.
 - **Gateway and workers:** every player's packets. Light per player but
   constant, and any delay here adds to players' ping.
 - **Workers and chunk journal:** constant chunk saves, plus bursts when a
-  region moves and a whole 32x32 region of chunks is loaded. The heaviest
+  region moves and all of its chunks are loaded. The heaviest
   traffic.
 - **Master and everything else:** replies and lease messages. Very small.
 
