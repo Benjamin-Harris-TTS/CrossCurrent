@@ -201,6 +201,35 @@ gigabit. Latency matters more than raw speed.
 Fast internal links can't fix players' own internet connection. They only
 make sure CrossCurrent doesn't add lag of its own.
 
+## Operating systems (Decided)
+
+CrossCurrent runs on Java, so it stays **cross-platform**: no Windows-only or
+Linux-only code, and it's tested on more than one OS now and then. Server
+owners can pick whichever OS they prefer.
+
+- **Project's own servers: Windows Server**, chosen because it's easier to
+  work with (desktop over Remote Desktop, built-in Hyper-V for worker VMs).
+- **Also supported: Linux** (Ubuntu Server LTS or Debian). Lighter on RAM per
+  VM and the usual choice for game servers.
+- **Development: macOS** on the Mac with Claude Code, plus the master GUI app.
+  Hackintosh is not supported (macOS Tahoe is the last release for Intel).
+
+**Windows notes**
+- **File locking:** Windows can block one program from reading a file
+  another program has open. The chunk journal and compactor must open
+  files in **shared mode** so workers can append while the compactor reads.
+- **Updates:** set maintenance hours so Windows Update doesn't restart
+  workers unexpectedly. Drain a worker (move its regions away) before it
+  restarts.
+- **RAM:** each Windows VM uses a few GB on its own. **Server Core** (no
+  desktop) uses much less and suits worker VMs; keep the full desktop for
+  the master machine.
+- **Licensing:** the 180-day evaluation is enough for testing; a real cluster
+  needs licenses.
+- **R715 check:** Windows Server 2025 requires SSE4.2 and POPCNT. Opteron
+  6200/6300 CPUs have these; older Opteron 6100 CPUs lack SSE4.2, so they'd
+  need Windows Server 2022 instead. Check which CPUs the R715 has first.
+
 ## Master GUI and console (Planned)
 
 > **Who it's for:** the GUI and console are for server owners and managers
