@@ -77,8 +77,8 @@ A worker never keeps its own world files. While it holds a region, the
 chunks are in its RAM, and every save goes to the shared chunk journal.
 
 **Leases with version numbers**
-- The master gives each worker a time-limited **lease** on each region it
-  owns, with a **version number** (for example, "region 5, version 42, for 10
+- Each worker holds **many leases at once**, one per region it runs. The
+  master gives each worker a time-limited **lease** on each region it owns, with a **version number** (for example, "region 5, version 42, for 10
   seconds"). Workers renew leases constantly.
 - When a region moves, or a worker stops renewing (crashed or frozen), the
   master re-issues it with a **higher version**.
@@ -175,10 +175,13 @@ same commands, so anything you can do in one you can do in the other.
 **GUI window**
 - Styled like the Paper/vanilla server window: stat graphs at the top, a log
   in the middle and a command box at the bottom, with the same look and feel.
-- **Machine stats:** CPU, RAM, disk and network for the computer the master
-  runs on, with live graphs.
-- **Worker stats:** for each worker, TPS/MSPT, player count, RAM, which
-  regions it owns and lease status (healthy, renewing, expired), with graphs.
+- **Machine stats for every machine:** CPU, RAM, disk and network for each
+  computer or VM in the cluster (master, gateway and every worker), each with
+  small live graphs. A machine that stops reporting is shown as offline.
+- **Worker stats:** for each worker, TPS/MSPT, player count, Java heap use,
+  how many regions it holds leases for and lease status (healthy, renewing,
+  expired).
+- No region map; the workers table shows how many regions each one holds.
 - **Player list:** every connected player and which worker they're on.
 
 **Commands with highlighting and autofill**
