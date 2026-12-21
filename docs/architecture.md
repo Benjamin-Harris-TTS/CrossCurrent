@@ -177,9 +177,23 @@ for faster reloads. The journal is always the official copy.
   and a worker has to stay fast for a while before it's given regions back.
 - Empty regions with no players are released entirely, like unloaded chunks.
 
+**What counts as "slowing down" (Decided)**
+- A **single spike doesn't count.** A short lag from chunk generation, a
+  big explosion or a Java garbage-collection pause is ignored.
+- **Recurring slowdowns on one machine count.** The master keeps a short
+  history for each worker and acts when slowdowns keep coming back (for
+  example, MSPT over the limit several times within a few minutes) or last
+  for a sustained stretch.
+- When that happens, the master moves that worker's most expensive regions
+  away one at a time until it's healthy again.
+- **A machine with recurring problems over a longer time** (repeated
+  slowdowns, watchdog near-misses or triggers) is marked as **unreliable**:
+  the master lowers its capacity weight so it gets fewer regions, and the GUI
+  flags it so the owner can check the hardware.
+- All limits and time windows are settings with sensible defaults.
+
 Still open:
-- Exact thresholds (for example, MSPT above 40 for 5 seconds counts as
-  "slowing down badly").
+- Exact default numbers for the rules below (to be tuned in load tests).
 - What to do when one region alone is too heavy for any worker (for example,
   a huge farm or 50 players in one spot).
 
