@@ -175,6 +175,38 @@ Most plugins assume one server that sees everything. Expected groups:
 - Still open: what happens to players connected through a crashed worker, and
   what happens if the master or gateway goes down.
 
+## Built-in backups (Future)
+
+Planned for after the core system works. Goal: CrossCurrent handles its own
+backups, so servers don't need a separate backup mod.
+
+**Worker local journals**
+- When a worker saves a chunk, it writes the entry to the shared journal and
+  to a small local journal on its own disk (same data, same version number).
+- Workers keep only the entries made since the last snapshot, so the local
+  copy stays small.
+- The same local copy doubles as a cache for faster reloads when a worker
+  gets a region back.
+
+**Scheduled snapshots**
+- The compactor takes regular snapshots of the world files (for example,
+  every few hours).
+- Snapshots are sent to **different hardware**: another machine, a NAS or
+  cloud storage.
+
+**Restoring**
+1. Restore the latest snapshot.
+2. Collect the local journals from every worker.
+3. For each chunk, keep the entry with the highest version number.
+4. Run the compactor to rebuild the world files.
+
+**Limits to remember**
+- Worker local journals only cover regions they touched since the last
+  snapshot, so snapshots are still needed for the full world.
+- Local journals only protect against storage failure when workers are on
+  separate physical machines. On a single host (like the R715 test setup),
+  the off-machine snapshot is the real protection.
+
 ## Testing
 
 - Development machine: Mac (Claude Code).
