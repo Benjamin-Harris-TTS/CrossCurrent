@@ -1,62 +1,185 @@
 # CrossCurrent architecture
 
-Status: draft. Sections marked **Open** still need a decision.
+Status: draft. Sections marked **Decided** are settled, **Proposed** are the
+current plan but can still change, and **Open** still need a decision.
 
 ## Goal
 
-CrossCurrent lets one Minecraft world run across several servers, so large servers can
-hold more players with better performance. PaperMC is the first target, and
-the design should allow other Java loaders later.
+CrossCurrent lets one Minecraft world run across several servers, so large
+servers can hold more players with better performance. PaperMC is the first
+target, and the design should allow other Java loaders later.
+
+## Overview
+
+```mermaid
+flowchart TD
+    P[Players] --> G[Gateway<br/>holds player connections]
+    M[Master<br/>leases + routing map] -. routing map .-> G
+    G --> W
+    M -. region leases .-> W
+    subgraph W[Workers]
+        A[Worker A<br/>runs its regions]
+        B[Worker B<br/>runs its regions]
+        C[Worker C<br/>runs its regions]
+    end
+    W <--> J[Chunk journal<br/>append-only saves]
+    J --> X[Compactor<br/>keeps latest chunks]
+    X --> F[World files<br/>normal region files]
+    F --> T[BlueMap, backups, tools]
+```
+
+Solid lines carry players and chunk data. Dotted lines are instructions from
+the master.
 
 ## Pieces
 
 | Piece | Job |
 |---|---|
-| Gateway | The only address players connect to. Holds each player's connection and routes it to the right worker. Custom-built, not Velocity. |
-| Master | Decides which worker owns which region, and moves regions based on load. |
-| Workers | Game servers (PaperMC first). Each one simulates only the regions it owns. |
-| Protocol | The messages between all three. |
+| Gateway | The only address players connect to. Holds each player's connection and moves it between workers. Custom-built, not Velocity. |
+| Master | Decides which worker owns which region, hands out leases, and tells the gateway where each region lives. Never touches gameplay or chunk data. |
+| Workers | Game servers (PaperMC first). Each one runs only the regions it holds a lease for, with those chunks in RAM. |
+| Chunk journal | Shared, append-only storage that every worker saves into. The official copy of the world. |
+| Compactor | Background process that turns the journal into normal Minecraft region files. |
+| Protocol | The messages between the gateway, master and workers. |
 | Core | Loader-independent region and ownership logic shared by everything. |
 
-## Decided so far
+## Routing players (Decided)
 
-- A master assigns chunk/region processing to workers dynamically.
-- Workers can be different Java server loaders over time; PaperMC first.
-- Players connect through our own gateway, not Velocity.
-- Aimed at larger public servers, not just small private ones.
+- Players connect to the **gateway**, never directly to the master or a
+  worker. The gateway keeps the connection open so switching workers has no
+  loading screen. (Minecraft's built-in transfer packet would force a
+  reconnect, so it isn't used for border crossings.)
+- The **master decides** which worker owns each region. The **gateway
+  follows**: it keeps a copy of the master's routing map and gets updates
+  whenever the master changes something, so it doesn't ask the master on
+  every step.
+- When a player joins, the gateway sends them to the worker that owns their
+  position.
+- When a player crosses into another worker's region, the old worker hands
+  over the player's data and the gateway switches the connection.
+- When the master moves a region, it tells the gateway, and any players in
+  that region are moved to the new worker.
+- The gateway and master can start as **one program** for testing, but stay
+  separate modules so they can run on separate machines later.
 
-## Region ownership (Open)
+```mermaid
+sequenceDiagram
+    participant P as Player
+    participant G as Gateway
+    participant M as Master
+    participant A as Worker A
+    participant B as Worker B
+    P->>G: Join
+    G->>G: Look up position in routing map
+    G->>A: Connect player
+    Note over P,A: Player walks toward a region owned by Worker B
+    A->>B: Hand over player data
+    G->>B: Switch connection
+    Note over P,B: No loading screen for the player
+    M-->>G: Routing map update (when regions move)
+```
 
-- Region size: one Minecraft region (32x32 chunks), smaller, or variable?
-- What load signal does the master use (tick time, players, entities)?
-- When does a region move, and how do we avoid moving it back and forth?
+## Storage: leased regions + chunk journal (Decided)
+
+A worker never keeps its own world files. While it holds a region, the
+chunks are in its RAM, and every save goes to the shared chunk journal.
+
+**Leases with version numbers**
+- The master gives each worker a time-limited **lease** on each region it
+  owns, with a **version number** (for example, "region 5, version 42, for 10
+  seconds"). Workers renew leases constantly.
+- When a region moves, or a worker stops renewing (crashed or frozen), the
+  master re-issues it with a **higher version**.
+- Every save is stamped with its lease version. **Saves with an old version
+  are rejected.** A frozen worker that wakes up can never overwrite a region
+  someone else now owns.
+
+**Append-only journal**
+- Workers **append** chunk snapshots to a per-region journal instead of
+  overwriting files. A crash mid-save can only lose the unfinished last
+  entry, never corrupt existing data.
+
+**Compactor**
+- A single background process reads the journals and writes the latest valid
+  version of each chunk into normal Minecraft region files.
+- Because only the compactor writes world files, they stay a normal world
+  that BlueMap, backups and other tools can read safely.
+
+**Handing off a region**
+
+```mermaid
+sequenceDiagram
+    participant A as Worker A (old owner)
+    participant M as Master
+    participant J as Chunk journal
+    participant B as Worker B (new owner)
+    M->>A: Release region 5
+    A->>J: Save last changes (version 42)
+    A->>J: Seal region 5
+    A->>A: Unload chunks from RAM
+    M->>B: Lease region 5, version 43
+    B->>J: Load latest chunks
+    Note over B: B now runs region 5
+    A--xJ: Any late save with version 42 is rejected
+```
+
+If Worker A crashed and never sealed the region, its lease runs out, the
+master issues version 43 to Worker B, and B starts from the last complete
+journal entries.
+
+**Optional later:** workers can keep a local cache of recently owned chunks
+for faster reloads. The journal is always the official copy.
+
+## Region ownership (Proposed)
+
+- Regions match Minecraft's region files: **32x32 chunks**. This keeps
+  ownership and region files lined up one-to-one.
+
+Still open:
+- What load signal the master uses (tick time, players, entities).
+- When a region moves, and how to avoid moving it back and forth.
+
+## Tool compatibility (Decided)
+
+- The world on disk must always be a **normal Minecraft world** (standard
+  region files), so BlueMap, backups and other tools work without changes.
+- BlueMap renders from the compacted world files, either on one worker or as
+  the standalone BlueMap CLI.
+- Live player markers on BlueMap are **not planned**.
+
+## Plugin compatibility (Open)
+
+Most plugins assume one server that sees everything. Expected groups:
+- **Works as is:** plugins that only affect what's near the player (custom
+  items, block effects, most cosmetics).
+- **Needs syncing:** plugins with global data (economy, permissions, homes,
+  land claims). These need a shared database.
+- **Needs an adapter:** plugins that need the whole world or every player
+  (tab lists, global chat).
 
 ## Crossing a border (Open)
 
-- What happens when a player walks into a region another worker owns?
-- How do workers see players, mobs and blocks just across the border?
-- How are entities transferred, and who owns one standing on the line?
+- How workers see players, mobs and blocks just across the border.
+- How entities are transferred, and who owns one standing on the line.
 - Redstone, pistons, explosions and water/lava flowing across a border.
-
-## Gateway handoff (Open)
-
-- How does the gateway move a player between workers without a loading
-  screen or disconnect?
 - Chat, tab list and scoreboards across all workers.
 
-## Shared world data (Open)
+## Player and plugin data (Open)
 
-- Where chunks are saved, and how two workers are kept from writing the same
-  chunk.
-- Player data, inventories, advancements and plugin data that every worker
-  needs.
+- Where player data, inventories, advancements and plugin data are stored so
+  every worker can reach them.
 
 ## Failure handling (Open)
 
-- What happens to players and regions if a worker crashes or the master goes
-  down?
+- Worker crash: covered by lease expiry and the journal (see Storage).
+- Still open: what happens to players connected through a crashed worker, and
+  what happens if the master or gateway goes down.
 
-## Testing setup
+## Testing
 
 - Development machine: Mac (Claude Code).
 - Test workers and master: VMs on the Dell R715.
+- Crash tests: bots walk around and build while worker VMs are killed at
+  random; afterwards, check the compacted world for lost or corrupted chunks.
+- Tests must cover: killing a worker mid-save, freezing a worker past its
+  lease, and moving a region while players build in it.
