@@ -121,16 +121,60 @@ chunks are in its RAM, and every save goes to the shared chunk journal.
   are rejected.** A frozen worker that wakes up can never overwrite a region
   someone else now owns.
 
-**Leases are never edited (Decided)**
-- **Renewing only extends the time.** "Region 7, version 42, owned by Worker
-  A" gets another few seconds; nothing else changes.
-- **Any change issues a new lease with a new version, right away:** if a
-  region is resized, split, merged or moved to another worker, the old
-  lease ends and the new region or regions get new versions. This happens
-  as soon as the master decides, not at the next renewal.
-- **Why:** each version must mean exactly one rectangle owned by one worker,
-  so storage can always tell whether a save is current. Editing a lease
-  while keeping its version would make stale saves impossible to spot.
+**How renewal works (Decided)**
+1. **Workers renew early,** well before a lease runs out (for example every
+   3 seconds on a 10-second lease), so one dropped message doesn't cost a
+   region.
+2. **One message, many leases:** a worker sends one renewal message listing
+   all its regions, but each lease is handled on its own with its own timer.
+3. **The master answers each lease.** Usually: "renewed, same region, same
+   version," with a new expiry time.
+4. **No renewal back:** the worker keeps running the region until the lease
+   time actually runs out, then stops running and saving it. The master
+   re-issues it with a higher version. (Exception: master down mode, see
+   Failure handling.)
+- **Timing:** workers count lease time from **when they sent** the renewal
+  request, not from clock times in the reply, so a worker always gives a
+  region up slightly **before** the master could hand it to someone else.
+- **Watchdog vs. expiry:** the machine watchdog catches a dead machine fast
+  and reassigns all its regions at once; lease expiry is the region-by-region
+  safety net.
+
+**Version numbers (Decided)**
+- **A renewal with no change keeps the same version;** only the expiry time
+  moves forward. A region that stays put all day can keep version 42 the
+  whole time.
+- **Any change gets a new version:** resized, split, merged, moved to another
+  worker, or a border shift. Leases are never edited in place.
+- **Why:** each version means exactly one rectangle owned by one worker, so
+  storage can always tell whether a save is current. Bumping the version on
+  every renewal would make saves already on their way look stale for no
+  reason.
+
+**Changes are delivered in the renewal reply and happen together (Decided)**
+- When the layout needs to change, the master answers the renewal with the
+  new lease instead: **"Renewed. New position: rectangle X, version 43.
+  Prepare now, execute at 12:34:20."** Every worker affected by the change
+  gets its own message for the **same moment**, so the change is
+  all-or-nothing and regions always fit together.
+- **Prepare, then execute:**
+  - **Prepare** (the seconds before the scheduled time): a worker taking
+    chunks loads them ahead of time (most are already in its border zone);
+    a worker giving chunks up saves everything it can in advance.
+  - **Execute** (at the scheduled time): the old owner saves its last few
+    changes and stops; the new owner takes over. Because almost everything
+    was preloaded, the pause is about a tick or two.
+- **Synced clocks:** all machines sync their clocks to one source (the
+  master), using NTP or, for tighter timing, PTP on the local network.
+- **Safety margin:** the worker giving up chunks stops exactly at the
+  scheduled time, and the worker taking them starts slightly after (for
+  example 100 ms later), so even with small clock differences they never
+  both run the same chunks.
+- **Cancel if not ready:** if any affected worker reports it isn't ready or
+  doesn't confirm in time, the master cancels the whole change and tries
+  again later. Workers never switch on their own.
+- **Emergencies don't wait:** a dead machine is handled by the watchdog
+  right away, not at a renewal.
 - **Not part of a lease's identity:** the storage location. If a storage
   machine fails over, the master sends an updated storage map, and the
   region's version stays the same because its owner and rectangle didn't
@@ -175,11 +219,21 @@ for faster reloads. The journal is always the official copy.
 - Regions **change size** as players move around: quiet areas are covered by
   a few big rectangles, busy spots by many small ones spread across workers.
   Sizes don't have to match each other.
-- Regions never overlap. Areas no one is in have no region at all.
+- **Regions always fit together:** the master keeps the active world fully
+  covered by rectangles with **no gaps and no overlaps**, like tiles, and
+  plans every change so the tiles still fit afterward. Areas no one is in
+  have no region at all.
 - **Splitting:** a busy rectangle is cut in two along a straight line (left
   and right, or top and bottom), and each half can go to a different worker.
 - **Merging:** two neighboring rectangles merge back into one when it's quiet,
   as long as together they still form a rectangle.
+- **Border shifts:** when two neighbors are uneven (one busy, one quiet), a
+  strip of chunks moves from the busy rectangle to the quiet one, and both
+  stay rectangles. This is cheaper than a full split.
+- **Moves:** a worker that keeps slowing down, with no single region to
+  blame, has its most expensive region moved to a worker with room.
+- All of these are delivered in renewal replies and executed together at a
+  scheduled time (see Storage).
 - Each region has its own lease and version number. When a region is split
   or merged, the new regions get new versions.
 - Rectangles keep things simple: "who owns this chunk?" is a quick check of
@@ -202,17 +256,21 @@ Example: a crowd builds up in Region 2 on Worker B.
    ideally between groups of players and not through busy redstone. Worker
    B keeps one half; the other half goes to the worker with the most spare
    traffic, load and RAM (say Worker D).
-3. **Worker B releases the half it's giving up:** it saves that half's
-   chunks, mobs and items to the journal and seals Region 2 (version 42).
-4. **Two new leases:** the half B keeps gets version 43 (its chunks are
-   already in B's RAM, so nothing reloads); the other half goes to Worker D
-   as version 44, and D loads it from the journal.
-5. **Players in the moving half** are handed to Worker D like a border
+3. **The master schedules it:** in their renewal replies, Worker B gets
+   "your half, version 43" and Worker D gets "the other half, version 44,"
+   both with the same execute time.
+4. **Prepare:** Worker D preloads the other half's chunks; Worker B saves
+   that half's chunks, mobs and items to the journal in advance.
+5. **Execute:** at the scheduled time, Worker B saves its last changes for
+   that half and seals Region 2 (version 42); the half B keeps becomes
+   version 43 (already in B's RAM, so nothing reloads); Worker D takes over
+   its half as version 44.
+6. **Players in the moving half** are handed to Worker D like a border
    crossing; the gateway switches them with no loading screen. Players in
    the other half don't notice anything.
-6. **The split line becomes a normal border**, with border zones on both
+7. **The split line becomes a normal border**, with border zones on both
    sides.
-7. **Late saves from Worker B stamped version 42 are rejected.**
+8. **Late saves from Worker B stamped version 42 are rejected.**
 - Players in the moving half may see a brief freeze while Worker D takes
   over; everyone else keeps playing normally.
 - **Merging back:** when the crowd leaves and the cooldown has passed, the
