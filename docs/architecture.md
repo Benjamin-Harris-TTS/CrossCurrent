@@ -11,25 +11,10 @@ target, and the design should allow other Java loaders later.
 
 ## Overview
 
-```mermaid
-flowchart TD
-    P[Players] --> G[Gateway<br/>holds player connections]
-    M[Master<br/>leases + routing map] -. routing map .-> G
-    G --> W
-    M -. region leases .-> W
-    subgraph W[Workers]
-        A[Worker A<br/>runs its regions]
-        B[Worker B<br/>runs its regions]
-        C[Worker C<br/>runs its regions]
-    end
-    W <--> J[Chunk journal<br/>append-only saves]
-    J --> X[Compactor<br/>keeps latest chunks]
-    X --> F[World files<br/>normal region files]
-    F --> T[BlueMap, backups, tools]
-```
+![Overview](images/diagram-overview.svg)
 
-Solid lines carry players and chunk data. Dotted lines are instructions from
-the master.
+Solid lines carry players and chunk data. Dashed orange lines are
+instructions from the master.
 
 ## Pieces
 
@@ -63,13 +48,7 @@ the master.
 - The gateway and master can start as **one program** for testing, but stay
   separate modules so they can run on separate machines later.
 
-```mermaid
-flowchart LR
-    P[Player] --> G[Gateway]
-    M[Master] -. routing map .-> G
-    G --> A[Worker A]
-    G -. after crossing a border .-> B[Worker B]
-```
+![Routing players](images/diagram-routing.svg)
 
 ## Storage: leased regions + chunk journal (Decided)
 
@@ -104,12 +83,7 @@ chunks are in its RAM, and every save goes to the shared chunk journal.
 
 **Handing off a region**
 
-```mermaid
-flowchart LR
-    A["Worker A (old owner)"] -->|"Step 1: save and seal"| J[Chunk journal]
-    M[Master] -.->|"Step 2: new lease, higher version"| B["Worker B (new owner)"]
-    J -->|"Step 3: load chunks"| B
-```
+![Handing off a region](images/diagram-handoff.svg)
 
 1. Worker A saves its last changes, seals the region and unloads it from RAM.
 2. The master gives Worker B a lease with a higher version number.
