@@ -798,8 +798,20 @@ journal, sharded and replicated the same way (2 copies).
    - **Storage:** some regions' primaries or copies are moved onto it
      gradually.
 
-**Removing a machine:** drain it first (its regions, players or stored data
-move elsewhere), then the master revokes its certificate.
+**Removing a machine**
+1. Run a **remove command** for that machine from the master's GUI or console.
+2. The master **offloads everything** from it to the other machines, using
+   the normal scheduled changes:
+   - **Worker:** its regions are moved to other workers, and its players are
+     handed over like a border crossing.
+   - **Gateway:** it stops taking new players, and its players are moved to
+     other gateways.
+   - **Storage:** its regions' primaries and copies are moved to other
+     storage machines. This takes longest, since the data has to be copied.
+3. The GUI shows progress, then marks the machine **safe to shut down**.
+4. Shut it down. The master revokes its certificate.
+- A machine shut down **without** running the remove command is treated
+  like a failure: the watchdog triggers and its regions are reassigned.
 
 **Note:** because any machine that can reach the master's port can join,
 the firewall and private network are what keep unknown machines out. An
