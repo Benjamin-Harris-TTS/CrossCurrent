@@ -4,6 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>FAQ · CrossCurrent WIP Development</title>
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#ECECEC">
+<script>(function(){var t=null;try{var m=document.cookie.match(/(?:^|; )cc-theme=(dark|light)/);if(m)t=m[1];}catch(e){}if(!t){try{t=localStorage.getItem('cc-theme');}catch(e){}}t=t==='dark'?'dark':'light';var d=document.documentElement;d.setAttribute('data-theme',t);d.style.colorScheme=t;d.style.backgroundColor=t==='dark'?'#18191B':'#ECECEC';var mt=document.querySelector('meta[name="theme-color"]');if(mt)mt.setAttribute('content',t==='dark'?'#18191B':'#ECECEC');})();</script>
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="icon" href="favicon-32.png" type="image/png" sizes="32x32">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -11,7 +14,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
 <style>
-body{margin:0;background:#ECECEC}
+html{background:#ECECEC}html[data-theme="dark"]{background:#18191B;color-scheme:dark}body{margin:0;background:var(--cc-bg,#ECECEC)}
 a{color:var(--cc-link)}a:hover{opacity:.85}
 @media (prefers-reduced-motion: no-preference){
 html{scroll-behavior:smooth}
@@ -117,6 +120,6 @@ nav > a{display:inline-flex;align-items:center;min-height:44px;box-sizing:border
 </footer>
 
 </div>
-<script src="site.js?v=6c191aae"></script>
+<script src="site.js?v=3439fb44"></script>
 </body>
 </html>

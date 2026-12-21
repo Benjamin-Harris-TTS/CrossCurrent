@@ -11,6 +11,15 @@
   }
   function applyTheme(t) {
     if (root) root.setAttribute('data-theme', t);
+    // Match the whole page (including the area behind the iOS status bar and the
+    // bounce area when scrolling past the top) to the theme.
+    var bg = t === 'dark' ? '#18191B' : '#ECECEC';
+    var d = document.documentElement;
+    d.setAttribute('data-theme', t);
+    d.style.colorScheme = t;
+    d.style.backgroundColor = bg;
+    var mt = document.querySelector('meta[name="theme-color"]');
+    if (mt) mt.setAttribute('content', bg);
     if (toggle) toggle.checked = (t === 'dark');
   }
   function saveTheme(t) {
