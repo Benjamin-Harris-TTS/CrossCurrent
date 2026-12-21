@@ -508,6 +508,22 @@ borders.
 - **Mob farms** work like vanilla: the master avoids putting borders through
   busy areas, so most farms sit inside one region.
 
+## World border (Decided)
+
+- **Regions end at the world border.** When a region reaches the border, it's
+  cut off there; no region extends past it.
+- The world border is set in blocks and doesn't always land on a chunk edge,
+  while regions are made of whole chunks. So a region ends at the **chunk
+  containing the border**, and the normal border rules stop players from
+  going past it inside that chunk.
+- `/worldborder` is a **global command**: it goes through the master to every
+  worker, so all workers enforce the same border.
+- **When the border moves** (grows, or shrinks over time), the master adjusts
+  the regions along it: shrinking cuts regions back (and releases any region
+  left completely outside), growing lets regions extend toward the new edge.
+  These are normal region changes with new lease versions.
+- Each dimension has its own border, the same as default Minecraft.
+
 ## Player and plugin data (Decided)
 
 - Player data (inventories, advancements, positions) and plugin data
