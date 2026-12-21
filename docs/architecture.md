@@ -203,6 +203,9 @@ make sure CrossCurrent doesn't add lag of its own.
 
 ## Master GUI and console (Planned)
 
+> **Who it's for:** the GUI and console are for server owners and managers
+> running a CrossCurrent cluster, not for players. Players never see them.
+
 The master gets both a graphical window and a text console. They share the
 same commands, so anything you can do in one you can do in the other.
 
