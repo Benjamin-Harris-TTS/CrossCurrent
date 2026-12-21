@@ -271,6 +271,62 @@ An example cluster of 8 machines (for example Mac minis):
 - Networking: the storage machine and both gateways carry the most traffic,
   so they should get 10 Gb first.
 
+## Scaling to very large servers (Future)
+
+The same design can grow toward very large servers (tens of thousands of
+players at once), but a few parts need to grow with it. The 8-machine setup
+comes first; each step below becomes necessary gradually as player counts go
+from hundreds to thousands to tens of thousands.
+
+**Example: about 25,000 players** (rough numbers, to be confirmed by load
+tests)
+
+![Example deployment for about 25,000 players](images/diagram-example-25000-players.svg)
+
+| Part | Rough count | Notes |
+|---|---|---|
+| Gateways | ~20 | About 1,250 players each, in more than one location for good ping worldwide. |
+| Masters | 3 | Leader-elected (one leader, two standbys). Required at this size so rebalancing never pauses. |
+| Workers | ~200 | About 125 players each; all in the same data center so border syncing stays fast. |
+| Storage | ~12 | Sharded journal, 3 copies of every region. |
+| Player data | 3-node database | Economy, ranks, inventories and plugin data. |
+| World files | Object storage | Shared region files (for example MinIO) for BlueMap and backups. |
+
+**1. Redundant, sharded storage**
+- **Sharding:** each region is assigned to a storage machine (for example by
+  a formula on its coordinates), spreading saves evenly. Adding a machine
+  moves a small slice of regions onto it.
+- **Replication:** every region has a **primary** storage machine and **2
+  replicas** on other machines. A worker saves to the primary, which copies
+  the save to the replicas and only confirms it once **at least 2 of 3**
+  have it. A storage machine dying never loses a confirmed save.
+- **Version checks:** the primary checks each save's lease version and
+  rejects stale ones, the same as the single journal. The master tells
+  storage machines the current version whenever it issues a lease.
+- **Storage machine failure:** the master promotes a replica to primary for
+  every region the dead machine held, and has a new third copy made
+  elsewhere. Workers switch to saving to the new primary.
+- **World files:** each storage machine compacts its own regions into normal
+  region files, all written to one shared place (a NAS or S3-compatible
+  object storage), so it's still one normal world folder.
+- **Build or use proven storage:** the chunk journal is written as an
+  **interface with swappable back ends**. Small servers use one machine's
+  disk (the current design); large servers plug in a proven distributed
+  store (for example FoundationDB, which also supports the version checks
+  leases need) without changing how workers or the master behave.
+
+**2. Leader-elected masters** (see Failure handling) become required.
+
+**3. Crowds in one spot:** thousands of players at spawn would land in a few
+regions that no single worker can hold. Needs **smaller, adjustable regions**
+(splitting a busy 32x32 region into smaller pieces on different workers) or
+running busy areas like spawn as several separate copies.
+
+**4. One world, many locations:** gateways can be worldwide, but workers
+sharing one world need to stay close together (same data center).
+
+**5. Player and plugin data** move to a shared database cluster.
+
 ## Network and hardware (Recommended)
 
 Fast wired links between the gateway, master, workers and chunk journal are
