@@ -72,8 +72,8 @@
 <text x="184" y="332" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12" font-weight="bold" fill="#1E1E1E" text-anchor="start">MSPT</text>
 <text x="250" y="332" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12" font-weight="bold" fill="#1E1E1E" text-anchor="start">Players</text>
 <text x="326" y="332" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12" font-weight="bold" fill="#1E1E1E" text-anchor="start">Heap</text>
-<text x="424" y="332" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12" font-weight="bold" fill="#1E1E1E" text-anchor="start">Regions</text>
-<text x="500" y="332" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12" font-weight="bold" fill="#1E1E1E" text-anchor="start">Lease</text>
+<text x="424" y="332" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12" font-weight="bold" fill="#1E1E1E" text-anchor="start">Leases</text>
+<text x="500" y="332" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12" font-weight="bold" fill="#1E1E1E" text-anchor="start">Lease status</text>
 <rect x="20" y="340" width="604" height="28" fill="#FFFFFF"/>
 <text x="24" y="358" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12" font-weight="normal" fill="#1E1E1E" text-anchor="start">Worker A</text>
 <text x="124" y="358" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12" font-weight="normal" fill="#1E1E1E" text-anchor="start">20.0</text>
@@ -82,7 +82,7 @@
 <text x="326" y="358" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12" font-weight="normal" fill="#1E1E1E" text-anchor="start">3.1 / 6 GB</text>
 <text x="424" y="358" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12" font-weight="normal" fill="#1E1E1E" text-anchor="start">12</text>
 <circle cx="504" cy="354" r="4" fill="#2E8B57"/>
-<text x="514" y="358" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12" font-weight="bold" fill="#2E8B57" text-anchor="start">Healthy</text>
+<text x="512" y="358" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12" font-weight="bold" fill="#2E8B57" text-anchor="start">12</text>
 <rect x="20" y="368" width="604" height="28" fill="#F1F1F1"/>
 <text x="24" y="386" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12" font-weight="normal" fill="#1E1E1E" text-anchor="start">Worker B</text>
 <text x="124" y="386" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12" font-weight="normal" fill="#1E1E1E" text-anchor="start">19.6</text>
@@ -91,7 +91,9 @@
 <text x="326" y="386" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12" font-weight="normal" fill="#1E1E1E" text-anchor="start">4.8 / 6 GB</text>
 <text x="424" y="386" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12" font-weight="normal" fill="#1E1E1E" text-anchor="start">9</text>
 <circle cx="504" cy="382" r="4" fill="#2E8B57"/>
-<text x="514" y="386" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12" font-weight="bold" fill="#2E8B57" text-anchor="start">Healthy</text>
+<text x="512" y="386" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12" font-weight="bold" fill="#2E8B57" text-anchor="start">7</text>
+<circle cx="544" cy="382" r="4" fill="#C27A12"/>
+<text x="552" y="386" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12" font-weight="bold" fill="#C27A12" text-anchor="start">2</text>
 <rect x="20" y="396" width="604" height="28" fill="#FFFFFF"/>
 <text x="24" y="414" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12" font-weight="normal" fill="#1E1E1E" text-anchor="start">Worker C</text>
 <text x="124" y="414" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12" font-weight="normal" fill="#1E1E1E" text-anchor="start">20.0</text>
@@ -99,8 +101,10 @@
 <text x="250" y="414" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12" font-weight="normal" fill="#1E1E1E" text-anchor="start">5</text>
 <text x="326" y="414" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12" font-weight="normal" fill="#1E1E1E" text-anchor="start">2.2 / 6 GB</text>
 <text x="424" y="414" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12" font-weight="normal" fill="#1E1E1E" text-anchor="start">15</text>
-<circle cx="504" cy="410" r="4" fill="#C27A12"/>
-<text x="514" y="414" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12" font-weight="bold" fill="#C27A12" text-anchor="start">Renewing</text>
+<circle cx="504" cy="410" r="4" fill="#2E8B57"/>
+<text x="512" y="414" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12" font-weight="bold" fill="#2E8B57" text-anchor="start">14</text>
+<circle cx="544" cy="410" r="4" fill="#C27A12"/>
+<text x="552" y="414" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12" font-weight="bold" fill="#C27A12" text-anchor="start">1</text>
 <rect x="20" y="424" width="604" height="28" fill="#F1F1F1"/>
 <text x="24" y="442" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12" font-weight="normal" fill="#1E1E1E" text-anchor="start">Worker D</text>
 <text x="124" y="442" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12" font-weight="normal" fill="#1E1E1E" text-anchor="start">--</text>
@@ -108,8 +112,13 @@
 <text x="250" y="442" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12" font-weight="normal" fill="#1E1E1E" text-anchor="start">0</text>
 <text x="326" y="442" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12" font-weight="normal" fill="#1E1E1E" text-anchor="start">--</text>
 <text x="424" y="442" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12" font-weight="normal" fill="#1E1E1E" text-anchor="start">0</text>
-<circle cx="504" cy="438" r="4" fill="#C0392B"/>
-<text x="514" y="442" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12" font-weight="bold" fill="#C0392B" text-anchor="start">Expired</text>
+<text x="500" y="442" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12" font-weight="normal" fill="#1E1E1E" text-anchor="start">--</text>
+<circle cx="28" cy="464" r="4" fill="#2E8B57"/>
+<text x="36" y="468" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="10.5" font-weight="normal" fill="#555555" text-anchor="start">Healthy</text>
+<circle cx="108" cy="464" r="4" fill="#C27A12"/>
+<text x="116" y="468" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="10.5" font-weight="normal" fill="#555555" text-anchor="start">Renewing / moving</text>
+<circle cx="244" cy="464" r="4" fill="#C0392B"/>
+<text x="252" y="468" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="10.5" font-weight="normal" fill="#555555" text-anchor="start">Expired</text>
 <rect x="12" y="482" width="620" height="194" fill="none" stroke="#A8A8A8" stroke-width="1" rx="3"/>
 <rect x="22" y="474" width="31.6" height="16" fill="#ECECEC"/>
 <text x="27" y="486" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12" font-weight="bold" fill="#1E1E1E" text-anchor="start">Log</text>

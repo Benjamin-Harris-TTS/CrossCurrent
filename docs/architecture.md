@@ -79,7 +79,12 @@ chunks are in its RAM, and every save goes to the shared chunk journal.
 **Leases with version numbers**
 - Each worker holds **many leases at once**, one per region it runs. The
   master gives each worker a time-limited **lease** on each region it owns, with a **version number** (for example, "region 5, version 42, for 10
-  seconds"). Workers renew leases constantly.
+  seconds").
+- **Every region's lease is independent.** Each one renews, expires and
+  moves on its own, never all of a worker's leases at once. (Renewals can
+  share a network message to save traffic, but each lease keeps its own
+  timer and state.) A whole machine going down is caught by the machine
+  watchdog instead.
 - When a region moves, or a worker stops renewing (crashed or frozen), the
   master re-issues it with a **higher version**.
 - Every save is stamped with its lease version. **Saves with an old version
@@ -209,8 +214,9 @@ same commands, so anything you can do in one you can do in the other.
   computer or VM in the cluster (master, gateway and every worker), each with
   small live graphs. A machine that stops reporting is shown as offline.
 - **Worker stats:** for each worker, TPS/MSPT, player count, Java heap use,
-  how many regions it holds leases for and lease status (healthy, renewing,
-  expired).
+  how many region leases it holds, and a count of those leases by status
+  (healthy, renewing or moving, expired), since each region's lease has its
+  own state.
 - No region map; the workers table shows how many regions each one holds.
 - **Watchdog (per machine):** a timer for each machine showing how long
   since its last heartbeat, filling up toward the timeout (for example 10s).
