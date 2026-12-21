@@ -237,6 +237,25 @@ same commands, so anything you can do in one you can do in the other.
 - In the terminal console, tab completion and colors use **JLine**, which
   Paper's console also relies on.
 
+**Example states**
+
+Healthy: every lease renews quietly, with the odd region renewing or being
+unloaded.
+
+![Master GUI, healthy](images/gui-healthy.svg)
+
+A worker slowing down: Worker B goes over its MSPT limit, signals that it's
+overloaded, and the master moves its most expensive regions to other
+workers one at a time. Several of its leases show as moving.
+
+![Master GUI, worker slowing down](images/gui-slowing-down.svg)
+
+A machine failing: vm-worker-d stops sending heartbeats, its watchdog
+triggers at 10s, all of its leases expire and the master starts handing its
+regions to the other workers.
+
+![Master GUI, machine failure](images/gui-machine-failure.svg)
+
 **Open questions**
 - The master will usually run on a server with no screen (like a VM on the
   R715). Options: the GUI runs inside the master and needs a display, or the
