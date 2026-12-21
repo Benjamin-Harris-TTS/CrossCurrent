@@ -207,10 +207,12 @@ CrossCurrent runs on Java, so it stays **cross-platform**: no Windows-only or
 Linux-only code, and it's tested on more than one OS now and then. Server
 owners can pick whichever OS they prefer.
 
-- **Project's own servers: Windows Server**, chosen because it's easier to
-  work with (desktop over Remote Desktop, built-in Hyper-V for worker VMs).
-- **Also supported: Linux** (Ubuntu Server LTS or Debian). Lighter on RAM per
-  VM and the usual choice for game servers.
+- **Testing: Windows Server**, used for development testing because it's
+  easier to work with (desktop over Remote Desktop, built-in Hyper-V for
+  worker VMs).
+- **Final releases: Windows Server and Linux** (Ubuntu Server LTS or Debian).
+  Both are supported and tested before each release. Linux is lighter on RAM
+  per VM and the usual choice for game servers.
 - **Development: macOS** on the Mac with Claude Code, plus the master GUI app.
   Hackintosh is not supported (macOS Tahoe is the last release for Intel).
 
