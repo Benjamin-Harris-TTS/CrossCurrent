@@ -219,13 +219,13 @@ same commands, so anything you can do in one you can do in the other.
   own state.
 - No region map; the workers table shows how many regions each one holds.
 - **Watchdog (per machine):** a timer for each machine showing how long
-  since its last heartbeat, filling up toward the timeout (for example 10s).
+  since it last replied, filling up toward the timeout (for example 10s).
   If it hits the timeout, the watchdog triggers: every region lease held by
   workers on that machine is reassigned right away (without waiting for the
   leases to run out), a thread dump is saved if the machine is frozen rather
   than gone, and it can be restarted.
 - **Trigger history:** a list of past watchdog triggers with the time, the
-  machine, what happened (no heartbeat, frozen) and what was done about it.
+  machine and what happened (no reply, frozen).
 - **Player list:** every connected player, which worker they're on and their
   ping (green under 80 ms, orange under 150 ms, red above), with the average
   ping of all players in the title.
@@ -252,7 +252,7 @@ workers one at a time. Several of its leases show as moving.
 
 ![Master GUI, worker slowing down](images/gui-slowing-down.svg)
 
-A machine failing: vm-worker-d stops sending heartbeats, its watchdog
+A machine failing: vm-worker-d stops replying, its watchdog
 triggers at 10s, all of its leases expire and the master starts handing its
 regions to the other workers.
 
