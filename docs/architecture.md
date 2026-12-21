@@ -361,7 +361,17 @@ keeping entity IDs straight, and the one-tick delay for redstone at borders.
 - **Workers keep a copy** of the player data for players currently on them,
   so it's fast to read and change. The storage machines (the journal) hold
   the **official copy**, and workers save changes to it.
-- Still open: the exact format (a database or files in the journal).
+- **Format: the same as Paper (Decided).** Player data is stored exactly the
+  way a normal Paper server stores it: `playerdata/<uuid>.dat` (inventory,
+  position, health and so on), `stats/<uuid>.json` and
+  `advancements/<uuid>.json`, inside the world folder. Workers' copies use
+  the same files.
+- Because it matches Paper, existing worlds can be moved into CrossCurrent
+  (and back out) without converting player data, and tools and plugins that
+  read these files keep working.
+- **Only one worker writes a player's data at a time:** the worker the player
+  is currently on. When the player crosses to another worker, the handoff
+  passes ownership along with the data, the same idea as region leases.
 
 ## Failure handling
 
