@@ -208,10 +208,14 @@ Most plugins assume one server that sees everything. Expected groups:
 - Redstone, pistons, explosions and water/lava flowing across a border.
 - Chat, tab list and scoreboards across all workers.
 
-## Player and plugin data (Open)
+## Player and plugin data (Decided)
 
-- Where player data, inventories, advancements and plugin data are stored so
-  every worker can reach them.
+- Player data (inventories, advancements, positions) and plugin data
+  (economy, ranks) live on the **storage machines**, next to the chunk
+  journal, so all saved state is in one place with the same protection.
+- Small servers: on the one storage machine (mirrored drives, off-machine
+  snapshots). Large servers: sharded and kept in 3 copies, like the journal.
+- Still open: the exact format (a database or files in the journal).
 
 ## Failure handling
 
@@ -263,7 +267,7 @@ An example cluster of 8 machines (for example Mac minis):
 | 1-2 | Gateways | Players connect to either one. If one dies, only its players rejoin. |
 | 3 | Master | Leases, watchdog, GUI. If it dies, master down mode keeps the game live. |
 | 4-7 | Workers | Run the regions, load spread across all four. Losing one moves its regions to the other three. |
-| 8 | Storage | Chunk journal and compactor, on mirrored SSDs. Off-machine snapshots to a NAS or cloud. |
+| 8 | Storage | Chunk journal, compactor and player data, on mirrored SSDs. Off-machine snapshots to a NAS or cloud. |
 
 - No single machine takes the whole server down, except storage: if machine
   8 dies, saves stop until it's back. Mirrored drives and off-machine
@@ -288,11 +292,13 @@ tests)
 | Gateways | ~20 | About 1,250 players each, in more than one location for good ping worldwide. |
 | Masters | 3 | Leader-elected (one leader, two standbys). Required at this size so rebalancing never pauses. |
 | Workers | ~200 | About 125 players each; all in the same data center so border syncing stays fast. |
-| Storage | ~12 | Sharded journal, 3 copies of every region. |
-| Player data | 3-node database | Economy, ranks, inventories and plugin data. |
+| Storage | ~12 | Sharded journal and player data, 3 copies of everything. |
 | World files | Object storage | Shared region files (for example MinIO) for BlueMap and backups. |
 
 **1. Redundant, sharded storage**
+
+![Storage redundancy: a normal save and a storage machine failing](images/diagram-storage-redundancy.svg)
+
 - **Sharding:** each region is assigned to a storage machine (for example by
   a formula on its coordinates), spreading saves evenly. Adding a machine
   moves a small slice of regions onto it.
@@ -325,7 +331,8 @@ running busy areas like spawn as several separate copies.
 **4. One world, many locations:** gateways can be worldwide, but workers
 sharing one world need to stay close together (same data center).
 
-**5. Player and plugin data** move to a shared database cluster.
+**5. Player and plugin data** live on the storage machines alongside the
+journal, sharded and replicated the same way (3 copies).
 
 ## Network and hardware (Recommended)
 

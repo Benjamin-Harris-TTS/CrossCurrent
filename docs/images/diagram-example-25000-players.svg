@@ -53,25 +53,18 @@
 <path d="M300 222 L300 256" fill="none" stroke="#555555" stroke-width="1.4" marker-end="url(#ah)"/>
 <path d="M730 222 L730 256" fill="none" stroke="#D98A2B" stroke-width="1.4" stroke-dasharray="5 4" marker-end="url(#ao)"/>
 <text x="740" y="244" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="normal" fill="#666666" text-anchor="start">leases</text>
-<rect x="40" y="398" width="520" height="108" fill="none" stroke="#A8A8A8" rx="3"/>
+<rect x="40" y="398" width="820" height="108" fill="none" stroke="#A8A8A8" rx="3"/>
 <rect x="50" y="390" width="297.8" height="16" fill="#ECECEC"/>
 <text x="55" y="402" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12" font-weight="bold" fill="#1E1E1E" text-anchor="start">Storage (sharded, 3 copies of every region)</text>
-<rect x="60" y="424" width="170" height="60" fill="#FFFFFF" stroke="#A8A8A8" rx="4"/>
+<rect x="60" y="424" width="220" height="60" fill="#FFFFFF" stroke="#A8A8A8" rx="4"/>
 <rect x="60" y="424" width="5" height="60" fill="#3BA676" rx="2"/>
-<text x="147.0" y="451.0" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="13" font-weight="bold" fill="#1E1E1E" text-anchor="middle">Storage 1</text>
-<text x="147.0" y="468.0" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="normal" fill="#666666" text-anchor="middle">Primary + replicas</text>
-<text x="300" y="459" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="18" font-weight="bold" fill="#666666" text-anchor="middle">···</text>
-<rect x="370" y="424" width="170" height="60" fill="#FFFFFF" stroke="#A8A8A8" rx="4"/>
-<rect x="370" y="424" width="5" height="60" fill="#3BA676" rx="2"/>
-<text x="457.0" y="451.0" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="13" font-weight="bold" fill="#1E1E1E" text-anchor="middle">Storage 12</text>
-<text x="457.0" y="468.0" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="normal" fill="#666666" text-anchor="middle">Primary + replicas</text>
-<rect x="600" y="398" width="260" height="108" fill="none" stroke="#A8A8A8" rx="3"/>
-<rect x="610" y="390" width="86.6" height="16" fill="#ECECEC"/>
-<text x="615" y="402" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12" font-weight="bold" fill="#1E1E1E" text-anchor="start">Player data</text>
+<text x="172.0" y="451.0" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="13" font-weight="bold" fill="#1E1E1E" text-anchor="middle">Storage 1</text>
+<text x="172.0" y="468.0" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="normal" fill="#666666" text-anchor="middle">Chunks + player data</text>
+<text x="450" y="459" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="18" font-weight="bold" fill="#666666" text-anchor="middle">···</text>
 <rect x="620" y="424" width="220" height="60" fill="#FFFFFF" stroke="#A8A8A8" rx="4"/>
-<rect x="620" y="424" width="5" height="60" fill="#8A8A8A" rx="2"/>
-<text x="732.0" y="451.0" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="13" font-weight="bold" fill="#1E1E1E" text-anchor="middle">Database cluster</text>
-<text x="732.0" y="468.0" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="normal" fill="#666666" text-anchor="middle">3 nodes</text>
+<rect x="620" y="424" width="5" height="60" fill="#3BA676" rx="2"/>
+<text x="732.0" y="451.0" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="13" font-weight="bold" fill="#1E1E1E" text-anchor="middle">Storage 12</text>
+<text x="732.0" y="468.0" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="normal" fill="#666666" text-anchor="middle">Chunks + player data</text>
 <path d="M300 360 L300 394" fill="none" stroke="#555555" stroke-width="1.4" marker-end="url(#ah)" marker-start="url(#ahs)"/>
 <text x="310" y="382" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="normal" fill="#666666" text-anchor="start">save / load</text>
 <path d="M730 360 L730 394" fill="none" stroke="#555555" stroke-width="1.4" marker-end="url(#ah)" marker-start="url(#ahs)"/>
