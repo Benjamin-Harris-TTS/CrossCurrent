@@ -64,6 +64,43 @@ instructions from the master.
 
 ![Routing players](images/diagram-routing.svg)
 
+## Joining and load balancing (Decided)
+
+Players type one address (for example `play.yourserver.com`). The master
+decides which gateway each player uses, but never carries their traffic and
+never faces the internet.
+
+1. The public address points at the **front door**, a small listener that
+   runs on **every gateway**. The address can list all gateways in DNS (with
+   a short cache time) or use a shared floating IP.
+2. The front door asks the **master** which gateway the player should use.
+   The master picks based on gateway health and load, player counts, worker
+   load and where the player last logged out.
+3. If the best gateway is a different one, the front door sends the client
+   Minecraft's **transfer packet** and the client reconnects there. This
+   happens while joining, so it just looks like part of logging in. If the
+   front door's own gateway is the best one, no transfer is needed.
+4. From then on, the player's traffic goes through that gateway only.
+
+**Why this way**
+- The master only **decides**; a few packets per join, then it steps out
+  ("the master coordinates, it doesn't carry").
+- The master stays **off the public internet**, so attacks on the server's
+  address hit the gateways, not the machine that coordinates everything.
+- Smarter than a plain load balancer, because the master knows about
+  workers and players, not just connections.
+- Fits **master down mode**: joins already pause when the master is offline.
+- **Gateway crash:** players on the dead gateway rejoin through the front
+  door on a working gateway, and the master won't send anyone to the dead
+  one (the watchdog has already flagged it).
+
+**Requirements**
+- Transfer packets exist only in newer Minecraft versions, which is fine
+  since CrossCurrent targets the newest versions. Gateways must be set to
+  accept transfers.
+- The front door should rate-limit new connections so a flood of joins
+  can't overload a gateway or the master.
+
 ## Storage: leased regions + chunk journal (Decided)
 
 A worker never keeps its own world files. While it holds a region, the
