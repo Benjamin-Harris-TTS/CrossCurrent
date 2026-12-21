@@ -1,0 +1,252 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CrossCurrent development</title>
+<meta name="description" content="CrossCurrent: dynamic multi-server scaling for Minecraft. One world across multiple machines.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#ECECEC}
+a{color:var(--cc-link)}a:hover{opacity:.85}
+@media (prefers-reduced-motion: no-preference){
+html{scroll-behavior:smooth}
+[data-cc-ready] [data-reveal]{opacity:0;transform:translateY(28px);transition:opacity .7s ease,transform .7s ease}
+[data-cc-ready] [data-reveal][data-from="top"]:not([data-shown]){transform:translateY(-28px)}
+[data-cc-ready] [data-reveal][data-shown]{opacity:1;transform:none}
+a{transition:background-color .2s ease,color .2s ease,border-color .2s ease,transform .2s ease,box-shadow .2s ease}
+section a[style*="border-radius: 8px"]:hover{transform:translateY(-2px);box-shadow:0 6px 16px rgba(0,0,0,.12)}
+section div[style*="border: 1px solid #A8A8A8"][data-shown]:hover{transform:translateY(-3px);box-shadow:0 10px 24px rgba(0,0,0,.08)}
+}
+.cc-switch{position:relative;display:inline-flex;align-items:center;gap:10px;cursor:pointer;color:#D6D6D6;font-size:14px;padding:10px 6px;min-height:44px;box-sizing:border-box}
+.cc-switch input{position:absolute;opacity:0;width:1px;height:1px}
+.cc-track{width:42px;height:24px;border-radius:999px;background:#5A5D62;position:relative;transition:background .25s ease;flex:none}
+.cc-track::after{content:"";position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:#FFFFFF;transition:transform .25s ease}
+.cc-switch input:checked + .cc-track{background:#6AA8E8}
+.cc-switch input:checked + .cc-track::after{transform:translateX(18px)}
+.cc-switch input:focus-visible + .cc-track{outline:2px solid #FFFFFF;outline-offset:2px}
+:root,[data-theme="light"]{--cc-bg:#ECECEC;--cc-panel:#FFFFFF;--cc-zebra:#F4F4F4;--cc-head:#DADADA;--cc-text:#1E1E1E;--cc-muted:#4A4A4A;--cc-border:#A8A8A8;--cc-border2:#C9C9C9;--cc-line:#DADADA;--cc-btn:#1E1E1E;--cc-btn-text:#FFFFFF;--cc-link:#2F6FB0}
+[data-theme="dark"]{--cc-bg:#18191B;--cc-panel:#232528;--cc-zebra:#2A2C30;--cc-head:#33363A;--cc-text:#FFFFFF;--cc-muted:#FFFFFF;--cc-border:#4A4D52;--cc-border2:#3E4146;--cc-line:#3A3D42;--cc-btn:#FFFFFF;--cc-btn-text:#1E1E1E;--cc-link:#8EC0F2}
+[data-theme]{transition:background-color .3s ease,color .3s ease}
+@keyframes cc-stripes-move{from{background-position:0 0}to{background-position:28px 0}}
+@media (prefers-reduced-motion: no-preference){.cc-stripes{animation:cc-stripes-move 1.2s linear infinite;will-change:background-position}}
+</style>
+</head>
+<body>
+<div data-theme="light" id="cc-root" style="background: var(--cc-bg); font-family: Inter, system-ui, sans-serif; color: var(--cc-text); min-height: 100vh">
+
+<div role="note" class="cc-stripes" style="background-color: #F5C518; background-image: linear-gradient(-45deg, #1E1E1E 25%, #F5C518 25%, #F5C518 50%, #1E1E1E 50%, #1E1E1E 75%, #F5C518 75%, #F5C518 100%); background-size: 28px 28px; background-position: 0 0; padding: 4px 16px; display: flex; justify-content: center">
+<div style="background: #1E1E1E; color: #FFFFFF; font-size: 13px; font-weight: 700; line-height: 1.35; padding: 2px 12px; border-radius: 4px; border: 1px solid #F5C518; text-align: center">Very early work in progress: nothing can be downloaded or used yet.</div>
+</div>
+<header style="background: #2B2D30; color: #FFFFFF">
+<div style="max-width: 1200px; margin: 0 auto; padding: 14px 24px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px">
+<div style="display: flex; align-items: center; gap: 10px">
+<svg width="28" height="28" viewBox="0 0 64 64" aria-hidden="true"><rect x="4" y="4" width="30" height="34" rx="3" fill="#6AA8E8"/><rect x="38" y="4" width="22" height="18" rx="3" fill="#9A85E0"/><rect x="38" y="26" width="9" height="12" rx="2" fill="#5CC093"/><rect x="51" y="26" width="9" height="12" rx="2" fill="#E9A24C"/><rect x="4" y="42" width="56" height="18" rx="3" fill="#5CC093"/></svg>
+<span style="font-weight: 800; font-size: 18px; letter-spacing: -0.01em">CrossCurrent</span>
+</div>
+<nav style="display: flex; flex-wrap: wrap; gap: 4px; align-items: center; font-size: 14px">
+<label class="cc-switch"><span>Dark mode</span><input type="checkbox" role="switch" id="cc-theme-toggle"><span class="cc-track" aria-hidden="true"></span></label>
+<a href="#idea" style="color: #D6D6D6; text-decoration: none; padding: 12px 10px">The idea</a>
+<a href="#how" style="color: #D6D6D6; text-decoration: none; padding: 12px 10px">How it works</a>
+<a href="#roadmap" style="color: #D6D6D6; text-decoration: none; padding: 12px 10px">Roadmap</a>
+<a href="faq.html" style="color: #D6D6D6; text-decoration: none; padding: 12px 10px">FAQ</a>
+<a href="equipment.html" style="color: #D6D6D6; text-decoration: none; padding: 12px 10px">Equipment</a>
+<a href="https://github.com/Benjamin-Harris-TTS/Beige/issues/new" style="color: #D6D6D6; text-decoration: none; padding: 12px 10px">Contact the dev</a>
+<a href="https://github.com/Benjamin-Harris-TTS/Beige" style="color: #FFFFFF; text-decoration: none; padding: 10px 14px; border: 1px solid #5A5D62; border-radius: 6px">GitHub</a>
+</nav>
+</div>
+</header>
+
+<section style="max-width: 1200px; margin: 0 auto; padding: 72px 24px 48px; display: flex; flex-wrap: wrap; gap: 48px; align-items: center">
+<div style="flex: 1 1 440px; min-width: 0; display: flex; flex-direction: column; gap: 22px">
+<h1 style="margin: 0; font-size: 60px; line-height: 1.04; letter-spacing: -0.03em; font-weight: 800">One Minecraft world.<br>Multiple machines.</h1>
+<p style="margin: 0; font-size: 19px; line-height: 1.6; color: var(--cc-muted); max-width: 540px">CrossCurrent spreads chunk and region load across multiple servers for higher player counts and smoother gameplay. Built for PaperMC and the newest Minecraft versions, with more loaders planned.</p>
+<p style="margin: 0; font-size: 15px; line-height: 1.6; color: var(--cc-muted); max-width: 540px">This page follows the project as it's designed and built.</p>
+<div style="display: flex; flex-wrap: wrap; gap: 12px; margin-top: 4px">
+<a href="https://github.com/Benjamin-Harris-TTS/Beige" style="background: var(--cc-btn); color: var(--cc-btn-text); text-decoration: none; font-weight: 600; font-size: 15px; padding: 14px 22px; border-radius: 8px">Follow on GitHub</a>
+<a href="https://github.com/Benjamin-Harris-TTS/Beige/blob/main/docs/architecture.md" style="background: var(--cc-panel); color: var(--cc-text); text-decoration: none; font-weight: 600; font-size: 15px; padding: 13px 21px; border-radius: 8px; border: 1px solid var(--cc-border)">Read the architecture</a>
+</div>
+</div>
+<div style="flex: 1 1 520px; min-width: 0; background: var(--cc-panel); border: 1px solid var(--cc-border); border-radius: 10px; padding: 10px">
+<img src="images/diagram-overview.svg" alt="CrossCurrent overview: players connect to a gateway, the master leases regions to workers, and workers save to a chunk journal" style="width: 100%; height: auto; display: block; border-radius: 6px">
+</div>
+</section>
+
+
+<section id="idea" style="max-width: 1200px; margin: 0 auto; padding: 24px 24px 56px">
+<h2 style="margin: 0 0 8px; font-size: 36px; letter-spacing: -0.02em; font-weight: 800">The idea</h2>
+<p style="margin: 0 0 28px; font-size: 17px; line-height: 1.6; color: var(--cc-muted); max-width: 720px">A normal Minecraft server runs the whole world on one machine, so a big crowd means lag. CrossCurrent cuts the world into regions and spreads them across machines, while players see one seamless world.</p>
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 20px">
+<div style="background: var(--cc-panel); border: 1px solid var(--cc-border); border-radius: 10px; padding: 26px; display: flex; flex-direction: column; gap: 10px">
+<svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="#4A90D9" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+<h3 style="margin: 0; font-size: 20px; font-weight: 700">One world, multiple machines</h3>
+<p style="margin: 0; font-size: 15px; line-height: 1.6; color: var(--cc-muted)">Workers each run part of the world. A gateway keeps every player connected and moves them between workers with no loading screen.</p>
+</div>
+<div style="background: var(--cc-panel); border: 1px solid var(--cc-border); border-radius: 10px; padding: 26px; display: flex; flex-direction: column; gap: 10px">
+<svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="#7B61C9" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="1"/><path d="M12 3v18M3 12h9"/></svg>
+<h3 style="margin: 0; font-size: 20px; font-weight: 700">Regions that reshape themselves</h3>
+<p style="margin: 0; font-size: 15px; line-height: 1.6; color: var(--cc-muted)">Regions are rectangles that split, merge and shift as players move. A crowd gets broken up across workers; quiet areas share one.</p>
+</div>
+<div style="background: var(--cc-panel); border: 1px solid var(--cc-border); border-radius: 10px; padding: 26px; display: flex; flex-direction: column; gap: 10px">
+<svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="#3BA676" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l8 3v6c0 4.5-3.4 8-8 9-4.6-1-8-4.5-8-9V6z"/><path d="M8.5 12l2.5 2.5 4.5-5"/></svg>
+<h3 style="margin: 0; font-size: 20px; font-weight: 700">Built to survive failures</h3>
+<p style="margin: 0; font-size: 15px; line-height: 1.6; color: var(--cc-muted)">Leases with version numbers, an append-only chunk journal and two copies of every save mean a machine can die without losing the world.</p>
+</div>
+</div>
+</section>
+
+<section id="different" style="max-width: 1200px; margin: 0 auto; padding: 24px 24px 56px">
+<h2 style="margin: 0 0 8px; font-size: 36px; letter-spacing: -0.02em; font-weight: 800">What makes it different</h2>
+<p style="margin: 0 0 28px; font-size: 17px; line-height: 1.6; color: var(--cc-muted); max-width: 720px">The ideas CrossCurrent is built around.</p>
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 16px">
+<div style="background: var(--cc-panel); border: 1px solid var(--cc-border); border-radius: 10px; padding: 22px 24px; display: flex; flex-direction: column; gap: 8px"><div style="font-weight: 700; font-size: 17px">Regions that reshape themselves</div><div style="font-size: 14.5px; line-height: 1.6; color: var(--cc-muted)">Regions are rectangles that split, merge and shift their borders based on traffic, load and RAM. Crowds get spread across workers; quiet areas share one.</div></div>
+<div style="background: var(--cc-panel); border: 1px solid var(--cc-border); border-radius: 10px; padding: 22px 24px; display: flex; flex-direction: column; gap: 8px"><div style="font-weight: 700; font-size: 17px">Leases with version numbers</div><div style="font-size: 14.5px; line-height: 1.6; color: var(--cc-muted)">Every region is leased to exactly one worker, with a version that changes whenever the region does. Saves with an old version are rejected, so two workers can never overwrite each other.</div></div>
+<div style="background: var(--cc-panel); border: 1px solid var(--cc-border); border-radius: 10px; padding: 22px 24px; display: flex; flex-direction: column; gap: 8px"><div style="font-weight: 700; font-size: 17px">An append-only chunk journal</div><div style="font-size: 14.5px; line-height: 1.6; color: var(--cc-muted)">Workers never overwrite world files. Saves are appended to a journal, so a crash can only lose an unfinished last entry, never corrupt the world.</div></div>
+<div style="background: var(--cc-panel); border: 1px solid var(--cc-border); border-radius: 10px; padding: 22px 24px; display: flex; flex-direction: column; gap: 8px"><div style="font-weight: 700; font-size: 17px">The game stays live if the master goes down</div><div style="font-size: 14.5px; line-height: 1.6; color: var(--cc-muted)">The master coordinates but doesn't carry the game. If it goes offline, players already online keep playing; only joins and rebalancing pause.</div></div>
+<div style="background: var(--cc-panel); border: 1px solid var(--cc-border); border-radius: 10px; padding: 22px 24px; display: flex; flex-direction: column; gap: 8px"><div style="font-weight: 700; font-size: 17px">A normal Minecraft world on disk</div><div style="font-size: 14.5px; line-height: 1.6; color: var(--cc-muted)">A compactor turns the journal into standard region files, and player data uses Paper's normal format. BlueMap, backups and existing worlds keep working.</div></div>
+<div style="background: var(--cc-panel); border: 1px solid var(--cc-border); border-radius: 10px; padding: 22px 24px; display: flex; flex-direction: column; gap: 8px"><div style="font-weight: 700; font-size: 17px">Changes happen all at once</div><div style="font-size: 14.5px; line-height: 1.6; color: var(--cc-muted)">Region changes are delivered with lease renewals and executed at the same scheduled moment on every worker involved, so regions always fit together.</div></div>
+</div>
+</section>
+
+<section id="how" style="max-width: 1200px; margin: 0 auto; padding: 24px 24px 56px">
+<h2 style="margin: 0 0 8px; font-size: 36px; letter-spacing: -0.02em; font-weight: 800">How it works</h2>
+<p style="margin: 0 0 28px; font-size: 17px; line-height: 1.6; color: var(--cc-muted); max-width: 720px">The master coordinates; it doesn't carry. Workers, gateways and storage run the live game, and the master hands out who does what.</p>
+<div style="display: flex; flex-direction: column; gap: 28px">
+
+<div style="position: relative; border: 1px solid var(--cc-border); border-radius: 8px; padding: 30px 24px 24px; display: flex; flex-wrap: wrap; gap: 28px; align-items: center">
+<span style="position: absolute; top: -11px; left: 16px; background: var(--cc-bg); padding: 0 8px; font-size: 14px; font-weight: 700">Dynamic rectangular regions</span>
+<div style="flex: 1 1 300px; min-width: 0; display: flex; flex-direction: column; gap: 10px">
+<p style="margin: 0; font-size: 15px; line-height: 1.65; color: var(--cc-muted)">Every region is a rectangle of chunks, written as two corner chunks. Busy spots get small rectangles on different workers; quiet areas get big ones.</p>
+<p style="margin: 0; font-size: 15px; line-height: 1.65; color: var(--cc-muted)">Changes ride on lease renewals and execute at the same moment on every worker involved, so the rectangles always fit together.</p>
+</div>
+<div style="flex: 2 1 520px; min-width: 0; background: var(--cc-panel); border: 1px solid var(--cc-border2); border-radius: 8px; padding: 8px"><img src="images/diagram-dynamic-regions.svg" alt="Rectangular regions of different sizes owned by four workers, with a crowd split into small regions" style="width: 100%; height: auto; display: block"></div>
+</div>
+
+<div style="position: relative; border: 1px solid var(--cc-border); border-radius: 8px; padding: 30px 24px 24px; display: flex; flex-wrap: wrap; gap: 28px; align-items: center">
+<span style="position: absolute; top: -11px; left: 16px; background: var(--cc-bg); padding: 0 8px; font-size: 14px; font-weight: 700">Crossing a border</span>
+<div style="flex: 1 1 300px; min-width: 0; display: flex; flex-direction: column; gap: 10px">
+<p style="margin: 0; font-size: 15px; line-height: 1.65; color: var(--cc-muted)">The owner is always in charge. Neighbors can see across a border zone and ask for changes, but only the owner makes them.</p>
+<p style="margin: 0; font-size: 15px; line-height: 1.65; color: var(--cc-muted)">A few blocks past the border, the player's data moves to the next worker and the gateway switches them over. No loading screen.</p>
+</div>
+<div style="flex: 2 1 520px; min-width: 0; background: var(--cc-panel); border: 1px solid var(--cc-border2); border-radius: 8px; padding: 8px"><img src="images/diagram-border-crossing.svg" alt="A player walking from Worker A's region into Worker B's region past the handoff point" style="width: 100%; height: auto; display: block"></div>
+</div>
+
+<div style="position: relative; border: 1px solid var(--cc-border); border-radius: 8px; padding: 30px 24px 24px; display: flex; flex-wrap: wrap; gap: 28px; align-items: center">
+<span style="position: absolute; top: -11px; left: 16px; background: var(--cc-bg); padding: 0 8px; font-size: 14px; font-weight: 700">Storage that survives a dead machine</span>
+<div style="flex: 1 1 300px; min-width: 0; display: flex; flex-direction: column; gap: 10px">
+<p style="margin: 0; font-size: 15px; line-height: 1.65; color: var(--cc-muted)">Every save goes to a primary and a copy. If the primary dies, the copy takes over; when it comes back, it rejoins as the copy and catches up.</p>
+<p style="margin: 0; font-size: 15px; line-height: 1.65; color: var(--cc-muted)">Saves carry a lease version, so a frozen worker that wakes up can never overwrite a region someone else now owns.</p>
+</div>
+<div style="flex: 2 1 520px; min-width: 0; background: var(--cc-panel); border: 1px solid var(--cc-border2); border-radius: 8px; padding: 8px"><img src="images/diagram-storage-redundancy.svg" alt="Storage redundancy: a normal save with a primary and a copy, then the copy taking over when the primary fails" style="width: 100%; height: auto; display: block"></div>
+</div>
+
+<div style="position: relative; border: 1px solid var(--cc-border); border-radius: 8px; padding: 30px 24px 24px; display: flex; flex-wrap: wrap; gap: 28px; align-items: center">
+<span style="position: absolute; top: -11px; left: 16px; background: var(--cc-bg); padding: 0 8px; font-size: 14px; font-weight: 700">The master GUI</span>
+<div style="flex: 1 1 300px; min-width: 0; display: flex; flex-direction: column; gap: 10px">
+<p style="margin: 0; font-size: 15px; line-height: 1.65; color: var(--cc-muted)">For server owners and managers: stats for every machine, lease health per worker, a watchdog for each machine and a command box with in-game style autofill.</p>
+<p style="margin: 0; font-size: 15px; line-height: 1.65; color: var(--cc-muted)">Mockup shown: a worker slowing down while the master moves its busiest regions away.</p>
+<a href="gui-examples.html" style="align-self: flex-start; display: inline-block; margin-top: 4px; background: var(--cc-panel); color: var(--cc-text); text-decoration: none; font-weight: 600; font-size: 14px; padding: 11px 16px; border-radius: 8px; border: 1px solid var(--cc-border)">See all three GUI examples →</a>
+</div>
+<div style="flex: 2 1 520px; min-width: 0; background: var(--cc-panel); border: 1px solid var(--cc-border2); border-radius: 8px; padding: 8px"><img src="images/gui-slowing-down.svg" alt="Master GUI mockup showing machines, workers, log, players and watchdog while one worker slows down" style="width: 100%; height: auto; display: block"></div>
+</div>
+
+</div>
+</section>
+
+<section id="examples" style="max-width: 1200px; margin: 0 auto; padding: 24px 24px 56px">
+<h2 style="margin: 0 0 8px; font-size: 36px; letter-spacing: -0.02em; font-weight: 800">Example setups</h2>
+<p style="margin: 0 0 28px; font-size: 17px; line-height: 1.6; color: var(--cc-muted); max-width: 720px">Two planned deployments: a small cluster of 8 machines, and a path toward very large servers. Player counts are rough estimates until load tests confirm them.</p>
+<div style="display: flex; flex-direction: column; gap: 28px">
+<div style="position: relative; border: 1px solid var(--cc-border); border-radius: 8px; padding: 30px 24px 24px; display: flex; flex-wrap: wrap; gap: 28px; align-items: flex-start">
+<span style="position: absolute; top: -11px; left: 16px; background: var(--cc-bg); padding: 0 8px; font-size: 14px; font-weight: 700">8 machines (for example Mac minis)</span>
+<div style="flex: 2 1 520px; min-width: 0; background: var(--cc-panel); border: 1px solid var(--cc-border2); border-radius: 8px; padding: 8px"><img src="images/diagram-example-8-machines.svg" alt="Example deployment with two gateways, one master, four workers and one storage machine" style="width: 100%; height: auto; display: block"></div>
+<div style="flex: 1 1 300px; min-width: 0; overflow-x: auto"><table style="width: 100%; border-collapse: collapse; font-size: 14px; line-height: 1.5; background: var(--cc-panel); border: 1px solid var(--cc-border2)"><thead><tr style="background: var(--cc-head)"><th style="text-align: left; padding: 10px 12px">Part</th><th style="text-align: left; padding: 10px 12px">Role</th></tr></thead><tbody><tr style="background: var(--cc-panel)"><td style="padding: 10px 12px; font-weight: 600; vertical-align: top">2 gateways</td><td style="padding: 10px 12px; color: var(--cc-muted); vertical-align: top">Players connect to either; if one dies, only its players rejoin.</td></tr><tr style="background: var(--cc-zebra)"><td style="padding: 10px 12px; font-weight: 600; vertical-align: top">1 master</td><td style="padding: 10px 12px; color: var(--cc-muted); vertical-align: top">Leases, watchdog and GUI. If it dies, the game stays live.</td></tr><tr style="background: var(--cc-panel)"><td style="padding: 10px 12px; font-weight: 600; vertical-align: top">4 workers</td><td style="padding: 10px 12px; color: var(--cc-muted); vertical-align: top">Run the regions, with load spread across all four.</td></tr><tr style="background: var(--cc-zebra)"><td style="padding: 10px 12px; font-weight: 600; vertical-align: top">1 storage</td><td style="padding: 10px 12px; color: var(--cc-muted); vertical-align: top">Chunk journal, compactor and player data on mirrored SSDs.</td></tr></tbody></table></div>
+</div>
+<div style="position: relative; border: 1px solid var(--cc-border); border-radius: 8px; padding: 30px 24px 24px; display: flex; flex-wrap: wrap; gap: 28px; align-items: flex-start">
+<span style="position: absolute; top: -11px; left: 16px; background: var(--cc-bg); padding: 0 8px; font-size: 14px; font-weight: 700">About 25,000 players (future)</span>
+<div style="flex: 2 1 520px; min-width: 0; background: var(--cc-panel); border: 1px solid var(--cc-border2); border-radius: 8px; padding: 8px"><img src="images/diagram-example-25000-players.svg" alt="Example deployment for about 25,000 players with about 20 gateways, 3 masters, 200 workers and 12 storage machines" style="width: 100%; height: auto; display: block"></div>
+<div style="flex: 1 1 300px; min-width: 0; overflow-x: auto"><table style="width: 100%; border-collapse: collapse; font-size: 14px; line-height: 1.5; background: var(--cc-panel); border: 1px solid var(--cc-border2)"><thead><tr style="background: var(--cc-head)"><th style="text-align: left; padding: 10px 12px">Part</th><th style="text-align: left; padding: 10px 12px">Role</th></tr></thead><tbody><tr style="background: var(--cc-panel)"><td style="padding: 10px 12px; font-weight: 600; vertical-align: top">~20 gateways</td><td style="padding: 10px 12px; color: var(--cc-muted); vertical-align: top">About 1,250 players each, in more than one location.</td></tr><tr style="background: var(--cc-zebra)"><td style="padding: 10px 12px; font-weight: 600; vertical-align: top">3 masters</td><td style="padding: 10px 12px; color: var(--cc-muted); vertical-align: top">One leader and two standbys, so rebalancing never pauses.</td></tr><tr style="background: var(--cc-panel)"><td style="padding: 10px 12px; font-weight: 600; vertical-align: top">~200 workers</td><td style="padding: 10px 12px; color: var(--cc-muted); vertical-align: top">About 125 players each, in one data center.</td></tr><tr style="background: var(--cc-zebra)"><td style="padding: 10px 12px; font-weight: 600; vertical-align: top">~12 storage</td><td style="padding: 10px 12px; color: var(--cc-muted); vertical-align: top">Sharded, with two copies of every region and player.</td></tr><tr style="background: var(--cc-panel)"><td style="padding: 10px 12px; font-weight: 600; vertical-align: top">World files</td><td style="padding: 10px 12px; color: var(--cc-muted); vertical-align: top">Shared object storage for BlueMap and backups.</td></tr></tbody></table></div>
+</div>
+</div>
+</section>
+
+<section id="requirements" style="max-width: 1200px; margin: 0 auto; padding: 24px 24px 56px">
+<h2 style="margin: 0 0 8px; font-size: 36px; letter-spacing: -0.02em; font-weight: 800">Planned requirements</h2>
+<p style="margin: 0 0 28px; font-size: 17px; line-height: 1.6; color: var(--cc-muted); max-width: 720px">What a server owner would need. These are plans, not final requirements.</p>
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px">
+<div style="background: var(--cc-panel); border: 1px solid var(--cc-border); border-radius: 10px; padding: 22px 24px; display: flex; flex-direction: column; gap: 8px"><div style="font-weight: 700; font-size: 17px">Operating systems</div><div style="font-size: 14.5px; line-height: 1.6; color: var(--cc-muted)">Windows Server and Linux (Ubuntu Server LTS or Debian), both supported for releases. macOS works for Mac mini clusters.</div></div>
+<div style="background: var(--cc-panel); border: 1px solid var(--cc-border); border-radius: 10px; padding: 22px 24px; display: flex; flex-direction: column; gap: 8px"><div style="font-weight: 700; font-size: 17px">CPU architectures</div><div style="font-size: 14.5px; line-height: 1.6; color: var(--cc-muted)">x86 and ARM, and a cluster can mix them. Capacity weights give stronger machines more regions.</div></div>
+<div style="background: var(--cc-panel); border: 1px solid var(--cc-border); border-radius: 10px; padding: 22px 24px; display: flex; flex-direction: column; gap: 8px"><div style="font-weight: 700; font-size: 17px">Networking</div><div style="font-size: 14.5px; line-height: 1.6; color: var(--cc-muted)">Wired only, never Wi-Fi between machines. 1 Gb minimum; 10 Gb recommended for large servers, especially for storage and gateways.</div></div>
+<div style="background: var(--cc-panel); border: 1px solid var(--cc-border); border-radius: 10px; padding: 22px 24px; display: flex; flex-direction: column; gap: 8px"><div style="font-weight: 700; font-size: 17px">Storage</div><div style="font-size: 14.5px; line-height: 1.6; color: var(--cc-muted)">Fast SSDs for the storage machine, ideally mirrored, plus off-machine snapshots to a NAS or the cloud.</div></div>
+<div style="background: var(--cc-panel); border: 1px solid var(--cc-border); border-radius: 10px; padding: 22px 24px; display: flex; flex-direction: column; gap: 8px"><div style="font-weight: 700; font-size: 17px">Minecraft</div><div style="font-size: 14.5px; line-height: 1.6; color: var(--cc-muted)">The newest Minecraft versions, starting with PaperMC. Normal Paper plugins are the goal.</div></div>
+<div style="background: var(--cc-panel); border: 1px solid var(--cc-border); border-radius: 10px; padding: 22px 24px; display: flex; flex-direction: column; gap: 8px"><div style="font-weight: 700; font-size: 17px">Security</div><div style="font-size: 14.5px; line-height: 1.6; color: var(--cc-muted)">A private network behind a firewall, with only the gateways open to players and admin access over a VPN.</div></div>
+</div>
+</section>
+
+
+<section id="roadmap" style="max-width: 1200px; margin: 0 auto; padding: 24px 24px 64px">
+<h2 style="margin: 0 0 8px; font-size: 36px; letter-spacing: -0.02em; font-weight: 800">Roadmap</h2>
+<p style="margin: 0 0 28px; font-size: 17px; line-height: 1.6; color: var(--cc-muted); max-width: 720px">Each step builds on the one before. The first three can be tested without running Minecraft at all.</p>
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px">
+<div style="background: var(--cc-panel); border: 1px solid var(--cc-border); border-radius: 8px; padding: 18px 20px; display: flex; flex-direction: column; gap: 8px"><div style="display: flex; justify-content: space-between; align-items: center; gap: 8px"><span style="font-family: 'JetBrains Mono', monospace; font-size: 13px; color: var(--cc-muted)">00</span><span style="font-size: 12px; font-weight: 700; color: #8A5A0E; background: #FFF4E2; border: 1px solid #E8C48A; padding: 3px 9px; border-radius: 999px">In progress</span></div><div style="font-weight: 700; font-size: 16px">Architecture</div><div style="font-size: 14px; line-height: 1.55; color: var(--cc-muted)">The full design, written down before any code.</div></div>
+<div style="background: var(--cc-panel); border: 1px solid var(--cc-border); border-radius: 8px; padding: 18px 20px; display: flex; flex-direction: column; gap: 8px"><div style="display: flex; justify-content: space-between; align-items: center; gap: 8px"><span style="font-family: 'JetBrains Mono', monospace; font-size: 13px; color: var(--cc-muted)">01</span><span style="font-size: 12px; font-weight: 700; color: var(--cc-muted); background: var(--cc-zebra); border: 1px solid var(--cc-border2); padding: 3px 9px; border-radius: 999px">Planned</span></div><div style="font-weight: 700; font-size: 16px">Core and protocol</div><div style="font-size: 14px; line-height: 1.55; color: var(--cc-muted)">Region math, leases with versions, and the messages between machines.</div></div>
+<div style="background: var(--cc-panel); border: 1px solid var(--cc-border); border-radius: 8px; padding: 18px 20px; display: flex; flex-direction: column; gap: 8px"><div style="display: flex; justify-content: space-between; align-items: center; gap: 8px"><span style="font-family: 'JetBrains Mono', monospace; font-size: 13px; color: var(--cc-muted)">02</span><span style="font-size: 12px; font-weight: 700; color: var(--cc-muted); background: var(--cc-zebra); border: 1px solid var(--cc-border2); padding: 3px 9px; border-radius: 999px">Planned</span></div><div style="font-weight: 700; font-size: 16px">Master</div><div style="font-size: 14px; line-height: 1.55; color: var(--cc-muted)">Hands out leases, tracks versions, runs the watchdog.</div></div>
+<div style="background: var(--cc-panel); border: 1px solid var(--cc-border); border-radius: 8px; padding: 18px 20px; display: flex; flex-direction: column; gap: 8px"><div style="display: flex; justify-content: space-between; align-items: center; gap: 8px"><span style="font-family: 'JetBrains Mono', monospace; font-size: 13px; color: var(--cc-muted)">03</span><span style="font-size: 12px; font-weight: 700; color: var(--cc-muted); background: var(--cc-zebra); border: 1px solid var(--cc-border2); padding: 3px 9px; border-radius: 999px">Planned</span></div><div style="font-weight: 700; font-size: 16px">Chunk journal</div><div style="font-size: 14px; line-height: 1.55; color: var(--cc-muted)">Append-only saves, version checks and the compactor.</div></div>
+<div style="background: var(--cc-panel); border: 1px solid var(--cc-border); border-radius: 8px; padding: 18px 20px; display: flex; flex-direction: column; gap: 8px"><div style="display: flex; justify-content: space-between; align-items: center; gap: 8px"><span style="font-family: 'JetBrains Mono', monospace; font-size: 13px; color: var(--cc-muted)">04</span><span style="font-size: 12px; font-weight: 700; color: var(--cc-muted); background: var(--cc-zebra); border: 1px solid var(--cc-border2); padding: 3px 9px; border-radius: 999px">Planned</span></div><div style="font-weight: 700; font-size: 16px">Paper worker</div><div style="font-size: 14px; line-height: 1.55; color: var(--cc-muted)">A Paper fork that runs only its leased regions.</div></div>
+<div style="background: var(--cc-panel); border: 1px solid var(--cc-border); border-radius: 8px; padding: 18px 20px; display: flex; flex-direction: column; gap: 8px"><div style="display: flex; justify-content: space-between; align-items: center; gap: 8px"><span style="font-family: 'JetBrains Mono', monospace; font-size: 13px; color: var(--cc-muted)">05</span><span style="font-size: 12px; font-weight: 700; color: var(--cc-muted); background: var(--cc-zebra); border: 1px solid var(--cc-border2); padding: 3px 9px; border-radius: 999px">Planned</span></div><div style="font-weight: 700; font-size: 16px">Gateway</div><div style="font-size: 14px; line-height: 1.55; color: var(--cc-muted)">Front door, routing and moving players between workers.</div></div>
+<div style="background: var(--cc-panel); border: 1px solid var(--cc-border); border-radius: 8px; padding: 18px 20px; display: flex; flex-direction: column; gap: 8px"><div style="display: flex; justify-content: space-between; align-items: center; gap: 8px"><span style="font-family: 'JetBrains Mono', monospace; font-size: 13px; color: var(--cc-muted)">06</span><span style="font-size: 12px; font-weight: 700; color: var(--cc-muted); background: var(--cc-zebra); border: 1px solid var(--cc-border2); padding: 3px 9px; border-radius: 999px">Planned</span></div><div style="font-weight: 700; font-size: 16px">Border crossing</div><div style="font-size: 14px; line-height: 1.55; color: var(--cc-muted)">Border zones, handoffs and actions across borders.</div></div>
+<div style="background: var(--cc-panel); border: 1px solid var(--cc-border); border-radius: 8px; padding: 18px 20px; display: flex; flex-direction: column; gap: 8px"><div style="display: flex; justify-content: space-between; align-items: center; gap: 8px"><span style="font-family: 'JetBrains Mono', monospace; font-size: 13px; color: var(--cc-muted)">07</span><span style="font-size: 12px; font-weight: 700; color: var(--cc-muted); background: var(--cc-zebra); border: 1px solid var(--cc-border2); padding: 3px 9px; border-radius: 999px">Planned</span></div><div style="font-weight: 700; font-size: 16px">GUI and console</div><div style="font-size: 14px; line-height: 1.55; color: var(--cc-muted)">Machine stats, lease health, watchdog and commands.</div></div>
+<div style="background: var(--cc-panel); border: 1px solid var(--cc-border); border-radius: 8px; padding: 18px 20px; display: flex; flex-direction: column; gap: 8px"><div style="display: flex; justify-content: space-between; align-items: center; gap: 8px"><span style="font-family: 'JetBrains Mono', monospace; font-size: 13px; color: var(--cc-muted)">08</span><span style="font-size: 12px; font-weight: 700; color: var(--cc-muted); background: var(--cc-zebra); border: 1px solid var(--cc-border2); padding: 3px 9px; border-radius: 999px">Later</span></div><div style="font-weight: 700; font-size: 16px">Backups and large scale</div><div style="font-size: 14px; line-height: 1.55; color: var(--cc-muted)">Built-in backups, sharded storage, more loaders, Bedrock.</div></div>
+</div>
+</section>
+
+<section id="faq" style="max-width: 1200px; margin: 0 auto; padding: 24px 24px 56px">
+<div style="background: var(--cc-panel); border: 1px solid var(--cc-border); border-radius: 10px; padding: 24px 28px; display: flex; flex-wrap: wrap; gap: 16px; align-items: center; justify-content: space-between">
+<div style="display: flex; flex-direction: column; gap: 4px"><div style="font-weight: 700; font-size: 20px">Questions?</div><div style="font-size: 15px; color: var(--cc-muted)">Is it ready, will my plugins work, is it free and more.</div></div>
+<a href="faq.html" style="background: var(--cc-btn); color: var(--cc-btn-text); text-decoration: none; font-weight: 600; font-size: 15px; padding: 14px 22px; border-radius: 8px">Read the FAQ →</a>
+</div>
+</section>
+
+<section id="glossary" style="max-width: 1200px; margin: 0 auto; padding: 24px 24px 56px">
+<h2 style="margin: 0 0 8px; font-size: 36px; letter-spacing: -0.02em; font-weight: 800">Glossary</h2>
+<p style="margin: 0 0 28px; font-size: 17px; line-height: 1.6; color: var(--cc-muted); max-width: 720px">The words this site uses, in plain terms.</p>
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px">
+<div style="background: var(--cc-panel); border: 1px solid var(--cc-border); border-radius: 10px; padding: 22px 24px; display: flex; flex-direction: column; gap: 8px"><div style="font-weight: 700; font-size: 17px">Gateway</div><div style="font-size: 14.5px; line-height: 1.6; color: var(--cc-muted)">What players connect to. It holds each player's connection and moves them between workers.</div></div>
+<div style="background: var(--cc-panel); border: 1px solid var(--cc-border); border-radius: 10px; padding: 22px 24px; display: flex; flex-direction: column; gap: 8px"><div style="font-weight: 700; font-size: 17px">Master</div><div style="font-size: 14.5px; line-height: 1.6; color: var(--cc-muted)">The dispatcher. Decides which worker owns which region and coordinates changes.</div></div>
+<div style="background: var(--cc-panel); border: 1px solid var(--cc-border); border-radius: 10px; padding: 22px 24px; display: flex; flex-direction: column; gap: 8px"><div style="font-weight: 700; font-size: 17px">Worker</div><div style="font-size: 14.5px; line-height: 1.6; color: var(--cc-muted)">A game server that runs the regions it holds leases for.</div></div>
+<div style="background: var(--cc-panel); border: 1px solid var(--cc-border); border-radius: 10px; padding: 22px 24px; display: flex; flex-direction: column; gap: 8px"><div style="font-weight: 700; font-size: 17px">Region</div><div style="font-size: 14.5px; line-height: 1.6; color: var(--cc-muted)">A rectangle of chunks, written as two corner chunks plus the dimension.</div></div>
+<div style="background: var(--cc-panel); border: 1px solid var(--cc-border); border-radius: 10px; padding: 22px 24px; display: flex; flex-direction: column; gap: 8px"><div style="font-weight: 700; font-size: 17px">Lease</div><div style="font-size: 14.5px; line-height: 1.6; color: var(--cc-muted)">Permission for one worker to run one region for a short time, renewed every few seconds.</div></div>
+<div style="background: var(--cc-panel); border: 1px solid var(--cc-border); border-radius: 10px; padding: 22px 24px; display: flex; flex-direction: column; gap: 8px"><div style="font-weight: 700; font-size: 17px">Version number</div><div style="font-size: 14.5px; line-height: 1.6; color: var(--cc-muted)">A number on each lease that changes whenever the region changes, so old saves can be spotted.</div></div>
+<div style="background: var(--cc-panel); border: 1px solid var(--cc-border); border-radius: 10px; padding: 22px 24px; display: flex; flex-direction: column; gap: 8px"><div style="font-weight: 700; font-size: 17px">Chunk journal</div><div style="font-size: 14.5px; line-height: 1.6; color: var(--cc-muted)">Shared storage where workers append saves instead of overwriting files.</div></div>
+<div style="background: var(--cc-panel); border: 1px solid var(--cc-border); border-radius: 10px; padding: 22px 24px; display: flex; flex-direction: column; gap: 8px"><div style="font-weight: 700; font-size: 17px">Compactor</div><div style="font-size: 14.5px; line-height: 1.6; color: var(--cc-muted)">Turns the journal into normal Minecraft region files.</div></div>
+<div style="background: var(--cc-panel); border: 1px solid var(--cc-border); border-radius: 10px; padding: 22px 24px; display: flex; flex-direction: column; gap: 8px"><div style="font-weight: 700; font-size: 17px">Border zone</div><div style="font-size: 14.5px; line-height: 1.6; color: var(--cc-muted)">A strip along a region's edge that neighboring workers can see but not change.</div></div>
+<div style="background: var(--cc-panel); border: 1px solid var(--cc-border); border-radius: 10px; padding: 22px 24px; display: flex; flex-direction: column; gap: 8px"><div style="font-weight: 700; font-size: 17px">Watchdog</div><div style="font-size: 14.5px; line-height: 1.6; color: var(--cc-muted)">A timer per machine that notices when one stops replying.</div></div>
+<div style="background: var(--cc-panel); border: 1px solid var(--cc-border); border-radius: 10px; padding: 22px 24px; display: flex; flex-direction: column; gap: 8px"><div style="font-weight: 700; font-size: 17px">Master down mode</div><div style="font-size: 14.5px; line-height: 1.6; color: var(--cc-muted)">When the master is offline, the game keeps running but joins and rebalancing pause.</div></div>
+</div>
+</section>
+
+<section id="involved" style="max-width: 1200px; margin: 0 auto; padding: 24px 24px 56px">
+<div style="background: var(--cc-panel); border: 1px solid var(--cc-border); border-radius: 12px; padding: 40px 32px; display: flex; flex-wrap: wrap; gap: 32px; align-items: center; justify-content: space-between">
+<div style="flex: 1 1 480px; min-width: 0; display: flex; flex-direction: column; gap: 12px">
+<h2 style="margin: 0; font-size: 36px; letter-spacing: -0.02em; font-weight: 800">Get involved</h2>
+<p style="margin: 0; font-size: 16px; line-height: 1.6; color: var(--cc-muted)">Have feedback on the design, or want to test CrossCurrent on your server once there's something to try? Get in touch. Code contributions will open once development starts.</p>
+</div>
+<div style="display: flex; flex-wrap: wrap; gap: 12px">
+<a href="https://github.com/Benjamin-Harris-TTS/Beige/issues/new" style="background: var(--cc-btn); color: var(--cc-btn-text); text-decoration: none; font-weight: 600; font-size: 15px; padding: 14px 22px; border-radius: 8px">Contact the dev</a>
+<a href="https://github.com/Benjamin-Harris-TTS/Beige" style="background: var(--cc-panel); color: var(--cc-text); text-decoration: none; font-weight: 600; font-size: 15px; padding: 13px 21px; border-radius: 8px; border: 1px solid var(--cc-border)">Follow on GitHub</a>
+</div>
+</div>
+</section>
+
+<footer style="background: #2B2D30; color: #C9C9C9">
+<div style="max-width: 1200px; margin: 0 auto; padding: 32px 24px; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 16px; font-size: 14px">
+<div><span style="color: #FFFFFF; font-weight: 700">CrossCurrent</span> · Open source under GPLv3 · Not affiliated with Mojang or PaperMC</div>
+<div style="display: flex; flex-wrap: wrap; gap: 20px"><a href="https://github.com/Benjamin-Harris-TTS/Beige/issues/new" style="color: #FFFFFF">Contact the dev</a><a href="https://github.com/Benjamin-Harris-TTS/Beige" style="color: #FFFFFF">View on GitHub</a></div>
+</div>
+</footer>
+
+</div>
+<script src="site.js"></script>
+</body>
+</html>

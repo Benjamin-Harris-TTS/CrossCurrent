@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CrossCurrent master GUI examples</title>
+<meta name="description" content="CrossCurrent: dynamic multi-server scaling for Minecraft. One world across multiple machines.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#ECECEC}
+a{color:var(--cc-link)}a:hover{opacity:.85}
+@media (prefers-reduced-motion: no-preference){
+html{scroll-behavior:smooth}
+[data-cc-ready] [data-reveal]{opacity:0;transform:translateY(28px);transition:opacity .7s ease,transform .7s ease}
+[data-cc-ready] [data-reveal][data-from="top"]:not([data-shown]){transform:translateY(-28px)}
+[data-cc-ready] [data-reveal][data-shown]{opacity:1;transform:none}
+a{transition:background-color .2s ease,color .2s ease,border-color .2s ease,transform .2s ease,box-shadow .2s ease}
+section a[style*="border-radius: 8px"]:hover{transform:translateY(-2px);box-shadow:0 6px 16px rgba(0,0,0,.12)}
+section div[style*="border: 1px solid #A8A8A8"][data-shown]:hover{transform:translateY(-3px);box-shadow:0 10px 24px rgba(0,0,0,.08)}
+}
+.cc-switch{position:relative;display:inline-flex;align-items:center;gap:10px;cursor:pointer;color:#D6D6D6;font-size:14px;padding:10px 6px;min-height:44px;box-sizing:border-box}
+.cc-switch input{position:absolute;opacity:0;width:1px;height:1px}
+.cc-track{width:42px;height:24px;border-radius:999px;background:#5A5D62;position:relative;transition:background .25s ease;flex:none}
+.cc-track::after{content:"";position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:#FFFFFF;transition:transform .25s ease}
+.cc-switch input:checked + .cc-track{background:#6AA8E8}
+.cc-switch input:checked + .cc-track::after{transform:translateX(18px)}
+.cc-switch input:focus-visible + .cc-track{outline:2px solid #FFFFFF;outline-offset:2px}
+:root,[data-theme="light"]{--cc-bg:#ECECEC;--cc-panel:#FFFFFF;--cc-zebra:#F4F4F4;--cc-head:#DADADA;--cc-text:#1E1E1E;--cc-muted:#4A4A4A;--cc-border:#A8A8A8;--cc-border2:#C9C9C9;--cc-line:#DADADA;--cc-btn:#1E1E1E;--cc-btn-text:#FFFFFF;--cc-link:#2F6FB0}
+[data-theme="dark"]{--cc-bg:#18191B;--cc-panel:#232528;--cc-zebra:#2A2C30;--cc-head:#33363A;--cc-text:#FFFFFF;--cc-muted:#FFFFFF;--cc-border:#4A4D52;--cc-border2:#3E4146;--cc-line:#3A3D42;--cc-btn:#FFFFFF;--cc-btn-text:#1E1E1E;--cc-link:#8EC0F2}
+[data-theme]{transition:background-color .3s ease,color .3s ease}
+@keyframes cc-stripes-move{from{background-position:0 0}to{background-position:28px 0}}
+@media (prefers-reduced-motion: no-preference){.cc-stripes{animation:cc-stripes-move 1.2s linear infinite;will-change:background-position}}
+</style>
+</head>
+<body>
+<div data-theme="light" id="cc-root" style="background: var(--cc-bg); font-family: Inter, system-ui, sans-serif; color: var(--cc-text); min-height: 100vh">
+
+<div role="note" class="cc-stripes" style="background-color: #F5C518; background-image: linear-gradient(-45deg, #1E1E1E 25%, #F5C518 25%, #F5C518 50%, #1E1E1E 50%, #1E1E1E 75%, #F5C518 75%, #F5C518 100%); background-size: 28px 28px; background-position: 0 0; padding: 4px 16px; display: flex; justify-content: center">
+<div style="background: #1E1E1E; color: #FFFFFF; font-size: 13px; font-weight: 700; line-height: 1.35; padding: 2px 12px; border-radius: 4px; border: 1px solid #F5C518; text-align: center">Very early work in progress: nothing can be downloaded or used yet.</div>
+</div>
+<header style="background: #2B2D30; color: #FFFFFF">
+<div style="max-width: 1200px; margin: 0 auto; padding: 14px 24px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px">
+<div style="display: flex; align-items: center; gap: 10px">
+<svg width="28" height="28" viewBox="0 0 64 64" aria-hidden="true"><rect x="4" y="4" width="30" height="34" rx="3" fill="#6AA8E8"/><rect x="38" y="4" width="22" height="18" rx="3" fill="#9A85E0"/><rect x="38" y="26" width="9" height="12" rx="2" fill="#5CC093"/><rect x="51" y="26" width="9" height="12" rx="2" fill="#E9A24C"/><rect x="4" y="42" width="56" height="18" rx="3" fill="#5CC093"/></svg>
+<span style="font-weight: 800; font-size: 18px; letter-spacing: -0.01em">CrossCurrent</span>
+</div>
+<nav style="display: flex; flex-wrap: wrap; gap: 4px; align-items: center; font-size: 14px">
+<label class="cc-switch"><span>Dark mode</span><input type="checkbox" role="switch" id="cc-theme-toggle"><span class="cc-track" aria-hidden="true"></span></label>
+<a href="index.html" style="color: #D6D6D6; text-decoration: none; padding: 12px 10px">Home</a>
+<a href="faq.html" style="color: #D6D6D6; text-decoration: none; padding: 12px 10px">FAQ</a>
+<a href="equipment.html" style="color: #D6D6D6; text-decoration: none; padding: 12px 10px">Equipment</a>
+<a href="https://github.com/Benjamin-Harris-TTS/Beige/issues/new" style="color: #D6D6D6; text-decoration: none; padding: 12px 10px">Contact the dev</a>
+<a href="https://github.com/Benjamin-Harris-TTS/Beige" style="color: #FFFFFF; text-decoration: none; padding: 10px 14px; border: 1px solid #5A5D62; border-radius: 6px">GitHub</a>
+</nav>
+</div>
+</header>
+
+<section style="max-width: 1200px; margin: 0 auto; padding: 48px 24px 32px; display: flex; flex-direction: column; gap: 14px">
+<a href="index.html" style="align-self: flex-start; font-size: 14px; font-weight: 600; text-decoration: none; padding: 10px 0">← Back to the main page</a>
+<h1 style="margin: 0; font-size: 44px; line-height: 1.1; letter-spacing: -0.02em; font-weight: 800">Master GUI examples</h1>
+<p style="margin: 0; font-size: 17px; line-height: 1.6; color: var(--cc-muted); max-width: 760px">The master GUI is for server owners and managers. These mockups show the same window in three situations: everything healthy, a worker slowing down, and a machine failing. Names and numbers are examples.</p>
+</section>
+
+<section style="max-width: 1200px; margin: 0 auto; padding: 12px 24px 64px; display: flex; flex-direction: column; gap: 36px">
+
+<div style="position: relative; border: 1px solid var(--cc-border); border-radius: 8px; padding: 30px 24px 24px; display: flex; flex-direction: column; gap: 16px">
+<span style="position: absolute; top: -11px; left: 16px; background: var(--cc-bg); padding: 0 8px; font-size: 14px; font-weight: 700">1. Healthy</span>
+<p style="margin: 0; font-size: 15px; line-height: 1.65; color: var(--cc-muted); max-width: 860px">All four workers sit around 10 to 13 MSPT, almost every lease is healthy, and the watchdog bars are near zero. The log is calm: lease renewals, a player crossing a border and an empty region being unloaded.</p>
+<div style="background: var(--cc-panel); border: 1px solid var(--cc-border2); border-radius: 8px; padding: 8px"><img src="images/gui-healthy.svg" alt="Master GUI mockup with all machines and workers healthy" style="width: 100%; height: auto; display: block"></div>
+</div>
+
+<div style="position: relative; border: 1px solid var(--cc-border); border-radius: 8px; padding: 30px 24px 24px; display: flex; flex-direction: column; gap: 16px">
+<span style="position: absolute; top: -11px; left: 16px; background: var(--cc-bg); padding: 0 8px; font-size: 14px; font-weight: 700">2. A worker slowing down</span>
+<p style="margin: 0; font-size: 15px; line-height: 1.65; color: var(--cc-muted); max-width: 860px">Worker B is at 97% CPU and 70 MSPT after players gather in one spot. It's marked overloaded, and the master moves its most expensive regions to other workers one at a time; those leases show as moving. Players on Worker B have higher ping.</p>
+<div style="background: var(--cc-panel); border: 1px solid var(--cc-border2); border-radius: 8px; padding: 8px"><img src="images/gui-slowing-down.svg" alt="Master GUI mockup with Worker B overloaded and regions being moved off it" style="width: 100%; height: auto; display: block"></div>
+</div>
+
+<div style="position: relative; border: 1px solid var(--cc-border); border-radius: 8px; padding: 30px 24px 24px; display: flex; flex-direction: column; gap: 16px">
+<span style="position: absolute; top: -11px; left: 16px; background: var(--cc-bg); padding: 0 8px; font-size: 14px; font-weight: 700">3. A machine failing</span>
+<p style="margin: 0; font-size: 15px; line-height: 1.65; color: var(--cc-muted); max-width: 860px">vm-worker-d stops replying. Its watchdog triggers at 10 seconds, all 9 of its leases expire, and the master starts handing its regions to the other workers. The new event shows at the top of the trigger history.</p>
+<div style="background: var(--cc-panel); border: 1px solid var(--cc-border2); border-radius: 8px; padding: 8px"><img src="images/gui-machine-failure.svg" alt="Master GUI mockup with vm-worker-d offline, its watchdog triggered and its leases expired" style="width: 100%; height: auto; display: block"></div>
+</div>
+
+</section>
+
+<footer style="background: #2B2D30; color: #C9C9C9">
+<div style="max-width: 1200px; margin: 0 auto; padding: 32px 24px; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 16px; font-size: 14px">
+<div><span style="color: #FFFFFF; font-weight: 700">CrossCurrent</span> · Open source under GPLv3 · Not affiliated with Mojang or PaperMC</div>
+<div style="display: flex; flex-wrap: wrap; gap: 20px"><a href="https://github.com/Benjamin-Harris-TTS/Beige/issues/new" style="color: #FFFFFF">Contact the dev</a><a href="https://github.com/Benjamin-Harris-TTS/Beige" style="color: #FFFFFF">View on GitHub</a></div>
+</div>
+</footer>
+
+</div>
+<script src="site.js"></script>
+</body>
+</html>

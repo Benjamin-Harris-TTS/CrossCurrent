@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CrossCurrent equipment</title>
+<meta name="description" content="CrossCurrent: dynamic multi-server scaling for Minecraft. One world across multiple machines.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#ECECEC}
+a{color:var(--cc-link)}a:hover{opacity:.85}
+@media (prefers-reduced-motion: no-preference){
+html{scroll-behavior:smooth}
+[data-cc-ready] [data-reveal]{opacity:0;transform:translateY(28px);transition:opacity .7s ease,transform .7s ease}
+[data-cc-ready] [data-reveal][data-from="top"]:not([data-shown]){transform:translateY(-28px)}
+[data-cc-ready] [data-reveal][data-shown]{opacity:1;transform:none}
+a{transition:background-color .2s ease,color .2s ease,border-color .2s ease,transform .2s ease,box-shadow .2s ease}
+section a[style*="border-radius: 8px"]:hover{transform:translateY(-2px);box-shadow:0 6px 16px rgba(0,0,0,.12)}
+section div[style*="border: 1px solid #A8A8A8"][data-shown]:hover{transform:translateY(-3px);box-shadow:0 10px 24px rgba(0,0,0,.08)}
+}
+.cc-switch{position:relative;display:inline-flex;align-items:center;gap:10px;cursor:pointer;color:#D6D6D6;font-size:14px;padding:10px 6px;min-height:44px;box-sizing:border-box}
+.cc-switch input{position:absolute;opacity:0;width:1px;height:1px}
+.cc-track{width:42px;height:24px;border-radius:999px;background:#5A5D62;position:relative;transition:background .25s ease;flex:none}
+.cc-track::after{content:"";position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:#FFFFFF;transition:transform .25s ease}
+.cc-switch input:checked + .cc-track{background:#6AA8E8}
+.cc-switch input:checked + .cc-track::after{transform:translateX(18px)}
+.cc-switch input:focus-visible + .cc-track{outline:2px solid #FFFFFF;outline-offset:2px}
+:root,[data-theme="light"]{--cc-bg:#ECECEC;--cc-panel:#FFFFFF;--cc-zebra:#F4F4F4;--cc-head:#DADADA;--cc-text:#1E1E1E;--cc-muted:#4A4A4A;--cc-border:#A8A8A8;--cc-border2:#C9C9C9;--cc-line:#DADADA;--cc-btn:#1E1E1E;--cc-btn-text:#FFFFFF;--cc-link:#2F6FB0}
+[data-theme="dark"]{--cc-bg:#18191B;--cc-panel:#232528;--cc-zebra:#2A2C30;--cc-head:#33363A;--cc-text:#FFFFFF;--cc-muted:#FFFFFF;--cc-border:#4A4D52;--cc-border2:#3E4146;--cc-line:#3A3D42;--cc-btn:#FFFFFF;--cc-btn-text:#1E1E1E;--cc-link:#8EC0F2}
+[data-theme]{transition:background-color .3s ease,color .3s ease}
+@keyframes cc-stripes-move{from{background-position:0 0}to{background-position:28px 0}}
+@media (prefers-reduced-motion: no-preference){.cc-stripes{animation:cc-stripes-move 1.2s linear infinite;will-change:background-position}}
+</style>
+</head>
+<body>
+<div data-theme="light" id="cc-root" style="background: var(--cc-bg); font-family: Inter, system-ui, sans-serif; color: var(--cc-text); min-height: 100vh">
+
+<div role="note" class="cc-stripes" style="background-color: #F5C518; background-image: linear-gradient(-45deg, #1E1E1E 25%, #F5C518 25%, #F5C518 50%, #1E1E1E 50%, #1E1E1E 75%, #F5C518 75%, #F5C518 100%); background-size: 28px 28px; background-position: 0 0; padding: 4px 16px; display: flex; justify-content: center">
+<div style="background: #1E1E1E; color: #FFFFFF; font-size: 13px; font-weight: 700; line-height: 1.35; padding: 2px 12px; border-radius: 4px; border: 1px solid #F5C518; text-align: center">Very early work in progress: nothing can be downloaded or used yet.</div>
+</div>
+<header style="background: #2B2D30; color: #FFFFFF">
+<div style="max-width: 1200px; margin: 0 auto; padding: 14px 24px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px">
+<div style="display: flex; align-items: center; gap: 10px">
+<svg width="28" height="28" viewBox="0 0 64 64" aria-hidden="true"><rect x="4" y="4" width="30" height="34" rx="3" fill="#6AA8E8"/><rect x="38" y="4" width="22" height="18" rx="3" fill="#9A85E0"/><rect x="38" y="26" width="9" height="12" rx="2" fill="#5CC093"/><rect x="51" y="26" width="9" height="12" rx="2" fill="#E9A24C"/><rect x="4" y="42" width="56" height="18" rx="3" fill="#5CC093"/></svg>
+<span style="font-weight: 800; font-size: 18px; letter-spacing: -0.01em">CrossCurrent</span>
+</div>
+<nav style="display: flex; flex-wrap: wrap; gap: 4px; align-items: center; font-size: 14px">
+<label class="cc-switch"><span>Dark mode</span><input type="checkbox" role="switch" id="cc-theme-toggle"><span class="cc-track" aria-hidden="true"></span></label>
+<a href="index.html" style="color: #D6D6D6; text-decoration: none; padding: 12px 10px">Home</a>
+<a href="equipment.html" style="color: #D6D6D6; text-decoration: none; padding: 12px 10px">Equipment</a>
+<a href="https://github.com/Benjamin-Harris-TTS/Beige/issues/new" style="color: #D6D6D6; text-decoration: none; padding: 12px 10px">Contact the dev</a>
+<a href="https://github.com/Benjamin-Harris-TTS/Beige" style="color: #FFFFFF; text-decoration: none; padding: 10px 14px; border: 1px solid #5A5D62; border-radius: 6px">GitHub</a>
+</nav>
+</div>
+</header>
+
+<section style="max-width: 1200px; margin: 0 auto; padding: 48px 24px 8px; display: flex; flex-direction: column; gap: 14px">
+<a href="index.html" style="align-self: flex-start; font-size: 14px; font-weight: 600; text-decoration: none; padding: 10px 0">← Back to the main page</a>
+</section>
+<section id="equipment" style="max-width: 1200px; margin: 0 auto; padding: 8px 24px 64px">
+<h1 style="margin: 0 0 8px; font-size: 44px; line-height: 1.1; letter-spacing: -0.02em; font-weight: 800">Equipment</h1>
+<p style="margin: 0 0 28px; font-size: 17px; line-height: 1.6; color: var(--cc-muted); max-width: 760px">The hardware and software CrossCurrent is being designed, built and tested on.</p>
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(440px, 1fr)); gap: 20px">
+<div style="background: var(--cc-panel); border: 1px solid var(--cc-border); border-radius: 10px; padding: 24px 26px; display: flex; flex-direction: column; gap: 12px">
+<div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px"><h2 style="margin: 0; font-size: 22px; font-weight: 800">Dell PowerEdge R715</h2></div>
+<p style="margin: 0; font-size: 15px; line-height: 1.6; color: var(--cc-muted)">The test server. It runs the test cluster as virtual machines: master, gateways, workers and storage, all on one box.</p>
+<div style="overflow-x: auto"><table style="width: 100%; border-collapse: collapse; font-size: 14px; line-height: 1.5; border: 1px solid var(--cc-border2)"><tbody><tr style="background: var(--cc-panel)"><td style="padding: 10px 12px; font-weight: 600; vertical-align: top; width: 38%">Processors</td><td style="padding: 10px 12px; color: var(--cc-muted); vertical-align: top">2× AMD Opteron</td></tr><tr style="background: var(--cc-zebra)"><td style="padding: 10px 12px; font-weight: 600; vertical-align: top; width: 38%">Memory</td><td style="padding: 10px 12px; color: var(--cc-muted); vertical-align: top">32 GB ECC DDR3</td></tr><tr style="background: var(--cc-panel)"><td style="padding: 10px 12px; font-weight: 600; vertical-align: top; width: 38%">Storage</td><td style="padding: 10px 12px; color: var(--cc-muted); vertical-align: top">3× 500 GB in RAID 5 (about 1 TB usable), plus 1× 500 GB in RAID 0</td></tr><tr style="background: var(--cc-zebra)"><td style="padding: 10px 12px; font-weight: 600; vertical-align: top; width: 38%">Operating system</td><td style="padding: 10px 12px; color: var(--cc-muted); vertical-align: top">Windows Server with Hyper-V (testing)</td></tr><tr style="background: var(--cc-panel)"><td style="padding: 10px 12px; font-weight: 600; vertical-align: top; width: 38%">Role</td><td style="padding: 10px 12px; color: var(--cc-muted); vertical-align: top">Multi-machine tests, crash tests and bot load tests</td></tr></tbody></table></div>
+</div>
+<div style="background: var(--cc-panel); border: 1px solid var(--cc-border); border-radius: 10px; padding: 24px 26px; display: flex; flex-direction: column; gap: 12px">
+<div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px"><h2 style="margin: 0; font-size: 22px; font-weight: 800">MacBook Pro (M4 Pro)</h2></div>
+<p style="margin: 0; font-size: 15px; line-height: 1.6; color: var(--cc-muted)">The development machine, where CrossCurrent is written with Claude Code and tested locally.</p>
+<div style="overflow-x: auto"><table style="width: 100%; border-collapse: collapse; font-size: 14px; line-height: 1.5; border: 1px solid var(--cc-border2)"><tbody><tr style="background: var(--cc-panel)"><td style="padding: 10px 12px; font-weight: 600; vertical-align: top; width: 38%">Chip</td><td style="padding: 10px 12px; color: var(--cc-muted); vertical-align: top">Apple M4 Pro</td></tr><tr style="background: var(--cc-zebra)"><td style="padding: 10px 12px; font-weight: 600; vertical-align: top; width: 38%">Memory</td><td style="padding: 10px 12px; color: var(--cc-muted); vertical-align: top">24 GB LPDDR5X</td></tr><tr style="background: var(--cc-panel)"><td style="padding: 10px 12px; font-weight: 600; vertical-align: top; width: 38%">Operating system</td><td style="padding: 10px 12px; color: var(--cc-muted); vertical-align: top">macOS</td></tr><tr style="background: var(--cc-zebra)"><td style="padding: 10px 12px; font-weight: 600; vertical-align: top; width: 38%">Virtual machines</td><td style="padding: 10px 12px; color: var(--cc-muted); vertical-align: top">ARM Linux and Windows 11 on ARM, for checking other operating systems</td></tr><tr style="background: var(--cc-panel)"><td style="padding: 10px 12px; font-weight: 600; vertical-align: top; width: 38%">Role</td><td style="padding: 10px 12px; color: var(--cc-muted); vertical-align: top">Coding, builds and quick local test runs</td></tr></tbody></table></div>
+</div>
+<div style="background: var(--cc-panel); border: 1px solid var(--cc-border); border-radius: 10px; padding: 24px 26px; display: flex; flex-direction: column; gap: 12px">
+<div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px"><h2 style="margin: 0; font-size: 22px; font-weight: 800">Possible upgrades</h2></div>
+<p style="margin: 0; font-size: 15px; line-height: 1.6; color: var(--cc-muted)">Hardware that may be added as testing grows.</p>
+<div style="overflow-x: auto"><table style="width: 100%; border-collapse: collapse; font-size: 14px; line-height: 1.5; border: 1px solid var(--cc-border2)"><tbody><tr style="background: var(--cc-panel)"><td style="padding: 10px 12px; font-weight: 600; vertical-align: top; width: 38%">10 Gb networking</td><td style="padding: 10px 12px; color: var(--cc-muted); vertical-align: top">SFP+ cards (for example Mellanox ConnectX-3 or Intel X520) with DAC cables</td></tr><tr style="background: var(--cc-zebra)"><td style="padding: 10px 12px; font-weight: 600; vertical-align: top; width: 38%">Storage</td><td style="padding: 10px 12px; color: var(--cc-muted); vertical-align: top">Mirrored SSDs for the chunk journal</td></tr><tr style="background: var(--cc-panel)"><td style="padding: 10px 12px; font-weight: 600; vertical-align: top; width: 38%">More machines</td><td style="padding: 10px 12px; color: var(--cc-muted); vertical-align: top">Extra workers, for example small machines like Mac minis</td></tr></tbody></table></div>
+</div>
+</div>
+<div style="margin-top: 20px; background: var(--cc-panel); border: 1px solid var(--cc-border); border-radius: 10px; padding: 24px 26px; display: flex; flex-direction: column; gap: 12px">
+<h2 style="margin: 0; font-size: 22px; font-weight: 800">Software</h2>
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; font-size: 14.5px; line-height: 1.55">
+<div><div style="font-weight: 700">Java 21+</div><div style="color: var(--cc-muted)">Everything in CrossCurrent runs on Java.</div></div>
+<div><div style="font-weight: 700">PaperMC + paperweight</div><div style="color: var(--cc-muted)">The worker is built as a Paper fork.</div></div>
+<div><div style="font-weight: 700">Claude Code</div><div style="color: var(--cc-muted)">Used to write and test the code.</div></div>
+<div><div style="font-weight: 700">GitHub</div><div style="color: var(--cc-muted)">Code, design docs and issue tracking.</div></div>
+<div><div style="font-weight: 700">Windows Server &amp; Linux</div><div style="color: var(--cc-muted)">Both are tested for releases.</div></div>
+<div><div style="font-weight: 700">Gradle</div><div style="color: var(--cc-muted)">Builds every part of the project.</div></div>
+</div>
+</div>
+</section>
+
+<footer style="background: #2B2D30; color: #C9C9C9">
+<div style="max-width: 1200px; margin: 0 auto; padding: 32px 24px; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 16px; font-size: 14px">
+<div><span style="color: #FFFFFF; font-weight: 700">CrossCurrent</span> · Open source under GPLv3 · Not affiliated with Mojang or PaperMC</div>
+<div style="display: flex; flex-wrap: wrap; gap: 20px"><a href="https://github.com/Benjamin-Harris-TTS/Beige/issues/new" style="color: #FFFFFF">Contact the dev</a><a href="https://github.com/Benjamin-Harris-TTS/Beige" style="color: #FFFFFF">View on GitHub</a></div>
+</div>
+</footer>
+
+</div>
+<script src="site.js"></script>
+</body>
+</html>
