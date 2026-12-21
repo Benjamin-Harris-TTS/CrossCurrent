@@ -63,20 +63,11 @@ the master.
   separate modules so they can run on separate machines later.
 
 ```mermaid
-sequenceDiagram
-    participant P as Player
-    participant G as Gateway
-    participant M as Master
-    participant A as Worker A
-    participant B as Worker B
-    P->>G: Join
-    G->>G: Look up position in routing map
-    G->>A: Connect player
-    Note over P,A: Player walks toward a region owned by Worker B
-    A->>B: Hand over player data
-    G->>B: Switch connection
-    Note over P,B: No loading screen for the player
-    M-->>G: Routing map update (when regions move)
+flowchart LR
+    P[Player] --> G[Gateway]
+    M[Master] -. routing map .-> G
+    G --> A[Worker A]
+    G -. after crossing a border .-> B[Worker B]
 ```
 
 ## Storage: leased regions + chunk journal (Decided)
