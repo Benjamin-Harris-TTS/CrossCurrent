@@ -177,6 +177,31 @@ for faster reloads. The journal is always the official copy.
   and a worker has to stay fast for a while before it's given regions back.
 - Empty regions with no players are released entirely, like unloaded chunks.
 
+**How load is measured (Decided)**
+
+Load is measured by three things: **server traffic, load and RAM usage**.
+
+| Signal | Per worker / machine | Per region (to pick which to move) |
+|---|---|---|
+| **Traffic** | Network data in and out | Data sent to the players in that region |
+| **Load** | Tick time (MSPT) and CPU use | Milliseconds that region takes each tick |
+| **RAM** | Java heap and machine memory use | Estimated from chunks loaded and entities in that region |
+
+- Workers send the master a short report every few seconds with these
+  numbers, plus counts of players, mobs and ticking blocks per region.
+- The **worker and machine numbers** decide **when** a worker is struggling
+  (see "slowing down" below) and **where** regions can go (the worker with
+  the most spare traffic, load and RAM headroom, taking capacity weights
+  into account).
+- The **per-region numbers** decide **which** regions to move: the most
+  expensive first.
+- Exact RAM per region isn't something Java reports directly, so it's an
+  estimate from chunk and entity counts; the machine-level RAM number is
+  exact.
+- A region that alone uses most of a worker's load is flagged as heavy (see
+  "crowds in one spot"), and the GUI can show a "most expensive regions"
+  list to help owners find laggy farms.
+
 **What counts as "slowing down" (Decided)**
 - A **single spike doesn't count.** A short lag from chunk generation, a
   big explosion or a Java garbage-collection pause is ignored.
