@@ -773,6 +773,38 @@ journal, sharded and replicated the same way (2 copies).
   gateway can stop them. Large public servers should put an upstream DDoS
   protection service or a protected host in front of the gateways.
 
+## Adding and removing machines (Decided)
+
+**Adding a machine**
+1. Install CrossCurrent on the new machine. It's the same install for every
+   role.
+2. In its settings, enter the **master's IP and port** (and its role:
+   worker, gateway or storage).
+3. Start it. It connects to the master, and that's it: no join code,
+   allowlist or approval step. This relies on the machine being on the
+   private cluster network behind the firewall (see Security), since the
+   master isn't reachable from anywhere else.
+4. The master sets it up automatically:
+   - issues its certificate for its role,
+   - sends it the configs, Paper settings, plugins and world seed,
+   - reads its hardware (CPU cores, RAM, disk, network, x86 or ARM) and sets
+     a starting capacity weight, which the owner can change in the GUI.
+5. It appears in the GUI as ready, and the watchdog starts tracking its
+   replies.
+6. The master eases it in:
+   - **Worker:** starts with a few regions and gets more as it proves
+     healthy.
+   - **Gateway:** added to the front door list (and DNS, if automatic).
+   - **Storage:** some regions' primaries or copies are moved onto it
+     gradually.
+
+**Removing a machine:** drain it first (its regions, players or stored data
+move elsewhere), then the master revokes its certificate.
+
+**Note:** because any machine that can reach the master's port can join,
+the firewall and private network are what keep unknown machines out. An
+optional approval step could be added later as a setting if needed.
+
 ## Logs (Decided)
 
 - Each worker stores its **own logs on its own storage**. The master,
