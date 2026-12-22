@@ -3,6 +3,7 @@ package dev.crosscurrent.gui;
 import dev.crosscurrent.link.ClusterSnapshot.Cue;
 import dev.crosscurrent.link.ClusterSnapshot.CueColor;
 import java.lang.reflect.InvocationTargetException;
+import java.util.Arrays;
 import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -20,17 +21,25 @@ public final class CueCheck {
 
         int lastPitch = 0;
         for (CueColor color : CueColor.values()) {
-            byte[] one = Sounds.samples(new Cue(1, color, 1));
-            byte[] two = Sounds.samples(new Cue(1, color, 2));
+            double[] beep = Sounds.beep(color);
             // Red is the lowest and green the highest, so they can be told apart by ear.
-            check(pitch(one) > lastPitch * 1.3);
-            lastPitch = pitch(one);
-            // The second beep starts with the second flash, with silence between them.
-            int gap = (int) (Sounds.RATE * (Cues.ON_MILLIS + Cues.OFF_MILLIS) / 1000);
-            check(two.length == one.length + gap * 2);
-            check(loudest(two, one.length / 2, gap) == 0 && loudest(two, gap, two.length / 2) > 5000);
-            check(loudest(two, 0, two.length / 2) < 16_000);
+            check(pitch(beep) > lastPitch * 1.3);
+            lastPitch = pitch(beep);
+            for (double[] sound : List.of(beep, DoubleSounds.of(color))) {
+                // It starts right with the flash, isn't too loud, and doesn't click at the start or end.
+                check(loudest(sound, 0, 0.015) > 0.1 && loudest(sound, 0, 9) < 0.5);
+                check(Math.abs(sound[0]) < 0.01 && Math.abs(sound[sound.length - 1]) < 0.01);
+            }
         }
+
+        // The chime is struck twice, and fades after each strike.
+        double[] chime = DoubleSounds.of(CueColor.GREEN);
+        double again = DoubleSounds.CHIME_GAP;
+        check(Math.abs(pitch(Arrays.copyOf(chime, chime.length / 4)) - DoubleSounds.CHIME_PITCH) < 10);
+        for (double strike : new double[] {0, again}) {
+            check(loudness(chime, strike + 0.02, strike + 0.07) > 5 * loudness(chime, strike + again - 0.06, strike + again - 0.01));
+        }
+        check(loudness(chime, again + 1.2, again + 1.29) < 0.002);
     }
 
     private record Change(long at, CueColor color) {}
@@ -124,22 +133,26 @@ public final class CueCheck {
         }
     }
 
-    private static int sample(byte[] sound, int i) {
-        return (sound[i * 2 + 1] << 8) | (sound[i * 2] & 0xFF);
-    }
-
-    private static int loudest(byte[] sound, int from, int to) {
-        int most = 0;
-        for (int i = from; i < to; i++) most = Math.max(most, Math.abs(sample(sound, i)));
+    /** The loudest point between two times in seconds. */
+    private static double loudest(double[] sound, double from, double to) {
+        double most = 0;
+        for (int i = (int) (from * Sounds.RATE); i < Math.min(sound.length, to * Sounds.RATE); i++) {
+            most = Math.max(most, Math.abs(sound[i]));
+        }
         return most;
     }
 
+    /** How loud it is on average, which is closer to what you hear than the highest point. */
+    private static double loudness(double[] sound, double from, double to) {
+        double[] part = Arrays.copyOfRange(sound, (int) (from * Sounds.RATE), (int) (to * Sounds.RATE));
+        return Math.sqrt(Arrays.stream(part).map(v -> v * v).average().orElseThrow());
+    }
+
     /** Counts how often the wave goes from below zero to above it each second. */
-    private static int pitch(byte[] sound) {
+    private static int pitch(double[] sound) {
         int count = 0;
-        int length = sound.length / 2;
-        for (int i = 1; i < length; i++) if (sample(sound, i - 1) < 0 && sample(sound, i) >= 0) count++;
-        return (int) (count * Sounds.RATE / length);
+        for (int i = 1; i < sound.length; i++) if (sound[i - 1] < 0 && sound[i] >= 0) count++;
+        return (int) (count * Sounds.RATE / sound.length);
     }
 
     private static void check(boolean condition) {
