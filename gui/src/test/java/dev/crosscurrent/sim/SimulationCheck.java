@@ -33,6 +33,7 @@ final class SimulationCheck {
         SoundCheck.run();
         new SimulationCheck().logSaysWhenCommandsAreDone();
         new SimulationCheck().alarmFollowsTheWatchdog();
+        new SimulationCheck().watchdogIgnoresDrainedMachines();
         new SimulationCheck().testButtonsReachTheGuiOnce();
         new SimulationCheck().guiReadsTheSimulatorAndGoesBlankWithoutIt();
         System.out.println("Simulation checks passed");
@@ -127,7 +128,7 @@ final class SimulationCheck {
         cluster.setWorkerCount(5);
         assertEquals("worker-b", workerIds().get(4));
         // An offline worker can be removed too, once its regions have new owners.
-        cluster.setPower("worker-c", false);
+        cluster.fail("worker-c");
         cluster.removeWorker("worker-c");
         run(40);
         assertEquals(4, workerIds().size());
@@ -494,7 +495,11 @@ assertTrue(cluster.snapshot(-1).workers().stream().allMatch(w -> w.leases() > 11
             switch (random.nextInt(12)) {
                 case 0 -> cluster.setWorkerCount(1 + random.nextInt(random.nextInt(20) == 0 ? 200 : 12));
                 case 1 -> cluster.removeWorker(group.id());
-                case 2 -> cluster.setPower(group.id(), random.nextBoolean());
+                case 2 -> {
+                    if (random.nextBoolean()) cluster.turnOn(group.id());
+                    else if (random.nextBoolean()) cluster.turnOff(group.id());
+                    else cluster.fail(group.id());
+                }
                 case 3 -> cluster.setScenario(SimulatedCluster.Scenario.values()[random.nextInt(3)]);
                 case 4, 5 -> cluster.set(group.id(), k.knob(), null);
                 default -> cluster.set(group.id(), k.knob(), random.nextDouble() * k.max());
@@ -547,7 +552,7 @@ assertTrue(cluster.snapshot(-1).workers().stream().allMatch(w -> w.leases() > 11
         // The worker dies halfway.
         cluster.execute("/workers drain worker-d");
         run(0.5);
-        cluster.setPower("worker-d", false);
+        cluster.fail("worker-d");
         run(30);
         assertTrue(logged("Not completed: /workers drain worker-d"));
         cluster.execute("/workers resume worker-d"); // it's offline
@@ -567,7 +572,7 @@ assertTrue(cluster.snapshot(-1).workers().stream().allMatch(w -> w.leases() > 11
             cluster.step();
             assertTrue(alarm() == null);
         }
-        cluster.setPower("worker-b", false);
+        cluster.fail("worker-b");
         for (int i = 1; i <= 400; i++) {
             cluster.step();
             double silent = cluster.snapshot(-1).machines().stream().filter(m -> m.name().equals("vm-worker-b"))
@@ -576,12 +581,12 @@ assertTrue(cluster.snapshot(-1).workers().stream().allMatch(w -> w.leases() > 11
             assertEquals(!cluster.snapshot(-1).triggers().isEmpty(), alarm() == RED);
             assertTrue(i < 41 || alarm() == RED);
         }
-        cluster.setPower("worker-b", true);
+        cluster.turnOn("worker-b");
         run(5);
         assertTrue(alarm() == null);
 
         // Removing a dead machine ends it too.
-        cluster.setPower("worker-d", false);
+        cluster.fail("worker-d");
         run(20);
         assertTrue(alarm() == RED);
         cluster.removeWorker("worker-d");
@@ -595,6 +600,76 @@ assertTrue(cluster.snapshot(-1).workers().stream().allMatch(w -> w.leases() > 11
             assertTrue(alarm() != RED);
         }
         assertTrue(SoundCheck.alarmFor(null) == null);
+    }
+
+    private ClusterSnapshot.Machine machine(String name) {
+        return cluster.snapshot(-1).machines().stream().filter(m -> m.name().equals(name)).findFirst().orElseThrow();
+    }
+
+    /** Turning a machine off on purpose, or losing one that's already empty, never bothers the watchdog. */
+    void watchdogIgnoresDrainedMachines() {
+        run(5);
+        cluster.turnOff("worker-b");
+        run(0.5);
+        assertTrue(machine("vm-worker-b").online() && !machine("vm-worker-b").drained() && worker("Worker B").leases() > 0);
+        for (int i = 0; i < 240; i++) {
+            cluster.step();
+            assertTrue(alarm() == null);
+        }
+        ClusterSnapshot.Machine off = machine("vm-worker-b");
+        assertTrue(!off.online() && off.drained() && off.secondsSinceReply() > 20 && worker("Worker B").leases() == 0);
+        assertTrue(cluster.snapshot(-1).triggers().isEmpty() && logged("vm-worker-b is empty and turned off"));
+        assertTrue(!logged("not replied") && !logged("expired"));
+        // Turned on again, it gets work and is watched again.
+        cluster.turnOn("worker-b");
+        run(60);
+        assertTrue(machine("vm-worker-b").online() && !machine("vm-worker-b").drained() && worker("Worker B").leases() > 0);
+        cluster.fail("worker-b");
+        run(11);
+        assertTrue(alarm() == RED);
+        cluster.turnOn("worker-b");
+        run(60);
+
+        // Already drained: crashing or restarting it is fine, and it stays drained.
+        cluster.execute("/workers drain worker-c");
+        run(30);
+        assertTrue(machine("vm-worker-c").drained() && machine("vm-worker-c").online());
+        cluster.fail("worker-c");
+        for (int i = 0; i < 80; i++) {
+            cluster.step();
+            assertTrue(alarm() == null);
+        }
+        cluster.turnOn("worker-c");
+        run(10);
+        assertTrue(machine("vm-worker-c").online() && machine("vm-worker-c").drained());
+        cluster.execute("/workers resume worker-c");
+        run(1);
+        assertTrue(!machine("vm-worker-c").drained());
+        run(60);
+
+        // One that dies while it still has leases is a real failure, until those leases are safe on another worker.
+        cluster.turnOff("worker-d");
+        run(0.5);
+        cluster.fail("worker-d");
+        run(8);
+        assertTrue(alarm() == YELLOW && worker("Worker D").leases() > 0);
+        run(3);
+        assertTrue(cluster.snapshot(-1).triggers().get(0).machine().equals("vm-worker-d"));
+        run(30);
+        assertTrue(alarm() == null && machine("vm-worker-d").drained());
+        cluster.turnOn("worker-d");
+        run(60);
+
+        // Changing your mind keeps it on, and the last worker can't be turned off.
+        cluster.turnOff("worker-a");
+        run(1);
+        cluster.turnOn("worker-a");
+        run(60);
+        assertTrue(machine("vm-worker-a").online() && worker("Worker A").leases() > 0 && !worker("Worker A").draining());
+        for (String id : List.of("worker-a", "worker-b", "worker-c", "worker-d")) cluster.turnOff(id);
+        run(120);
+        assertTrue(logged("Can't turn off the last available worker") && machine("vm-worker-d").online());
+        assertTrue(cluster.snapshot(-1).machines().stream().filter(m -> m.watched() && !m.online()).count() == 3 && alarm() == null);
     }
 
     /** Nothing makes the GUI flash by itself except the test buttons: the rest it works out from the data. */

@@ -182,10 +182,12 @@ final class ControlWindow extends JFrame {
         private final JLabel heading;
         private final JButton more = new JButton("More");
         private final JButton power = new JButton("Turn off");
+        private final JButton fail = new JButton("Fail");
         private final JButton remove = new JButton("Remove");
         private final int alwaysShown;
         private boolean open;
         private boolean powered = true;
+        private boolean staysOn = true;
 
         GroupPanel(SimulatedCluster.Group group) {
             super(new BorderLayout());
@@ -199,6 +201,7 @@ final class ControlWindow extends JFrame {
             if (alwaysShown < group.knobs().size()) buttons.add(more);
             if (group.worker()) {
                 buttons.add(power);
+                buttons.add(fail);
                 buttons.add(remove);
             }
             more.addActionListener(e -> {
@@ -207,9 +210,16 @@ final class ControlWindow extends JFrame {
                 showRows();
             });
             power.addActionListener(e -> {
-                cluster.setPower(id, !powered);
+                if (staysOn) cluster.turnOff(id);
+                else cluster.turnOn(id);
                 refresh();
             });
+            power.setToolTipText("Turning off moves everything to the other workers first");
+            fail.addActionListener(e -> {
+                cluster.fail(id);
+                refresh();
+            });
+            fail.setToolTipText("Pulls the plug without warning, like a crash");
             remove.addActionListener(e -> {
                 cluster.removeWorker(id);
                 refresh();
@@ -235,10 +245,12 @@ final class ControlWindow extends JFrame {
 
         void update(SimulatedCluster.Group group) {
             powered = group.powered();
-            heading.setText(group.name() + (!powered ? " (off)" : group.frozen() ? " (watchdog triggered)" : group.leaving() ? " (removing)" : group.worker()
+            staysOn = powered && !group.turningOff();
+            heading.setText(group.name() + (!powered ? group.turningOff() ? " (off)" : " (failed)" : group.frozen() ? " (watchdog triggered)" : group.turningOff() ? " (turning off)" : group.leaving() ? " (removing)" : group.worker()
                     ? ", now at " + Math.round(group.mspt()) + " ms with " + group.players()
                             + (group.players() == 1 ? " player" : " players") : ""));
-            power.setText(powered ? "Turn off" : "Turn on");
+            power.setText(staysOn ? "Turn off" : "Turn on");
+            fail.setEnabled(powered);
             remove.setEnabled(!group.leaving());
             for (int i = 0; i < rows.size(); i++) {
                 // Once the watchdog triggers, the worker has no leases until it's back.

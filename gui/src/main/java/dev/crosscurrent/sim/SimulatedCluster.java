@@ -92,7 +92,7 @@ public final class SimulatedCluster {
     }
 
     /** A block of sliders: everything, one worker, or the master machine. */
-    public record Group(String id, String name, boolean worker, boolean powered, boolean leaving,
+    public record Group(String id, String name, boolean worker, boolean powered, boolean turningOff, boolean leaving,
             boolean frozen, double mspt, int players, List<KnobView> knobs) {}
 
     public static final String EVERYTHING = "everything";
@@ -151,6 +151,9 @@ public final class SimulatedCluster {
         final MachineState machine;
         boolean draining;
         boolean leaving;
+        /** It turns off as soon as it's empty. */
+        boolean turningOff;
+        boolean drainedBefore;
         double idle = IDLE_MSPT;
         double overloadedFor;
         boolean overloaded;
@@ -400,6 +403,7 @@ public final class SimulatedCluster {
         for (WorkerState w : workers) {
             w.idle = IDLE_MSPT;
             if (!w.machine.powered && w.machine.restartIn < 0) beginRestart(w.machine);
+            if (w.machine.powered) keepOn(w);
         }
         for (Region r : regions) r.added.clear();
         indexed = false;
@@ -458,7 +462,7 @@ public final class SimulatedCluster {
         groups.add(everything());
         double range = leaseRange();
         workers.stream().skip(first).limit(count).forEach(w -> groups.add(group(w, range)));
-        groups.add(new Group(MASTER, "Master machine", false, true, false, false, 0, 0, List.of(
+        groups.add(new Group(MASTER, "Master machine", false, true, false, false, false, 0, 0, List.of(
                 view(master, Knob.CPU, 100, master.cpu * 100),
                 view(master, Knob.RAM, master.ramTotal, master.ram * master.ramTotal),
                 view(master, Knob.DISK, master.diskTotal, master.disk),
@@ -468,7 +472,7 @@ public final class SimulatedCluster {
 
     private Group everything() {
         return new Group(EVERYTHING, "Everything, needs about " + (workersNeeded() == 1 ? "1 worker" : workersNeeded() + " workers"),
-                false, true, false, false, 0, 0, List.of(
+                false, true, false, false, false, 0, 0, List.of(
                 new KnobView(Knob.TOTAL_LOAD, 100, totalLoad() * 100, !manual.containsKey(Knob.TOTAL_LOAD)),
                 new KnobView(Knob.TOTAL_LEASES, 5000, regions.size(), !manual.containsKey(Knob.TOTAL_LEASES)),
                 new KnobView(Knob.TOTAL_PLAYERS, 500, players.size(), !manual.containsKey(Knob.TOTAL_PLAYERS))));
@@ -490,7 +494,7 @@ public final class SimulatedCluster {
 
     private Group group(WorkerState w, double leaseRange) {
         MachineState m = w.machine;
-        return new Group(w.id, w.name, true, m.powered, w.leaving, m.powered && m.triggered, mspt(w), playersOn(w), List.of(
+        return new Group(w.id, w.name, true, m.powered, w.turningOff, w.leaving, m.powered && m.triggered, mspt(w), playersOn(w), List.of(
                 view(m, Knob.LOAD, 250, w.holds(Knob.LOAD) ? w.loadSetting : mspt(w)),
                 view(m, Knob.LEASES, leaseRange, leases(w)),
                 view(m, Knob.WATCHDOG, 12, m.sinceReply),
@@ -642,14 +646,58 @@ public final class SimulatedCluster {
         info("Removing " + w.name + ": moving " + leases(w) + " regions away first");
     }
 
-    public synchronized void setPower(String id, boolean on) {
+    /** Moves everything away first, and then turns the machine off, so nothing is lost and no alarm goes off. */
+    public synchronized void turnOff(String id) {
+        WorkerState w = worker(id);
+        if (w == null || !w.machine.powered || w.turningOff) return;
+        if (!ownedBy(w).isEmpty() && !canHandOff(w)) {
+            warn("Can't turn off the last available worker, its regions have nowhere to go");
+            return;
+        }
+        w.turningOff = true;
+        w.drainedBefore = w.draining;
+        info("Turning off " + w.machine.name + (ownedBy(w).isEmpty() ? "" : ": moving " + leases(w) + " regions away first"));
+        drain(w);
+    }
+
+    /** Turns a machine on, or keeps it on if it was still being turned off. */
+    public synchronized void turnOn(String id) {
         WorkerState w = worker(id);
         if (w == null) return;
-        if (on && !w.machine.powered && w.machine.restartIn < 0) beginRestart(w.machine);
-        if (!on && w.machine.powered) {
-            w.machine.powered = false;
-            info(w.machine.name + " lost power");
+        if (!w.machine.powered) {
+            if (w.machine.restartIn < 0) beginRestart(w.machine);
+        } else if (w.turningOff) {
+            keepOn(w);
+            info(w.machine.name + " stays on");
         }
+    }
+
+    /** Pulls the plug without any warning, like a crash. */
+    public synchronized void fail(String id) {
+        WorkerState w = worker(id);
+        if (w == null || !w.machine.powered) return;
+        w.machine.powered = false;
+        info(w.machine.name + " lost power");
+    }
+
+    private void keepOn(WorkerState w) {
+        if (!w.turningOff) return;
+        w.turningOff = false;
+        w.draining = w.drainedBefore || w.leaving;
+        rebalanceFor = 30;
+    }
+
+    private void stepTurnOffs() {
+        for (WorkerState w : workers) {
+            if (!w.turningOff || !w.machine.powered || !drained(w)) continue;
+            w.machine.powered = false;
+            info(w.machine.name + " is empty and turned off");
+        }
+    }
+
+    /** Emptied on purpose. The watchdog ignores it, because there is nothing left to lose. */
+    private boolean drained(WorkerState w) {
+        return w != null && w.draining && ownedBy(w).isEmpty() && w.incoming == 0;
     }
 
     // ---- Creating and removing things ----
@@ -907,6 +955,7 @@ public final class SimulatedCluster {
         stepExpired();
         stepDrains();
         removeEmptied();
+        stepTurnOffs();
         joinSplits();
         stepRebalance();
         enforceLeases();
@@ -937,6 +986,7 @@ public final class SimulatedCluster {
                 m.recoverIn = 0;
                 m.sinceReply = 0;
                 rebalanceFor = 30;
+                if (m.worker != null) keepOn(m.worker);
                 info(m.name + " is back online");
                 return;
             }
@@ -959,12 +1009,13 @@ public final class SimulatedCluster {
         else if (held != null) m.sinceReply = held;
         else m.sinceReply = Math.min(m.sinceReply + STEP, replyDelay(m) + random.nextDouble() * 0.25);
 
-        if (m.sinceReply >= 3 && !m.warned) {
+        boolean ignored = drained(m.worker);
+        if (m.sinceReply >= 3 && !m.warned && !ignored) {
             m.warned = true;
             note(true, m.name + " has not replied for 3s", "%d machines have not replied for 3s", 0);
         }
         if (m.sinceReply < 2) m.warned = false;
-        if (m.sinceReply >= WATCHDOG_SECONDS && !m.triggered) trigger(m);
+        if (m.sinceReply >= WATCHDOG_SECONDS && !m.triggered && !ignored) trigger(m);
         if (m.powered && m.triggered && m.sinceReply < WATCHDOG_SECONDS) {
             m.triggered = false;
             rebalanceFor = 30;
@@ -1705,7 +1756,7 @@ public final class SimulatedCluster {
     synchronized ClusterSnapshot snapshot(long afterLogId, long afterCueId) {
         List<ClusterSnapshot.Machine> machineViews = new ArrayList<>();
         for (MachineState m : machines) {
-            machineViews.add(new ClusterSnapshot.Machine(m.name, m.role, m.up(), m.sinceReply, m != master,
+            machineViews.add(new ClusterSnapshot.Machine(m.name, m.role, m.up(), m.sinceReply, m != master, drained(m.worker),
                     m.cpu, m.ram * m.ramTotal, m.ramTotal, (int) Math.round(m.disk), m.network,
                     m.history[0].clone(), m.history[1].clone(), m.history[2].clone(), m.history[3].clone()));
         }

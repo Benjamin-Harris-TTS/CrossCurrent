@@ -51,6 +51,7 @@ final class MainWindow extends JFrame {
     private final TitledPanel playersPanel = new TitledPanel("Players");
     private final TitledPanel watchdogPanel = new TitledPanel("Watchdog");
     private final JLabel connection = new JLabel();
+    private final FlatButton cancel = new FlatButton("Cancel alarm");
     private final Toggle flashSwitch = new Toggle("Flashes", true, Theme.flashesOn());
     private final Toggle sound = new Toggle("Sound", true, true);
     private final Sounds sounds = new Sounds(worked ->
@@ -133,6 +134,7 @@ final class MainWindow extends JFrame {
     /** Sounds for the newest data. Called when it arrives, and regularly in case nothing arrives. */
     private void react() {
         alarm.set(status.update(source.snapshot(), seconds()));
+        cancel.setVisible(status.canCancel());
     }
 
     private static StripedTable.Column column(String name, int width) {
@@ -164,7 +166,16 @@ final class MainWindow extends JFrame {
             commands.focusInput();
         });
         connection.setBorder(BorderFactory.createEmptyBorder(0, 8, 0, 0));
-        bar.add(connection, BorderLayout.WEST);
+        cancel.setVisible(false);
+        cancel.addActionListener(e -> {
+            status.cancel(seconds());
+            react();
+            commands.focusInput();
+        });
+        JPanel left = new JPanel(new BorderLayout(16, 0));
+        left.add(connection, BorderLayout.WEST);
+        left.add(cancel, BorderLayout.CENTER);
+        bar.add(left, BorderLayout.WEST);
         sound.setSelected(sounds.isOn());
         sound.addActionListener(e -> {
             sounds.setOn(sound.isSelected());
@@ -293,6 +304,7 @@ final class MainWindow extends JFrame {
         StripedTable.Text role = new StripedTable.Text(m.role(), c.muted(), false);
         if (!m.online()) {
             StripedTable.Text none = new StripedTable.Text("--", c.muted(), false);
+            if (m.drained()) return row(name, role, new StripedTable.Text("Off", c.muted(), false), none, none, none);
             return row(name, role, new StripedTable.Text("No reply", c.bad(), true),
                     new StripedTable.Text("for " + Math.round(m.secondsSinceReply()) + "s", c.bad(), true), none, none);
         }
@@ -304,7 +316,8 @@ final class MainWindow extends JFrame {
     }
 
     private static List<StripedTable.Cell> workerRow(ClusterSnapshot.Worker w, Theme.Palette c) {
-        StripedTable.Text name = StripedTable.Text.of(w.name() + (w.draining() ? " (draining)" : ""));
+        StripedTable.Text name = StripedTable.Text.of(w.name() + (!w.draining() ? ""
+                : w.leases() + w.expired() > 0 ? " (draining)" : w.online() ? " (drained)" : " (off)"));
         StripedTable.Counts leases = new StripedTable.Counts(w.healthy(), w.changing(), w.expired());
         StripedTable.Text players = StripedTable.Text.of(String.valueOf(w.players()));
         StripedTable.Text count = StripedTable.Text.of(String.valueOf(w.leases()));
@@ -321,6 +334,10 @@ final class MainWindow extends JFrame {
     }
 
     private static List<StripedTable.Cell> watchdogRow(ClusterSnapshot.Machine m, double timeout, Theme.Palette c) {
+        if (m.drained()) {
+            return row(new StripedTable.Text(m.name(), c.muted(), false), new StripedTable.Bar(0, c.muted()),
+                    new StripedTable.Text(m.online() ? "Drained" : "Off", c.muted(), false));
+        }
         double fraction = m.secondsSinceReply() / timeout;
         Color color = fraction >= 1 ? c.bad() : fraction >= Alarm.LATE ? c.warn() : c.good();
         String text = fraction >= 1 ? "Triggered" : format("%.1fs", m.secondsSinceReply());

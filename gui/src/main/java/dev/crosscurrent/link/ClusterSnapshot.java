@@ -12,9 +12,13 @@ public record ClusterSnapshot(
         List<Trigger> triggers, List<LogLine> newLog, List<Cue> newCues,
         CommandSet commands) {
 
-    /** The history arrays hold values from 0 to 1, oldest first, for the small graphs. */
+    /**
+     * Watched is false for the master. Drained means it was emptied on purpose, so it may be turned off and
+     * the watchdog ignores it. The history arrays hold values from 0 to 1, oldest first, for the small
+     * graphs.
+     */
     public record Machine(
-            String name, String role, boolean online, double secondsSinceReply, boolean watched,
+            String name, String role, boolean online, double secondsSinceReply, boolean watched, boolean drained,
             double cpu, double ramUsedGb, double ramTotalGb, int diskFreeGb, double networkMbps,
             double[] cpuHistory, double[] ramHistory, double[] diskHistory, double[] networkHistory) {}
 
