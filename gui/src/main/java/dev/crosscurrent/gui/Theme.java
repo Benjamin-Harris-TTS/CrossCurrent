@@ -1,15 +1,26 @@
 package dev.crosscurrent.gui;
 
+import dev.crosscurrent.link.ClusterSnapshot.CueColor;
 import java.awt.Color;
+import java.awt.Component;
+import java.awt.Container;
 import java.awt.Font;
 import java.awt.GraphicsEnvironment;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.prefs.Preferences;
+import javax.swing.JLabel;
+import javax.swing.JList;
+import javax.swing.JPanel;
+import javax.swing.JScrollPane;
+import javax.swing.JTable;
+import javax.swing.JViewport;
 import javax.swing.UIManager;
 import javax.swing.UnsupportedLookAndFeelException;
 import javax.swing.plaf.ColorUIResource;
 import javax.swing.plaf.FontUIResource;
+import javax.swing.table.JTableHeader;
 
 /** Every color and font in the app. Change the look here. */
 public final class Theme {
@@ -32,7 +43,14 @@ public final class Theme {
             hex(0x5BC8D6), hex(0xE3C15B));
 
     private static final Preferences PREFS = Preferences.userRoot().node("dev/crosscurrent/gui");
+    /** During a flash everything is this color, with black text on it. */
+    private static final Map<CueColor, Palette> FLASHES = Map.of(
+            CueColor.RED, flash(0xFF4D42, 0xFF6A60, 0xE03A30),
+            CueColor.YELLOW, flash(0xFFD21F, 0xFFDC50, 0xE6BA00),
+            CueColor.GREEN, flash(0x2ECC5A, 0x55D97B, 0x22B04B));
+
     private static boolean dark;
+    private static Palette flashing;
     private static String monoFamily = Font.MONOSPACED;
     private static String sansFamily = Font.SANS_SERIF;
 
@@ -59,7 +77,7 @@ public final class Theme {
 
     private static void apply(boolean on) {
         dark = on;
-        Palette c = colors();
+        Palette c = dark ? DARK : LIGHT;
         FontUIResource font = new FontUIResource(sansFamily, Font.PLAIN, 13);
         for (String type : List.of("Label", "Table", "ToggleButton", "ToolTip", "TextPane", "List", "Panel", "Slider", "CheckBox")) {
             UIManager.put(type + ".font", font);
@@ -87,11 +105,42 @@ public final class Theme {
     }
 
     public static Palette colors() {
-        return dark ? DARK : LIGHT;
+        return flashing != null ? flashing : dark ? DARK : LIGHT;
     }
 
     public static Font mono(float size) {
         return new Font(monoFamily, Font.PLAIN, Math.round(size));
+    }
+
+    private static Palette flash(int color, int lighter, int darker) {
+        Color black = Color.BLACK;
+        return new Palette(hex(color), hex(color), hex(lighter), hex(darker), black, black, black,
+                black, black, black, hex(darker), black, black, black, black, black, black);
+    }
+
+    /** Switches the whole window to a flash color, or back to normal with null. */
+    static void flash(CueColor color, Component window) {
+        flashing = color == null ? null : FLASHES.get(color);
+        recolor(window);
+        window.repaint();
+    }
+
+    /**
+     * Gives every component the current colors without rebuilding it, so typing, scrolling and
+     * selections aren't disturbed.
+     */
+    private static void recolor(Component component) {
+        Palette c = colors();
+        boolean list = component instanceof JTable || component instanceof JList || component instanceof JViewport
+                || component instanceof JScrollPane;
+        // These color types let dark mode replace them again later.
+        if (list || component instanceof JPanel || component instanceof JTableHeader) {
+            component.setBackground(new ColorUIResource(list ? c.row() : c.background()));
+        }
+        if (component instanceof JLabel) component.setForeground(new ColorUIResource(c.text()));
+        if (component instanceof Container container) {
+            for (Component child : container.getComponents()) recolor(child);
+        }
     }
 
     private static Color hex(int rgb) {

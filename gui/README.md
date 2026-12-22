@@ -30,7 +30,7 @@ All in `src/main/java/dev/crosscurrent/`:
 | Panels, columns, sizes and layout | `gui/MainWindow.java` |
 | The command box and suggestions popup | `gui/CommandBox.java` |
 | How table cells, graphs and bars are drawn | `gui/StripedTable.java` |
-| The red, yellow and green flashes | `gui/Cues.java` |
+| The red, yellow and green flashes | Timing in `gui/Cues.java`, colors in `gui/Theme.java` |
 | The beeps that go with them | `gui/Sounds.java` |
 | How the GUI connects | `gui/NetworkSource.java` |
 | What data the GUI can show | `link/ClusterSnapshot.java`, and how it's sent in `link/Wire.java` |

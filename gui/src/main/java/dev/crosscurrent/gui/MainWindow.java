@@ -68,8 +68,15 @@ final class MainWindow extends JFrame {
         content.add(topBar(), BorderLayout.NORTH);
         content.add(panels(), BorderLayout.CENTER);
         setContentPane(content);
-        Cues cues = new Cues(sounds::play);
-        setGlassPane(cues);
+        Cues cues = new Cues(color -> {
+            Theme.flash(color, getContentPane());
+            commands.applyTheme();
+            refresh();
+            // Draw it now instead of whenever there's time, so every flash is seen.
+            JComponent all = getRootPane();
+            all.paintImmediately(0, 0, all.getWidth(), all.getHeight());
+            Toolkit.getDefaultToolkit().sync();
+        }, sounds::play);
         source.onCue(cue -> SwingUtilities.invokeLater(() -> cues.play(cue)));
         commands.attachPopup(getLayeredPane());
 
