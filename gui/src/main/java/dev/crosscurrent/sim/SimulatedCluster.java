@@ -6,6 +6,7 @@ import java.time.LocalTime;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.BitSet;
 import java.util.Collections;
 import java.util.Comparator;
@@ -22,7 +23,6 @@ import java.util.Random;
 import java.util.Set;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
-import java.util.function.Consumer;
 import java.util.stream.Collectors;
 
 /**
@@ -104,12 +104,15 @@ public final class SimulatedCluster {
     static final double SECONDS_BETWEEN_MOVES = 2;
     static final double MOVE_SECONDS = 1.5;
     static final double COOLDOWN_SECONDS = 20;
-    /** Workers under this have room to spare, so evening out lease counts never goes past it. */
-    static final double ROOM_MSPT = 44;
     /** Helping an overloaded worker can make the others slow, but never push them close to freezing. */
     static final double MOST_HELPER_MSPT = 180;
     /** A helper always stays less busy than this share of the worker it's helping. */
     static final double HELPER_SHARE = 0.85;
+    /** An overloaded worker cuts regions busier than this in half, so nobody has to take a huge one. */
+    static final double SPLIT_ABOVE_MSPT = 25;
+    /** But only if it's more than this share of the worker's load, so most hand-offs need no cutting. */
+    static final double SPLIT_ABOVE_SHARE = 0.2;
+    private static final int SMALLEST_SIDE = 4;
     /** How much load one helper takes at a time. */
     static final double BATCH_MSPT = 8;
     /** At this load a worker stops answering, so it can't even hand its leases over. */
@@ -119,12 +122,17 @@ public final class SimulatedCluster {
     /** As many leases or players as the connection to the GUI can carry. */
     private static final int MOST_ITEMS = 100_000;
     private static final int MOST_WORKERS = 10_000;
+    /** How long the sides of a region can be, in chunks. The design's smallest region is 4 by 4. */
+    private static final int[] SIDES = {4, 6, 8, 12, 16, 24, 32};
+    /** What an average region costs by itself, and how big that is. */
+    private static final double REGION_MSPT = 0.2;
+    private static final double AVERAGE_AREA = Math.pow(Arrays.stream(SIDES).average().orElseThrow(), 2);
     private static final int LEASES_PER_WORKER = 10;
     private static final int PLAYERS_PER_LEASE = 10;
     private static final int SUGGESTED_REGIONS = 500;
     private static final int NORMAL_PLAYERS = 40;
     private static final double IDLE_MSPT = 2;
-    /** What one player costs. About 125 players keep one worker nicely busy, as docs/architecture.md plans for. */
+    /** What an average player costs. About 125 players keep one worker nicely busy, as docs/architecture.md plans for. */
     private static final double PLAYER_MSPT = 0.28;
     /** The load to aim for on every worker, leaving some room for busy moments. */
     private static final double COMFORTABLE_MSPT = 37;
@@ -162,6 +170,8 @@ public final class SimulatedCluster {
         int moving;
         int incoming;
         int playing;
+        double activity;
+        double area;
         final List<Region> owned = new ArrayList<>();
 
         WorkerState(String id, String name, MachineState machine) {
@@ -236,7 +246,6 @@ public final class SimulatedCluster {
         WorkerState cameFrom;
         int version = 1;
         /** Everyday cost, which wobbles a little and is smaller when there are many regions. */
-        double normalCost;
         double everyday;
         double wobble = 1;
         /** Extra cost from load sliders, by the worker whose slider it was. */
@@ -245,17 +254,31 @@ public final class SimulatedCluster {
         double leaseTimer;
         double cooldown;
 
-        Region(String name, double cost) {
+        int width;
+        int height;
+
+        Region(String name, int width, int height) {
             this.name = name;
-            this.normalCost = cost;
-            this.everyday = cost;
+            this.width = width;
+            this.height = height;
         }
 
-        /** Players in this region, counted by index(). */
+        /** What it costs by itself, before players and sliders. */
+        double normalCost() {
+            return REGION_MSPT * area();
+        }
+
+        /** Compared to an average region, from under a tenth to almost five times as big. */
+        double area() {
+            return width * height / AVERAGE_AREA;
+        }
+
+        /** Players in this region, and how active they are together. Counted by index(). */
         int playing;
+        double activity;
 
         double cost() {
-            double total = everyday + playing * PLAYER_MSPT;
+            double total = everyday + activity * PLAYER_MSPT;
             for (double extra : added.values()) total += extra;
             return Math.max(0, total);
         }
@@ -278,10 +301,13 @@ public final class SimulatedCluster {
         final int number;
         final String name;
         final int basePing;
+        /** How much load and data this player causes: 1 is average, from 0.5 (standing around) to 2. */
+        final double activity;
         int jitter;
         Region region;
 
-        PlayerState(int number, int basePing) {
+        PlayerState(int number, int basePing, double activity) {
+            this.activity = activity;
             this.number = number;
             this.name = "Player " + number;
             this.basePing = basePing;
@@ -311,8 +337,14 @@ public final class SimulatedCluster {
     private double leaseWeight = 1;
     private int loaded;
     private int unloaded;
+    private int nextName;
     /** False when something changed since index() last added everything up. */
     private boolean indexed;
+
+    /** A region that was cut in half, newest last. They're joined again in the opposite order. */
+    private record Split(Region kept, Region piece, boolean byWidth) {}
+
+    private final Deque<Split> splits = new ArrayDeque<>();
 
     private record Move(WorkerState from, WorkerState to, int count, double cost, String only) {}
 
@@ -330,9 +362,7 @@ public final class SimulatedCluster {
         random = new Random(seed);
         machines.add(master);
         for (int i = 0; i < 4; i++) newWorker(letters(i));
-        List<WorkerState> owners = new ArrayList<>();
-        for (int i = 0; i < leasesFor(NORMAL_PLAYERS); i++) owners.add(workers.get(i % workers.size()));
-        loadRegions(owners);
+        loadRegions(List.of(), leasesFor(NORMAL_PLAYERS), workers);
         for (Region r : regions) r.version = 1 + random.nextInt(30);
         enforcePlayers();
         for (MachineState m : machines) {
@@ -512,7 +542,9 @@ public final class SimulatedCluster {
             double refill = Math.min(change, missingIdle);
             w.idle += refill;
             change -= refill;
-            for (Region r : owned) r.add(w, change / owned.size());
+            // Bigger regions get more of it, but small ones get busy too.
+            double sizes = owned.stream().mapToDouble(r -> Math.sqrt(r.area())).sum();
+            for (Region r : owned) r.add(w, change * Math.sqrt(r.area()) / sizes);
             if (owned.isEmpty()) w.idle += change;
         }
         indexed = false;
@@ -624,23 +656,59 @@ public final class SimulatedCluster {
         info(gone.size() == 1 ? gone.get(0).name + " removed" : gone.size() + " workers removed");
     }
 
-    /** Creates one region for each owner in the list. */
-    private void loadRegions(List<WorkerState> owners) {
+    /**
+     * Creates one region for each owner in the list, plus some that go to whichever of the open
+     * workers has the least land. Regions come in all sizes, so the counts end up different.
+     */
+    private void loadRegions(List<WorkerState> owners, int shared, List<WorkerState> open) {
+        index();
         Set<String> used = regions.stream().map(r -> r.name).collect(Collectors.toSet());
-        updateLeaseWeight(regions.size() + owners.size());
-        int i = 0;
-        for (WorkerState owner : owners) {
-            String name;
-            do {
-                name = "r." + (i % 16 - 8) + "." + (i / 16 - 2);
-                i++;
-            } while (!used.add(name));
-            Region region = new Region(name, 0.12 + random.nextDouble() * 0.16);
-            region.everyday = region.normalCost * leaseWeight;
-            region.owner = owner;
+        updateLeaseWeight(regions.size() + owners.size() + shared);
+        Map<WorkerState, Double> land = new HashMap<>();
+        for (WorkerState w : open) land.put(w, w.area);
+        PriorityQueue<WorkerState> least = new PriorityQueue<>(Comparator.comparingDouble(land::get));
+        least.addAll(open);
+        nextName = 0;
+        for (int i = 0; i < owners.size() + shared; i++) {
+            Region region = new Region(freeName(used), SIDES[random.nextInt(SIDES.length)], SIDES[random.nextInt(SIDES.length)]);
+            region.everyday = region.normalCost() * leaseWeight;
+            if (i < owners.size()) {
+                region.owner = owners.get(i);
+            } else {
+                region.owner = least.poll();
+                land.merge(region.owner, region.area(), Double::sum);
+                least.add(region.owner);
+            }
             regions.add(region);
         }
         indexed = false;
+    }
+
+    /** The next name nobody uses. Counting on from the last one keeps thousands of them quick. */
+    private String freeName(Set<String> used) {
+        if (nextName > used.size()) nextName = 0;
+        String name;
+        do {
+            name = "r." + (nextName % 16 - 8) + "." + (nextName / 16 - 2);
+            nextName++;
+        } while (!used.add(name));
+        return name;
+    }
+
+    /** Picks regions at random, with bigger ones coming up more often. Players end up where the land is. */
+    private List<Region> pick(List<Region> from, int count) {
+        double[] upTo = new double[from.size()];
+        double total = 0;
+        for (int i = 0; i < upTo.length; i++) {
+            total += from.get(i).area();
+            upTo[i] = total;
+        }
+        List<Region> picked = new ArrayList<>();
+        for (int i = 0; i < count; i++) {
+            int found = Arrays.binarySearch(upTo, random.nextDouble() * total);
+            picked.add(from.get(Math.min(upTo.length - 1, found < 0 ? -found - 1 : found)));
+        }
+        return picked;
     }
 
     /** Removes regions. Their players move to another region, on the same worker if there is one. */
@@ -653,7 +721,7 @@ public final class SimulatedCluster {
             if (!gone.contains(p.region)) continue;
             List<Region> near = left.get(p.region.owner);
             if (near.isEmpty()) near = regions;
-            p.region = near.isEmpty() ? null : near.get(random.nextInt(near.size()));
+            p.region = near.isEmpty() ? null : pick(near, 1).get(0);
         }
         indexed = false;
     }
@@ -671,7 +739,8 @@ public final class SimulatedCluster {
         for (Region home : homes) {
             number = used.nextClearBit(number + 1);
             PlayerState player = new PlayerState(number,
-                    random.nextInt(13) == 0 ? 160 + random.nextInt(50) : 18 + random.nextInt(80));
+                    random.nextInt(13) == 0 ? 160 + random.nextInt(50) : 18 + random.nextInt(80),
+                    0.5 + 1.5 * Math.pow(random.nextDouble(), 2)); // most are quiet, a few are very busy
             player.region = home;
             players.add(player);
         }
@@ -698,15 +767,21 @@ public final class SimulatedCluster {
     }
 
     /**
-     * Keeps lease counts where the sliders put them, sharing the total out evenly. On automatic the
+     * Keeps lease counts where the sliders put them, sharing the land out evenly. On automatic the
      * total follows the players, plus any extra given to single workers, so turning one worker up
      * really adds leases.
      */
     private void enforceLeases() {
         double fromPlayers = leasesFor(wantedPlayers());
-        double total = fromPlayers;
+        double total = fromPlayers + splits.size();
         Map<WorkerState, List<Region>> owned = new HashMap<>();
-        for (WorkerState w : workers) owned.put(w, ownedBy(w));
+        for (WorkerState w : workers) {
+            // Regions are let go in random order, but ones a load slider made busy go last.
+            List<Region> order = ownedBy(w);
+            Collections.shuffle(order, random);
+            order.sort(Comparator.comparing((Region r) -> !r.added.isEmpty()).reversed());
+            owned.put(w, order);
+        }
         List<WorkerState> toLoad = new ArrayList<>();
         Set<Region> toUnload = new HashSet<>();
         for (WorkerState w : workers) {
@@ -720,50 +795,33 @@ public final class SimulatedCluster {
         }
         int missing = (int) Math.round(Math.min(MOST_ITEMS, manual.getOrDefault(Knob.TOTAL_LEASES, total)))
                 - regions.size() - toLoad.size() + toUnload.size();
-        if (missing > 0) {
-            List<WorkerState> open = workers.stream().filter(w -> w.available() && !w.holds(Knob.LEASES)).toList();
-            // New leases skip workers that are being kept busy, unless there is nowhere else.
-            List<WorkerState> calm = open.stream().filter(w -> !w.pushed()).toList();
-            if (!calm.isEmpty()) open = calm;
-            Map<WorkerState, Integer> counts = new HashMap<>();
-            for (WorkerState w : open) counts.put(w, owned.get(w).size());
-            level(open, counts, missing, toLoad::add);
-        } else if (missing < 0) {
-            Map<WorkerState, Integer> counts = new HashMap<>();
-            List<WorkerState> loose = workers.stream().filter(w -> !w.holds(Knob.LEASES)).toList();
-            for (WorkerState w : loose) counts.put(w, owned.get(w).size());
-            // The quietest regions go first.
-            level(loose, counts, missing, w -> toUnload.add(owned.get(w).remove(owned.get(w).size() - 1)));
+        List<WorkerState> open = workers.stream().filter(w -> w.available() && !w.holds(Knob.LEASES)).toList();
+        // New leases skip workers that are being kept busy, unless there is nowhere else.
+        List<WorkerState> calm = open.stream().filter(w -> !w.pushed()).toList();
+        if (!calm.isEmpty()) open = calm;
+        int shared = open.isEmpty() ? 0 : Math.max(0, missing);
+        if (missing < 0) {
+            index();
+            Map<WorkerState, Double> land = new HashMap<>();
+            PriorityQueue<WorkerState> most = new PriorityQueue<>(Comparator.comparingDouble(w -> -land.get(w)));
+            for (WorkerState w : workers) {
+                if (w.holds(Knob.LEASES) || owned.get(w).isEmpty()) continue;
+                land.put(w, w.area);
+                most.add(w);
+            }
+            for (; missing < 0 && !most.isEmpty(); missing++) {
+                WorkerState w = most.poll();
+                Region gone = owned.get(w).remove(owned.get(w).size() - 1);
+                toUnload.add(gone);
+                land.merge(w, -gone.area(), Double::sum);
+                if (!owned.get(w).isEmpty()) most.add(w);
+            }
         }
         if (!toUnload.isEmpty()) unloadRegions(toUnload);
-        if (!toLoad.isEmpty()) loadRegions(toLoad);
+        if (!toLoad.isEmpty() || shared > 0) loadRegions(toLoad, shared, open);
         updateLeaseWeight(regions.size());
-        loaded += toLoad.size();
+        loaded += toLoad.size() + shared;
         unloaded += toUnload.size();
-    }
-
-    /**
-     * Adds to whichever worker has the fewest, or takes from whichever has the most, one at a time.
-     * Returns how many were left over.
-     */
-    private static int level(List<WorkerState> among, Map<WorkerState, Integer> counts, int change,
-            Consumer<WorkerState> each) {
-        int direction = Integer.signum(change);
-        Map<WorkerState, Integer> order = new HashMap<>();
-        for (WorkerState w : among) order.put(w, order.size());
-        PriorityQueue<WorkerState> queue = new PriorityQueue<>(Comparator
-                .comparingInt((WorkerState w) -> direction * counts.get(w)).thenComparingInt(order::get));
-        queue.addAll(among);
-        int left = change;
-        while (left != 0 && !queue.isEmpty()) {
-            WorkerState w = queue.poll();
-            if (direction < 0 && counts.get(w) == 0) break;
-            counts.merge(w, direction, Integer::sum);
-            each.accept(w);
-            left -= direction;
-            queue.add(w);
-        }
-        return left;
     }
 
     /**
@@ -772,43 +830,34 @@ public final class SimulatedCluster {
      */
     private void enforcePlayers() {
         if (!regions.isEmpty()) {
-            for (PlayerState p : players) if (p.region == null) p.region = regions.get(random.nextInt(regions.size()));
+            for (PlayerState p : players) if (p.region == null) p.region = pick(regions, 1).get(0);
             indexed = false;
         }
-        Map<WorkerState, Integer> counts = new HashMap<>();
-        for (WorkerState w : workers) counts.put(w, playersOn(w));
         Map<WorkerState, Integer> change = new LinkedHashMap<>();
         int size = players.size();
         for (WorkerState w : workers) {
             Double held = w.machine.manual.get(Knob.PLAYERS);
             if (held == null || !w.placePlayers || !w.machine.up() || leases(w) == 0) continue;
             w.placePlayers = false;
-            int missing = (int) Math.round(held) - counts.get(w);
+            int missing = (int) Math.round(held) - playersOn(w);
             change.put(w, missing);
             size += missing;
         }
         int missing = wantedPlayers() - size;
-        List<WorkerState> open = workers.stream()
-                .filter(w -> !change.containsKey(w) && (counts.get(w) > 0 || w.machine.up() && leases(w) > 0)).toList();
-        if (missing > 0) {
-            level(open.stream().filter(w -> w.machine.up() && leases(w) > 0).toList(), counts, missing,
-                    w -> change.merge(w, 1, Integer::sum));
-        } else if (missing < 0) {
-            missing = level(open, counts, missing, w -> change.merge(w, -1, Integer::sum));
-        }
 
-        // Whatever is still too many are players waiting for a region. Newest players leave first.
-        int waiting = Math.max(0, -missing);
+        // The newest players leave first.
         Set<PlayerState> leaving = new HashSet<>();
         for (int i = players.size() - 1; i >= 0; i--) {
             PlayerState p = players.get(i);
             WorkerState w = p.worker();
-            if (w == null) {
-                if (waiting-- > 0) leaving.add(p);
-            } else if (change.getOrDefault(w, 0) < 0) {
+            if (change.containsKey(w)) {
+                if (change.get(w) >= 0) continue;
                 change.merge(w, 1, Integer::sum);
-                leaving.add(p);
+            } else {
+                if (missing >= 0) continue;
+                missing++;
             }
+            leaving.add(p);
         }
         if (!leaving.isEmpty()) {
             players.removeAll(leaving);
@@ -816,10 +865,13 @@ public final class SimulatedCluster {
         }
         List<Region> homes = new ArrayList<>();
         change.forEach((w, count) -> {
-            if (count <= 0) return;
-            List<Region> owned = ownedBy(w);
-            for (int i = 0; i < count; i++) homes.add(owned.get(random.nextInt(owned.size())));
+            if (count > 0) homes.addAll(pick(ownedBy(w), count));
         });
+        if (missing > 0) {
+            List<Region> open = regions.stream()
+                    .filter(r -> r.owner.machine.up() && !change.containsKey(r.owner)).toList();
+            if (!open.isEmpty()) homes.addAll(pick(open, missing));
+        }
         if (!homes.isEmpty()) addPlayers(homes);
     }
 
@@ -833,6 +885,7 @@ public final class SimulatedCluster {
         stepExpired();
         stepDrains();
         removeEmptied();
+        joinSplits();
         stepRebalance();
         enforceLeases();
         // Once per step, so dragging a slider doesn't flood the log.
@@ -943,7 +996,7 @@ public final class SimulatedCluster {
             r.cooldown = Math.max(0, r.cooldown - STEP);
             if (!r.owner.holds(Knob.LOAD)) {
                 if (random.nextInt(8) == 0) r.wobble = 0.85 + random.nextDouble() * 0.3;
-                r.everyday += (r.normalCost * leaseWeight * r.wobble - r.everyday) * 0.1;
+                r.everyday += (r.normalCost() * leaseWeight * r.wobble - r.everyday) * 0.1;
             }
             if (!r.owner.machine.up()) continue;
             r.leaseTimer -= STEP;
@@ -1033,6 +1086,7 @@ public final class SimulatedCluster {
     private boolean handOff(WorkerState w, boolean expired) {
         if (w.holds(Knob.LEASES)) return false;
         Map<WorkerState, Double> load = expectedLoads();
+        if (!manual.containsKey(Knob.TOTAL_LEASES)) splitBusy(w, expired);
         List<Region> ready = ownedBy(w);
         ready.removeIf(r -> expired ? r.lease != Lease.EXPIRED : !r.settled());
         List<WorkerState> helpers = workers.stream()
@@ -1066,6 +1120,75 @@ public final class SimulatedCluster {
             }
         }
         return moved;
+    }
+
+    /** Cuts regions that are too busy to hand over in half, as often as needed, down to the smallest size. */
+    private void splitBusy(WorkerState w, boolean expired) {
+        Deque<Region> check = new ArrayDeque<>(ownedBy(w));
+        double tooBusy = Math.max(SPLIT_ABOVE_MSPT, w.expected * SPLIT_ABOVE_SHARE);
+        Set<String> used = null;
+        int cuts = 0;
+        while (!check.isEmpty()) {
+            Region r = check.poll();
+            boolean byWidth = r.width >= r.height;
+            if (r.cost() <= tooBusy || Math.max(r.width, r.height) < SMALLEST_SIDE * 2
+                    || (expired ? r.lease != Lease.EXPIRED : !r.settled())) continue;
+            if (used == null) used = regions.stream().map(x -> x.name).collect(Collectors.toSet());
+            if (byWidth) r.width /= 2; else r.height /= 2;
+            Region piece = new Region(freeName(used), r.width, r.height);
+            r.everyday /= 2;
+            r.added.replaceAll((slider, mspt) -> mspt / 2);
+            r.version++;
+            piece.everyday = r.everyday;
+            piece.added.putAll(r.added);
+            piece.owner = r.owner;
+            piece.cameFrom = r.cameFrom;
+            piece.cooldown = r.cooldown;
+            piece.lease = r.lease;
+            piece.version = r.version;
+            boolean move = false;
+            for (PlayerState p : players) {
+                if (p.region != r) continue;
+                if (move) {
+                    p.region = piece;
+                    piece.playing++;
+                    piece.activity += p.activity;
+                    r.playing--;
+                    r.activity -= p.activity;
+                }
+                move = !move;
+            }
+            regions.add(piece);
+            splits.addLast(new Split(r, piece, byWidth));
+            check.add(r);
+            check.add(piece);
+            cuts++;
+        }
+        if (cuts == 0) return;
+        indexed = false;
+        note(false, w.name + " was too busy to hand over, so " + count(cuts) + " got cut in half",
+                "%d workers cut %d busy regions in half", cuts);
+    }
+
+    /** Joins regions that were cut in half, once nobody is overloaded. */
+    private void joinSplits() {
+        if (splits.isEmpty() || workers.stream().anyMatch(w -> w.overloaded || w.pushed() || !w.machine.up())) return;
+        for (int i = 0; i < 4 && !splits.isEmpty(); i++) {
+            Region kept = splits.getLast().kept;
+            Region piece = splits.getLast().piece;
+            if (!regions.contains(kept) || !regions.contains(piece)) {
+                splits.removeLast();
+                continue;
+            }
+            if (!kept.settled() || !piece.settled()) return;
+            if (splits.removeLast().byWidth) kept.width *= 2; else kept.height *= 2;
+            kept.everyday += piece.everyday;
+            piece.added.forEach(kept::add);
+            kept.version++;
+            for (PlayerState p : players) if (p.region == piece) p.region = kept;
+            regions.remove(piece);
+            indexed = false;
+        }
     }
 
     /** Workers that can take regions, least busy first, leaving held lease counts alone if possible. */
@@ -1143,42 +1266,40 @@ public final class SimulatedCluster {
         }
     }
 
-    /** After something changes, evens out the lease counts a few at a time. */
+    /**
+     * After something changes, evens out the load, like the design says: by load, not by lease count.
+     * Workers kept busy by a slider are left to handOff.
+     */
     private void stepRebalance() {
         if (rebalanceFor <= 0) return;
         rebalanceFor -= STEP;
         untilRebalance -= STEP;
         if (untilRebalance > 0) return;
         untilRebalance = 0.5;
-        List<WorkerState> open = workers.stream().filter(w -> w.available() && !w.holds(Knob.LEASES))
-                .sorted(Comparator.comparingInt(this::leases).reversed()).toList();
-        if (open.isEmpty()) return;
-        double average = open.stream().mapToInt(this::leases).average().orElse(0);
-        Map<WorkerState, Integer> counts = new HashMap<>();
-        for (WorkerState w : open) counts.put(w, w.leases + w.incoming);
         Map<WorkerState, Double> load = expectedLoads();
-        PriorityQueue<WorkerState> needy = new PriorityQueue<>(Comparator.comparingInt(counts::get));
-        for (WorkerState w : open) {
-            if (counts.get(w) <= average - 1 && !w.overloaded && !w.pushed()) needy.add(w);
-        }
+        List<WorkerState> open = workers.stream()
+                .filter(w -> w.available() && !w.holds(Knob.LEASES) && !w.pushed() && !frozen(w))
+                .sorted(Comparator.comparingDouble((WorkerState w) -> load.get(w)).reversed()).toList();
+        double average = open.stream().mapToDouble(load::get).average().orElse(0);
+        double close = Math.max(1.5, average * 0.08);
+        PriorityQueue<WorkerState> needy = new PriorityQueue<>(Comparator.comparingDouble(load::get));
+        for (WorkerState w : open) if (load.get(w) < average - close) needy.add(w);
         for (WorkerState from : open) {
-            int extra = leases(from) - (int) Math.ceil(average);
-            if (extra < 1 || needy.isEmpty()) break;
-            if (anyMovingFrom(from) || frozen(from)) continue;
+            if (load.get(from) <= average + close || needy.isEmpty()) break;
+            if (anyMovingFrom(from)) continue;
             List<Region> owned = ownedBy(from);
-            Collections.shuffle(owned, random); // a fair mix of busy and quiet ones
+            Collections.shuffle(owned, random); // a fair mix of sizes
             Map<WorkerState, List<Region>> batches = new LinkedHashMap<>();
-            int left = Math.max(1, extra / 2);
-            for (int i = owned.size() - 1; i >= 0 && left > 0 && !needy.isEmpty(); i--) {
-                Region r = owned.get(i);
-                if (!r.settled()) continue;
-                WorkerState to = needy.poll();
-                if (load.get(to) + r.cost() > ROOM_MSPT) continue; // full, so leave it out
-                load.merge(to, r.cost(), Double::sum);
-                counts.merge(to, 1, Integer::sum);
+            for (Region r : owned) {
+                if (load.get(from) <= average + close || needy.isEmpty()) break;
+                double cost = r.cost();
+                WorkerState to = needy.peek();
+                if (!r.settled() || load.get(to) + cost > average + close || load.get(from) - cost < average - close) continue;
+                needy.poll();
+                load.merge(to, cost, Double::sum);
+                load.merge(from, -cost, Double::sum);
                 batches.computeIfAbsent(to, k -> new ArrayList<>()).add(r);
-                if (counts.get(to) <= average - 1) needy.add(to);
-                left--;
+                if (load.get(to) < average - close) needy.add(to);
             }
             batches.forEach((to, batch) -> beginMove(batch, from, to));
         }
@@ -1188,7 +1309,7 @@ public final class SimulatedCluster {
         for (PlayerState p : players) if (random.nextInt(8) == 0) p.jitter = random.nextInt(13) - 6;
         if (random.nextInt(24) != 0 || players.isEmpty() || regions.isEmpty()) return;
         PlayerState p = players.get(random.nextInt(players.size()));
-        Region to = regions.get(random.nextInt(regions.size()));
+        Region to = pick(regions, 1).get(0);
         WorkerState from = p.worker();
         if (from == null || to.lease == Lease.EXPIRED || !from.machine.up() || !to.owner.machine.up()) return;
         if (to.owner != from) info(p.name + " crossed border: " + from.name + " -> " + to.owner.name);
@@ -1273,7 +1394,7 @@ public final class SimulatedCluster {
         if (w != null) {
             cpu = 0.15 + mspt(w) / 70;
             ram = 0.33 + leases(w) * 0.0003 + mspt(w) / 400;
-            network = 7 + playersOn(w) * 0.85;
+            network = 7 + w.activity * 0.85;
         }
         m.cpu = drift(m.cpu, cpu, 0.05);
         m.ram = drift(m.ram, ram, 0.01);
@@ -1319,12 +1440,21 @@ public final class SimulatedCluster {
             w.moving = 0;
             w.incoming = 0;
             w.playing = 0;
+            w.activity = 0;
+            w.area = 0;
             w.owned.clear();
         }
-        for (Region r : regions) r.playing = 0;
+        for (Region r : regions) {
+            r.playing = 0;
+            r.activity = 0;
+        }
         for (PlayerState p : players) {
-            if (p.region != null) p.region.playing++;
-            if (p.worker() != null) p.worker().playing++;
+            if (p.region == null) continue;
+            p.region.playing++;
+            p.region.activity += p.activity;
+            if (p.worker() == null) continue;
+            p.worker().playing++;
+            p.worker().activity += p.activity;
         }
         for (Region r : regions) {
             WorkerState w = r.owner;
@@ -1333,6 +1463,7 @@ public final class SimulatedCluster {
             if (r.lease != Lease.EXPIRED) w.load += cost;
             r.destination().expected += cost;
             w.leases++;
+            w.area += r.area();
             w.owned.add(r);
             if (r.lease == Lease.MOVING) w.moving++;
             if (r.target != null) r.target.incoming++;
@@ -1452,8 +1583,8 @@ public final class SimulatedCluster {
             case "/region info" -> {
                 Region r = region(words[2]);
                 index();
-                info(String.format(Locale.ROOT, "  %s: %s, v%d, cost %.1fms, %s",
-                        r.name, r.owner.name, r.version, r.cost(), r.lease.name().toLowerCase(Locale.ROOT)));
+                info(String.format(Locale.ROOT, "  %s: %d x %d chunks, %d players, %s, v%d, cost %.1fms, %s",
+                        r.name, r.width, r.height, r.playing, r.owner.name, r.version, r.cost(), r.lease.name().toLowerCase(Locale.ROOT)));
             }
             case "/region move" -> {
                 Region r = region(words[2]);
