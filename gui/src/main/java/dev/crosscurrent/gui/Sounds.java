@@ -14,7 +14,7 @@ import javax.swing.SwingUtilities;
 /** A beep for every flash: low for red, middle for yellow, high for green. Made here, so there are no sound files. */
 final class Sounds {
     static final float RATE = 44_100;
-    private static final int BEEP_MILLIS = 180;
+    private static final int BEEP_MILLIS = 90;
     private static final double VOLUME = 0.3;
     private static final Preferences PREFS = Preferences.userRoot().node("dev/crosscurrent/gui");
 
@@ -68,9 +68,9 @@ final class Sounds {
             case YELLOW -> 587;
             case GREEN -> 880;
         };
-        int gap = (int) (RATE * Cues.GAP_MILLIS / 1000);
+        int gap = (int) (RATE * (Cues.ON_MILLIS + Cues.OFF_MILLIS) / 1000);
         int beep = (int) (RATE * BEEP_MILLIS / 1000);
-        int soft = (int) (RATE * 0.01); // fade in and out, so it doesn't click
+        int soft = (int) (RATE * 0.005); // fade in and out, so it doesn't click
         byte[] samples = new byte[((Cues.flashes(cue) - 1) * gap + beep) * 2];
         for (int flash = 0; flash < Cues.flashes(cue); flash++) {
             for (int i = 0; i < beep; i++) {
