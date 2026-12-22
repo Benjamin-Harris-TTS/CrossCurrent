@@ -16,34 +16,32 @@ final class Status {
     static final double TIME_TO_CONNECT = 5;
     /** Connecting this soon after starting doesn't chime again, because starting already did. */
     static final double JUST_STARTED = 3;
-    /** A canceled yellow machine has to reply in time for this long before it can beep again. */
-    static final double FINE_FOR = 10;
-    /** Canceling works for this long after the last beep, so a machine that's late on and off can be canceled too. */
-    static final double STILL_CANCELABLE = 3;
+    /**
+     * A muted machine that's late on and off stays muted, unless it was fine for this many seconds. The
+     * mute button stays this long too, so it can be clicked.
+     */
+    static final double REMEMBER = 5;
+    private static final String NOT_CONNECTED = "";
 
-    /** How bad it is for one machine: its watchdog bar is green, yellow or red. */
-    private enum Stage { FINE, LATE, DEAD }
-
+    /** One thing that's wrong: a yellow bar, a red bar, or no connection. */
     private static final class Trouble {
-        final Stage stage;
-        /** When it last sounded, or once it's canceled, since when the machine is fine again. */
-        double time;
+        final boolean red;
+        double lastSeen;
+        boolean muted;
 
-        Trouble(Stage stage, double time) {
-            this.stage = stage;
-            this.time = time;
+        Trouble(boolean red) {
+            this.red = red;
         }
     }
 
     private final Runnable goodNews;
     /** The machines that are past the watchdog. */
     private final Set<String> silent = new HashSet<>();
-    private final Map<String, Trouble> sounding = new HashMap<>();
-    private final Map<String, Trouble> canceled = new HashMap<>();
+    /** What's wrong with each machine, now or very recently. */
+    private final Map<String, Trouble> troubles = new HashMap<>();
+    private boolean muted;
     private boolean started;
     private boolean connected;
-    private boolean lost;
-    private boolean lostCanceled;
     private double startedAt;
     private double alarmFrom;
 
@@ -61,72 +59,76 @@ final class Status {
 
     /**
      * Call often, with the newest data or null when there is no connection. Gives the level for Alarm:
-     * the share of the watchdog's time that's used up, where 1 or more is the red alarm.
+     * the share of the watchdog's time that's used up, where 1 or more is the red alarm. Muted machines
+     * only count when nothing else is wrong, so a new problem is always heard.
      */
     double update(ClusterSnapshot s, double now) {
+        muted = false;
         if (!started) return 0;
         if (s == null) {
             if (connected) alarmFrom = now;
             connected = false;
             silent.clear();
-            sounding.clear();
-            lost = now >= alarmFrom && !lostCanceled;
-            return lost ? 1 : 0;
+            troubles.keySet().removeIf(name -> !name.equals(NOT_CONNECTED));
+            if (now < alarmFrom) return 0;
+            muted = see(NOT_CONNECTED, true, now);
+            return 1;
         }
         boolean good = !connected && now - startedAt > JUST_STARTED;
         connected = true;
-        lost = false;
-        lostCanceled = false;
-        double level = 0;
+        troubles.remove(NOT_CONNECTED);
+        double heard = 0;
+        double mutedLevel = 0;
         Set<String> listed = new HashSet<>();
         for (ClusterSnapshot.Machine m : s.machines()) {
             // A drained machine has nothing left to lose, so it can go silent. That's how one is turned off.
             if (!m.watched() || m.drained()) continue;
             listed.add(m.name());
             double used = m.secondsSinceReply() / s.watchdogTimeout();
-            Stage stage = used >= 1 ? Stage.DEAD : used >= Alarm.LATE ? Stage.LATE : Stage.FINE;
-            if (stage == Stage.DEAD) {
+            if (used >= 1) {
                 silent.add(m.name());
             } else if (silent.remove(m.name())) {
                 good = true;
-                sounding.remove(m.name());
-                canceled.remove(m.name());
+                troubles.remove(m.name());
             }
-            if (stage == Stage.FINE) {
-                Trouble c = canceled.get(m.name());
-                if (c != null && now - c.time >= FINE_FOR) canceled.remove(m.name());
-            } else if (isCanceled(m.name(), stage)) {
-                canceled.get(m.name()).time = now;
-            } else {
-                sounding.put(m.name(), new Trouble(stage, now));
-                level = Math.max(level, used);
-            }
+            if (used < Alarm.LATE) continue;
+            if (see(m.name(), used >= 1, now)) mutedLevel = Math.max(mutedLevel, used);
+            else heard = Math.max(heard, used);
         }
         // One that was removed or drained didn't come back.
         silent.retainAll(listed);
-        canceled.keySet().retainAll(listed);
-        sounding.keySet().retainAll(listed);
-        sounding.values().removeIf(t -> now - t.time > STILL_CANCELABLE);
+        troubles.keySet().retainAll(listed);
+        troubles.values().removeIf(t -> now - t.lastSeen > REMEMBER);
         if (good) goodNews.run();
-        return level;
+        muted = heard == 0 && mutedLevel > 0;
+        return muted ? mutedLevel : heard;
     }
 
-    /** Canceling yellow doesn't cancel the red alarm that can follow it. */
-    private boolean isCanceled(String machine, Stage stage) {
-        Trouble c = canceled.get(machine);
-        return c != null && stage.compareTo(c.stage) <= 0;
+    /** Remembers that something is wrong, and says if it's muted. Muting yellow doesn't mute the red after it. */
+    private boolean see(String name, boolean red, double now) {
+        Trouble trouble = troubles.get(name);
+        if (trouble == null || red && !trouble.red) troubles.put(name, trouble = new Trouble(red));
+        trouble.lastSeen = now;
+        return trouble.muted;
     }
 
-    /** Whether there is anything to cancel. */
-    boolean canCancel() {
-        return lost || !sounding.isEmpty();
+    /** Whether something is wrong that can be muted or heard again. */
+    boolean hasTrouble() {
+        return !troubles.isEmpty();
     }
 
-    /** Stops the beeps and the alarm for everything that's wrong now. Anything new sounds again. */
-    void cancel(double now) {
-        if (lost) lostCanceled = true;
-        lost = false;
-        sounding.forEach((machine, trouble) -> canceled.put(machine, new Trouble(trouble.stage, now)));
-        sounding.clear();
+    /** Whether everything that's wrong is muted. The alarm goes on, with its flashes, but without sound. */
+    boolean isMuted() {
+        return muted;
+    }
+
+    /** Whether the mute button has been used on everything it can be used on. */
+    boolean allMuted() {
+        return troubles.values().stream().allMatch(t -> t.muted);
+    }
+
+    /** Mutes everything that's wrong right now, or lets it be heard again. */
+    void setMuted(boolean mute) {
+        troubles.values().forEach(t -> t.muted = mute);
     }
 }

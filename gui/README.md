@@ -53,7 +53,7 @@ Every sound comes with a double flash of the whole window in its color:
 
 A machine that was emptied on purpose (drained, removed or turned off) is ignored by the watchdog, because there is nothing left to lose. If it stops before it's empty, that's still a failure.
 
-**Cancel alarm** shows up at the top while something is beeping. It quiets everything that's wrong right now, until that machine is back or the GUI is connected again. Anything new still sounds, and canceling yellow doesn't cancel the red alarm that can follow it.
+**Mute alarm** shows up at the top while something is wrong. It only turns off the sound of what's wrong right now: the alarm goes on, with its flashes, and the watchdog doesn't notice. A new problem is always heard, and so is the red alarm after a muted yellow one. The same button turns the sound back on.
 
 After starting, the GUI gets 5 seconds to connect before the red alarm. If it connects within 3 seconds, starting and connecting share one green chime.
 

@@ -16,7 +16,7 @@ public final class SoundCheck {
 
     public static void run() {
         chimesForGoodAndBadNews();
-        cancelingStaysCanceled();
+        mutingOnlyTurnsOffTheSound();
         everyFlashIsSeen();
         alarmNeverStopsUntilItsOver();
         beepsSpeedUpUntilTheAlarm();
@@ -76,62 +76,59 @@ public final class SoundCheck {
         expect("green ", heard, () -> alone.update(machines(0), 11));
     }
 
-    /** Canceling only covers what's wrong right now. */
-    private static void cancelingStaysCanceled() {
+    /** Muting keeps the alarm going without sound, and only for what's wrong right now. */
+    private static void mutingOnlyTurnsOffTheSound() {
         StringBuilder heard = new StringBuilder();
         Status status = new Status(() -> heard.append("green "));
         status.start(0);
         heard.setLength(0);
-        expect("", heard, () -> status.update(machines(0, 0), 1));
-        check(!status.canCancel());
-        // Red: quiet until it's back, while another machine still gets its own yellow and red.
-        expect("red", heard, () -> status.update(machines(11, 0), 10));
-        check(status.canCancel());
-        status.cancel(10);
-        check(!status.canCancel());
-        for (int t = 11; t < 100; t++) {
-            int now = t;
-            expect("", heard, () -> status.update(machines(now, 0), now));
-        }
-        expect("yellow", heard, () -> status.update(machines(101, 3), 101));
-        expect("red", heard, () -> status.update(machines(108, 10), 108));
-        status.cancel(108);
-        expect("", heard, () -> status.update(machines(109, 11), 109));
-        // Back: green, and if it fails again it's a new alarm.
-        expect("green ", heard, () -> status.update(machines(0, 12), 110));
-        expect("yellow", heard, () -> status.update(machines(3, 15), 113));
-        // Canceling yellow doesn't cancel the red after it.
-        status.cancel(113);
-        expect("", heard, () -> status.update(machines(9.9, 22), 120));
-        expect("red", heard, () -> status.update(machines(10, 22), 120.1));
-        expect("green green ", heard, () -> {
-            status.update(machines(0, 23), 121);
-            return status.update(machines(0, 0), 122);
-        });
-        // A slow machine that's late on and off can be canceled in between, and stays quiet until it's been fine for a while.
-        expect("yellow", heard, () -> status.update(machines(3.1, 0), 130));
-        expect("", heard, () -> status.update(machines(2.9, 0), 131));
-        check(status.canCancel());
-        status.cancel(131);
-        for (int t = 132; t < 160; t++) {
-            int now = t;
-            expect("", heard, () -> status.update(machines(now % 2 == 0 ? 3.1 : 2.9, 0), now));
-        }
-        for (int t = 160; t < 172; t++) {
-            int now = t;
-            expect("", heard, () -> status.update(machines(0, 0), now));
-        }
-        expect("yellow", heard, () -> status.update(machines(3.1, 0), 175));
-        expect("", heard, () -> status.update(machines(0, 0), 179));
-        check(!status.canCancel());
-        // Not connected: quiet until it's connected again.
-        expect("red", heard, () -> status.update(null, 200));
-        check(status.canCancel());
-        status.cancel(200);
-        expect("", heard, () -> status.update(null, 300));
-        check(!status.canCancel());
-        expect("green ", heard, () -> status.update(machines(0, 0), 301));
-        expect("red", heard, () -> status.update(null, 302));
+        expectSound(status, "", heard, 1, 0, 0);
+        check(!status.hasTrouble());
+        // Red: the alarm goes on, only muted, for as long as it takes.
+        expectSound(status, "red", heard, 10, 11, 0);
+        check(status.hasTrouble() && !status.allMuted());
+        status.setMuted(true);
+        for (int t = 11; t < 100; t++) expectSound(status, "red muted", heard, t, t, 0);
+        check(status.allMuted());
+        // Another machine is always heard, first yellow and then red. After it's fine, the first is still muted.
+        expectSound(status, "yellow", heard, 101, 101, 3);
+        check(!status.allMuted());
+        expectSound(status, "red", heard, 108, 108, 10);
+        expectSound(status, "green red muted", heard, 109, 109, 0);
+        // The same button lets it be heard again.
+        status.setMuted(false);
+        expectSound(status, "red", heard, 110, 110, 0);
+        status.setMuted(true);
+        expectSound(status, "red muted", heard, 111, 111, 0);
+        // When it's back and fails again, it's a new alarm, right from yellow. Muting that doesn't mute the red after it.
+        expectSound(status, "green ", heard, 112, 0, 0);
+        check(!status.hasTrouble());
+        expectSound(status, "yellow", heard, 115, 3, 0);
+        status.setMuted(true);
+        expectSound(status, "yellow muted", heard, 121.9, 9.9, 0);
+        expectSound(status, "red", heard, 122, 10, 0);
+        expectSound(status, "green ", heard, 123, 0, 0);
+        // A slow machine that's late on and off stays muted, until it was fine for a while.
+        expectSound(status, "yellow", heard, 130, 3.1, 0);
+        status.setMuted(true);
+        for (int t = 131; t < 160; t++) expectSound(status, t % 2 == 0 ? "yellow muted" : "", heard, t, t % 2 == 0 ? 3.1 : 2.9, 0);
+        for (int t = 160; t < 166; t++) expectSound(status, "", heard, t, 0, 0);
+        check(!status.hasTrouble());
+        expectSound(status, "yellow", heard, 170, 3.1, 0);
+        // Not connected: muted until it's connected, and heard the next time.
+        expectSound(status, "red", heard, 200);
+        status.setMuted(true);
+        expectSound(status, "red muted", heard, 300);
+        expectSound(status, "green ", heard, 301, 0, 0);
+        expectSound(status, "red", heard, 302);
+    }
+
+    /** What sounds with these machines, or without a connection if there are none. */
+    private static void expectSound(Status status, String wanted, StringBuilder heard, double now, double... silent) {
+        String muted = wanted.endsWith(" muted") ? " muted" : "";
+        expect(wanted.substring(0, wanted.length() - muted.length()), heard,
+                () -> status.update(silent.length == 0 ? null : machines(silent), now));
+        check(status.isMuted() == !muted.isEmpty());
     }
 
     private static void expect(String wanted, StringBuilder heard, java.util.function.DoubleSupplier update) {

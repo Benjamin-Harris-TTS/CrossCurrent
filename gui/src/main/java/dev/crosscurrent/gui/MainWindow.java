@@ -44,14 +44,14 @@ final class MainWindow extends JFrame {
     private final StripedTable players = new StripedTable(26,
             column("Player", 130), column("Worker", 85), right("Ping", 70));
     private final StripedTable watchdog = new StripedTable(28,
-            column("Machine", 110), column("Since last reply", 120), right("", 85));
+            column("Machine", 95), column("Since last reply", 112), right("", 106));
     private final StripedTable triggers = new StripedTable(28,
             column("Time", 75), column("Machine", 105), column("Reason", 125));
     private final LogView log = new LogView();
     private final TitledPanel playersPanel = new TitledPanel("Players");
     private final TitledPanel watchdogPanel = new TitledPanel("Watchdog");
     private final JLabel connection = new JLabel();
-    private final FlatButton cancel = new FlatButton("Cancel alarm");
+    private final FlatButton mute = new FlatButton("Mute alarm");
     private final Toggle flashSwitch = new Toggle("Flashes", true, Theme.flashesOn());
     private final Toggle sound = new Toggle("Sound", true, true);
     private final Sounds sounds = new Sounds(worked ->
@@ -90,7 +90,6 @@ final class MainWindow extends JFrame {
         });
         alarm = new Alarm(() -> sounds.open(Alarm.BUFFER_PIECES * Alarm.PIECE_BYTES),
                 color -> SwingUtilities.invokeLater(() -> flashes.flash(color)));
-        alarm.setAudible(sounds.isOn());
         status = new Status(() -> {
             sounds.play(Tones.GREEN_CHIME);
             flashes.flash(ClusterSnapshot.CueColor.GREEN);
@@ -133,8 +132,11 @@ final class MainWindow extends JFrame {
 
     /** Sounds for the newest data. Called when it arrives, and regularly in case nothing arrives. */
     private void react() {
-        alarm.set(status.update(source.snapshot(), seconds()));
-        cancel.setVisible(status.canCancel());
+        double level = status.update(source.snapshot(), seconds());
+        alarm.setAudible(sounds.isOn() && !status.isMuted());
+        alarm.set(level);
+        mute.setText(status.allMuted() ? "Unmute alarm" : "Mute alarm");
+        mute.setVisible(sounds.isOn() && status.hasTrouble());
     }
 
     private static StripedTable.Column column(String name, int width) {
@@ -166,20 +168,20 @@ final class MainWindow extends JFrame {
             commands.focusInput();
         });
         connection.setBorder(BorderFactory.createEmptyBorder(0, 8, 0, 0));
-        cancel.setVisible(false);
-        cancel.addActionListener(e -> {
-            status.cancel(seconds());
+        mute.setVisible(false);
+        mute.addActionListener(e -> {
+            status.setMuted(!status.allMuted());
             react();
             commands.focusInput();
         });
         JPanel left = new JPanel(new BorderLayout(16, 0));
         left.add(connection, BorderLayout.WEST);
-        left.add(cancel, BorderLayout.CENTER);
+        left.add(mute, BorderLayout.CENTER);
         bar.add(left, BorderLayout.WEST);
         sound.setSelected(sounds.isOn());
         sound.addActionListener(e -> {
             sounds.setOn(sound.isSelected());
-            alarm.setAudible(sound.isSelected());
+            react();
             commands.focusInput();
         });
         JPanel switches = new JPanel(new FlowLayout(FlowLayout.RIGHT, 12, 0));
@@ -340,7 +342,8 @@ final class MainWindow extends JFrame {
         }
         double fraction = m.secondsSinceReply() / timeout;
         Color color = fraction >= 1 ? c.bad() : fraction >= Alarm.LATE ? c.warn() : c.good();
-        String text = fraction >= 1 ? "Triggered" : format("%.1fs", m.secondsSinceReply());
+        String text = fraction >= 1 ? "Triggered, " + (m.secondsSinceReply() < 120 ? format("%.0fs", m.secondsSinceReply())
+                : (int) (m.secondsSinceReply() / 60) + "m") : format("%.1fs", m.secondsSinceReply());
         return row(StripedTable.Text.of(m.name()), new StripedTable.Bar(fraction, color),
                 new StripedTable.Text(text, color, true));
     }
