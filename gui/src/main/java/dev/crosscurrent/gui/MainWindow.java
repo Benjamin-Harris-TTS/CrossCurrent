@@ -277,7 +277,7 @@ final class MainWindow extends JFrame {
             Theme.Palette c = Theme.colors();
             g.setFont(new JLabel().getFont().deriveFont(Font.PLAIN, 12f));
             int x = 8;
-            String[] names = {"Healthy", "Renewing or moving", "Expired"};
+            String[] names = {"Healthy", "Renewing or moving", "Expired, waiting for a new worker"};
             Color[] colors = {c.good(), c.warn(), c.bad()};
             for (int i = 0; i < names.length; i++) {
                 g.setColor(colors[i]);

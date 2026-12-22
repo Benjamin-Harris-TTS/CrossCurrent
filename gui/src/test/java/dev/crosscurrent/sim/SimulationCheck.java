@@ -13,12 +13,15 @@ final class SimulationCheck {
         new SimulationCheck().drainEmptiesAWorkerBeforeRestart();
         new SimulationCheck().suggestionsFollowWhatWasTyped();
         new SimulationCheck().workersCanBeAddedAndRemoved();
+        new SimulationCheck().thousandsOfWorkersKeepUp();
+        new SimulationCheck().everyWorkerOffloadsInTurn();
         new SimulationCheck().loadMovesToTheOthersWithTheLeases();
         new SimulationCheck().helpersNeverEndUpWorse();
         new SimulationCheck().moreWorkersEachTakeLess();
         new SimulationCheck().slammedWorkerGoesPastTheWatchdog();
         new SimulationCheck().heldLeasesKeepTheLoad();
         new SimulationCheck().leaseAndPlayerCountsCanBeRaised();
+        new SimulationCheck().morePlayersMeanMoreLeases();
         new SimulationCheck().hugeTypedNumbersWork();
         new SimulationCheck().totalLoadOnlyChangesPing();
         new SimulationCheck().everyNumberCanBeHeldAndReleased();
@@ -42,7 +45,7 @@ final class SimulationCheck {
         for (int i = 0; i < seconds * 4; i++) {
             cluster.step();
             assertEquals(knob(SimulatedCluster.EVERYTHING, SimulatedCluster.Knob.TOTAL_LEASES),
-                    (double) cluster.snapshot(-1).workers().stream().mapToInt(ClusterSnapshot.Worker::leases).sum());
+                    (double) cluster.snapshot(-1).workers().stream().mapToInt(w -> w.leases() + w.expired()).sum());
         }
     }
 
@@ -74,6 +77,8 @@ final class SimulationCheck {
         assertEquals(0, worker("Worker D").expired());
         run(2);
         assertTrue(worker("Worker D").expired() > 0);
+        assertEquals(0, worker("Worker D").leases());
+        assertEquals(0, worker("Worker D").players());
         run(10);
         assertEquals(0, worker("Worker D").leases());
         assertEquals(1, cluster.snapshot(-1).triggers().size());
@@ -104,26 +109,66 @@ final class SimulationCheck {
     }
 
     void workersCanBeAddedAndRemoved() {
-        cluster.addWorker();
+        cluster.setWorkerCount(5);
         run(40);
-        assertTrue(worker("Worker E").leases() > 5);
+        assertTrue(worker("Worker E").leases() > 30);
         cluster.removeWorker("worker-b");
         run(40);
         assertEquals(4, workerIds().size());
         assertTrue(logged("Worker B removed"));
-        cluster.addWorker();
+        cluster.setWorkerCount(5);
         assertEquals("worker-b", workerIds().get(4));
-        for (int i = 0; i < 20; i++) cluster.addWorker();
-        assertEquals(12, workerIds().size());
         // An offline worker can be removed too, once its regions have new owners.
         cluster.setPower("worker-c", false);
         cluster.removeWorker("worker-c");
         run(40);
-        assertEquals(11, workerIds().size());
+        assertEquals(4, workerIds().size());
         // The last available worker has to stay.
         for (String id : workerIds()) cluster.removeWorker(id);
         run(120);
         assertEquals(1, workerIds().size());
+        cluster.setWorkerCount(0);
+        assertEquals(1, cluster.workerCount());
+    }
+
+    void thousandsOfWorkersKeepUp() {
+        cluster.setWorkerCount(30);
+        assertTrue(workerIds().contains("worker-aa") && workerIds().contains("worker-ad"));
+        cluster.setWorkerCount(2000);
+        run(10);
+        assertEquals(2000L, workerIds().stream().distinct().count());
+        assertTrue(cluster.snapshot(-1).workers().stream().allMatch(w -> w.leases() >= 5));
+        cluster.set("worker-a", SimulatedCluster.Knob.LOAD, 150.0);
+        long start = System.nanoTime();
+        for (int i = 0; i < 80; i++) {
+            cluster.step();
+            cluster.snapshot(-1);
+            cluster.groups(0, 20);
+        }
+        double millis = (System.nanoTime() - start) / 80e6;
+        System.out.printf("2000 workers: %.0f ms of every 250 ms%n", millis);
+        assertTrue(millis < 125);
+        assertTrue(worker("Worker A").mspt() < 60);
+        cluster.setWorkerCount(4);
+        run(60);
+        assertEquals(List.of("worker-a", "worker-b", "worker-c", "worker-d"), workerIds());
+    }
+
+    /** Raising one worker after another: each one has to hand off leases, and players with them. */
+    void everyWorkerOffloadsInTurn() {
+        for (double load : new double[] {90, 120, 190}) {
+            SimulationCheck check = new SimulationCheck();
+            check.cluster.set(SimulatedCluster.EVERYTHING, SimulatedCluster.Knob.TOTAL_PLAYERS, 400.0);
+            check.run(10);
+            for (String name : List.of("Worker A", "Worker B", "Worker C", "Worker D")) {
+                check.cluster.set(name.toLowerCase().replace(' ', '-'), SimulatedCluster.Knob.LOAD, load);
+                ClusterSnapshot.Worker before = check.worker(name);
+                check.run(25);
+                ClusterSnapshot.Worker after = check.worker(name);
+                assertTrue(after.leases() < before.leases() && after.players() < before.players()
+                        && after.mspt() < before.mspt());
+            }
+        }
     }
 
     private List<String> workerIds() {
@@ -178,7 +223,7 @@ final class SimulationCheck {
                 run(15);
             }
             for (String other : List.of("Worker B", "Worker C", "Worker D")) {
-                assertTrue(worker(other).mspt() < 45 && worker(other).mspt() <= worker("Worker A").mspt());
+                assertTrue(worker(other).mspt() < worker("Worker A").mspt());
             }
         }
         double othersBefore = worker("Worker B").mspt();
@@ -197,7 +242,7 @@ final class SimulationCheck {
     }
 
     private static double extraLoadOnHelpers(SimulatedCluster cluster, int helpers) {
-        while (cluster.snapshot(-1).workers().size() < helpers + 1) cluster.addWorker();
+        cluster.setWorkerCount(helpers + 1);
         for (int i = 0; i < 400; i++) cluster.step();
         double before = helperLoad(cluster);
         cluster.set("worker-a", SimulatedCluster.Knob.LOAD, 120.0);
@@ -227,7 +272,7 @@ final class SimulationCheck {
             assertTrue(check.worker("Worker A").online());
             assertEquals(0, check.worker("Worker A").expired());
             for (String other : List.of("Worker B", "Worker C", "Worker D")) {
-                assertTrue(check.worker(other).mspt() < 46 && check.worker(other).mspt() < check.worker("Worker A").mspt());
+                assertTrue(check.worker(other).mspt() < check.worker("Worker A").mspt());
             }
         }
     }
@@ -270,6 +315,33 @@ final class SimulationCheck {
         assertEquals(200L, cluster.snapshot(-1).players().stream().map(ClusterSnapshot.Player::name).distinct().count());
     }
 
+    void morePlayersMeanMoreLeases() {
+        var totalLeases = SimulatedCluster.Knob.TOTAL_LEASES;
+        double before = 0;
+        for (double players : new double[] {0, 10, 40, 100, 500, 25000}) {
+            cluster.set(SimulatedCluster.EVERYTHING, SimulatedCluster.Knob.TOTAL_PLAYERS, players);
+            double leases = knob(SimulatedCluster.EVERYTHING, totalLeases);
+            assertTrue(leases > before);
+            before = leases;
+            steps(2);
+            assertEquals((int) players, cluster.snapshot(-1).players().size());
+            int most = cluster.snapshot(-1).workers().stream().mapToInt(ClusterSnapshot.Worker::leases).max().orElseThrow();
+            assertTrue(most <= leases / 4 + 3);
+        }
+        assertEquals(25000.0, before);
+        // Fewer players let leases go again, and extra players on one worker count too.
+        cluster.set(SimulatedCluster.EVERYTHING, SimulatedCluster.Knob.TOTAL_PLAYERS, null);
+        assertEquals(200.0, knob(SimulatedCluster.EVERYTHING, totalLeases));
+        cluster.set("worker-b", SimulatedCluster.Knob.PLAYERS, 300.0);
+        assertEquals(300, worker("Worker B").players());
+        assertTrue(knob(SimulatedCluster.EVERYTHING, totalLeases) > 800);
+        // Setting the lease total by hand wins over the players.
+        cluster.set(SimulatedCluster.EVERYTHING, totalLeases, 120.0);
+        steps(5);
+        assertEquals(120.0, knob(SimulatedCluster.EVERYTHING, totalLeases));
+        assertEquals(300, worker("Worker B").players());
+    }
+
     /** Typed numbers can go far past the end of the sliders, and it all still runs in real time. */
     void hugeTypedNumbersWork() {
         cluster.set(SimulatedCluster.EVERYTHING, SimulatedCluster.Knob.TOTAL_LEASES, 25000.0);
@@ -292,7 +364,7 @@ final class SimulationCheck {
 
         cluster.setScenario(SimulatedCluster.Scenario.HEALTHY);
         steps(60);
-        assertEquals(41, cluster.snapshot(-1).players().size());
+        assertEquals(40, cluster.snapshot(-1).players().size());
         for (SimulatedCluster.Group group : cluster.groups()) {
             for (SimulatedCluster.KnobView k : group.knobs()) {
                 if (k.limit() < 1_000_000) continue;
@@ -350,7 +422,7 @@ final class SimulationCheck {
             SimulatedCluster.Group group = groups.get(random.nextInt(groups.size()));
             SimulatedCluster.KnobView k = group.knobs().get(random.nextInt(group.knobs().size()));
             switch (random.nextInt(12)) {
-                case 0 -> cluster.addWorker();
+                case 0 -> cluster.setWorkerCount(1 + random.nextInt(random.nextInt(20) == 0 ? 200 : 12));
                 case 1 -> cluster.removeWorker(group.id());
                 case 2 -> cluster.setPower(group.id(), random.nextBoolean());
                 case 3 -> cluster.setScenario(SimulatedCluster.Scenario.values()[random.nextInt(3)]);
@@ -359,11 +431,11 @@ final class SimulationCheck {
             }
             steps(random.nextInt(8));
             ClusterSnapshot s = cluster.snapshot(-1);
-            assertEquals((double) s.workers().stream().mapToInt(ClusterSnapshot.Worker::leases).sum(),
+            assertEquals((double) s.workers().stream().mapToInt(w -> w.leases() + w.expired()).sum(),
                     knob(SimulatedCluster.EVERYTHING, SimulatedCluster.Knob.TOTAL_LEASES));
             assertTrue(!s.workers().isEmpty());
         }
-        for (int i = 0; i < 4; i++) cluster.addWorker();
+        cluster.setWorkerCount(6);
         cluster.setScenario(SimulatedCluster.Scenario.HEALTHY);
         steps(120);
         run(30);

@@ -39,11 +39,17 @@ final class ControlWindow extends JFrame {
     private static final int REFRESH_MILLIS = 250;
     /** A worker shows this many sliders until More is pressed: load, leases and watchdog. */
     private static final int MAIN_SLIDERS = 3;
+    /** Only this many workers are listed at once, so there can be thousands. */
+    private static final int PAGE = 20;
 
     private final SimulatedCluster cluster;
     private final JPanel list = new JPanel();
     private final List<GroupPanel> panels = new ArrayList<>();
-    private final JButton add = new JButton("Add worker");
+    private final JTextField workerCount = new JTextField(6);
+    private final JLabel shown = new JLabel();
+    private final JButton previous = new JButton("Previous");
+    private final JButton next = new JButton("Next");
+    private int page;
 
     ControlWindow(SimulatedCluster cluster) {
         super("CrossCurrent simulator (temporary)");
@@ -60,11 +66,36 @@ final class ControlWindow extends JFrame {
             });
             top.add(button);
         }
-        add.addActionListener(e -> {
-            cluster.addWorker();
+        JPanel counts = new JPanel(new FlowLayout(FlowLayout.LEFT));
+        counts.add(new JLabel("Workers:"));
+        workerCount.setHorizontalAlignment(JTextField.RIGHT);
+        workerCount.getAccessibleContext().setAccessibleName("Number of workers");
+        workerCount.addActionListener(e -> {
+            try {
+                cluster.setWorkerCount(Integer.parseInt(workerCount.getText().trim()));
+            } catch (NumberFormatException wrong) {
+                // Not a number: the next refresh puts the real one back.
+            }
+            getRootPane().requestFocusInWindow();
             refresh();
         });
-        top.add(add);
+        counts.add(workerCount);
+        for (int change : new int[] {-1, 1}) {
+            JButton button = new JButton(change < 0 ? "Remove one" : "Add one");
+            button.addActionListener(e -> {
+                cluster.setWorkerCount(cluster.workerCount() + change);
+                refresh();
+            });
+            counts.add(button);
+        }
+        previous.addActionListener(e -> turnPage(-1));
+        next.addActionListener(e -> turnPage(1));
+        counts.add(previous);
+        counts.add(next);
+        counts.add(shown);
+        JPanel head = new JPanel(new BorderLayout());
+        head.add(top, BorderLayout.NORTH);
+        head.add(counts, BorderLayout.SOUTH);
 
         list.setLayout(new BoxLayout(list, BoxLayout.Y_AXIS));
         JPanel holder = new JPanel(new BorderLayout());
@@ -73,7 +104,7 @@ final class ControlWindow extends JFrame {
                 ScrollPaneConstants.HORIZONTAL_SCROLLBAR_NEVER);
         scroll.setBorder(BorderFactory.createEmptyBorder());
         scroll.getVerticalScrollBar().setUnitIncrement(20);
-        add(top, BorderLayout.NORTH);
+        add(head, BorderLayout.NORTH);
         add(scroll, BorderLayout.CENTER);
 
         // Right side of the screen; the GUI opens on the left.
@@ -85,9 +116,21 @@ final class ControlWindow extends JFrame {
         new Timer(REFRESH_MILLIS, e -> refresh()).start();
     }
 
+    private void turnPage(int by) {
+        page += by;
+        refresh();
+    }
+
     private void refresh() {
-        List<SimulatedCluster.Group> groups = cluster.groups();
-        add.setEnabled(cluster.canAddWorker());
+        int listed = cluster.listedWorkers();
+        page = Math.max(0, Math.min(page, (listed - 1) / PAGE));
+        List<SimulatedCluster.Group> groups = cluster.groups(page * PAGE, PAGE);
+        if (!workerCount.isFocusOwner()) workerCount.setText(String.valueOf(cluster.workerCount()));
+        boolean paged = listed > PAGE;
+        for (JComponent part : List.of(previous, next, shown)) part.setVisible(paged);
+        previous.setEnabled(page > 0);
+        next.setEnabled((page + 1) * PAGE < listed);
+        shown.setText(page * PAGE + 1 + "-" + Math.min(listed, (page + 1) * PAGE) + " of " + listed);
         List<String> ids = groups.stream().map(SimulatedCluster.Group::id).toList();
         if (!panels.stream().map(p -> p.id).toList().equals(ids)) {
             List<GroupPanel> old = List.copyOf(panels);
@@ -170,7 +213,11 @@ final class ControlWindow extends JFrame {
                     ? ", now at " + Math.round(group.mspt()) + " ms" : ""));
             power.setText(powered ? "Turn off" : "Turn on");
             remove.setEnabled(!group.leaving());
-            for (int i = 0; i < rows.size(); i++) rows.get(i).update(group.knobs().get(i), powered);
+            for (int i = 0; i < rows.size(); i++) {
+                // Once the watchdog triggers, the worker has no leases until it's back.
+                boolean leaseless = group.frozen() && rows.get(i).knob == SimulatedCluster.Knob.LEASES;
+                rows.get(i).update(group.knobs().get(i), powered && !leaseless);
+            }
         }
     }
 
@@ -261,7 +308,7 @@ final class ControlWindow extends JFrame {
             slider.setValue((int) Math.round(view.value() / knob.step));
             updating = false;
             auto.setSelected(view.auto());
-            if (!box.isFocusOwner()) box.setText(enabled ? format(view.value()) : "off");
+            if (!box.isFocusOwner()) box.setText(enabled ? format(view.value()) : "--");
         }
     }
 

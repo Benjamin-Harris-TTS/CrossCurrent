@@ -20,8 +20,9 @@ public record ClusterSnapshot(
     public record Worker(
             String name, boolean online, boolean draining, double tps, double mspt, int players,
             double heapUsedGb, double heapTotalGb, int healthy, int changing, int expired) {
+        /** Leases the worker really holds. Expired ones are waiting for a new owner. */
         public int leases() {
-            return healthy + changing + expired;
+            return healthy + changing;
         }
     }
 
