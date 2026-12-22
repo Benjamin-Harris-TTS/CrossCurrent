@@ -33,6 +33,7 @@ final class SimulationCheck {
         CueCheck.run();
         new SimulationCheck().singleFlashesFollowTheLeases();
         new SimulationCheck().greenMeansAWorkerCommandIsDone();
+        new SimulationCheck().alarmSoundsWhileAMachineIsSilent();
         new SimulationCheck().cuesReachTheGuiOnce();
         new SimulationCheck().guiReadsTheSimulatorAndGoesBlankWithoutIt();
         System.out.println("Simulation checks passed");
@@ -583,6 +584,36 @@ assertTrue(cluster.snapshot(-1).workers().stream().allMatch(w -> w.leases() > 11
         assertEquals(0, greens("/help", 30));
         assertTrue(logged("Not completed: /workers drain worker-d"));
         assertEquals(0, greens("/workers resume worker-d", 1)); // it's offline
+    }
+
+    /** The red alarm runs exactly as long as a machine is past the watchdog, and never for slow or restarted ones. */
+    void alarmSoundsWhileAMachineIsSilent() {
+        cluster.setScenario(SimulatedCluster.Scenario.SLOWING_DOWN);
+        for (int i = 0; i < 240; i++) {
+            cluster.step();
+            assertTrue(!CueCheck.alarmFor(cluster.snapshot(-1)));
+        }
+        cluster.setPower("worker-b", false);
+        for (int i = 1; i <= 400; i++) {
+            cluster.step();
+            boolean alarm = CueCheck.alarmFor(cluster.snapshot(-1));
+            // It starts in the same moment as the watchdog, and stays. A slow worker's last reply can be a bit older.
+            assertEquals(cluster.snapshot(-1).triggers().stream().anyMatch(t -> t.machine().equals("vm-worker-b")), alarm);
+            assertTrue(i >= 40 ? alarm : i > 28 || !alarm);
+        }
+        cluster.setPower("worker-b", true);
+        run(5);
+        assertTrue(!CueCheck.alarmFor(cluster.snapshot(-1)));
+
+        // A planned restart is shorter than the watchdog, so it's quiet.
+        cluster.execute("/workers drain worker-c");
+        run(30);
+        cluster.execute("/machine restart vm-worker-c");
+        for (int i = 0; i < 60; i++) {
+            cluster.step();
+            assertTrue(!CueCheck.alarmFor(cluster.snapshot(-1)));
+        }
+        assertTrue(logged("Completed: /machine restart vm-worker-c") && !CueCheck.alarmFor(null));
     }
 
     void cuesReachTheGuiOnce() throws Exception {

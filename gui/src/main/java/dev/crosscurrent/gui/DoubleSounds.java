@@ -1,17 +1,16 @@
 package dev.crosscurrent.gui;
 
 import dev.crosscurrent.link.ClusterSnapshot.CueColor;
-import java.util.Random;
 
 /**
  * The sounds for double flashes, like the ones in an old car: a chime for green, quick pulses for
- * yellow and a harsh buzzer for red. Everything is calculated here, so there are no recordings.
+ * yellow, and a steady tone with a chime over it for red. Everything is calculated here, so there are no recordings.
  */
 final class DoubleSounds {
     // Green: "ding, ding". Car chimes from around 1980 were a tone of about 750 Hz.
     static final double CHIME_PITCH = 750;
     static final double CHIME_GAP = 0.6;
-    private static final int CHIME_STRIKES = 2;
+    private static final int STRIKES = 2;
     /** How long it rings. Higher is longer. */
     private static final double CHIME_RING = 0.2;
     private static final double CHIME_TAIL = 1.3;
@@ -22,11 +21,14 @@ final class DoubleSounds {
     private static final double PULSE_ON = 0.055;
     private static final double PULSE_OFF = 0.045;
 
-    // Red: two short buzzes, like leaving the key in.
-    private static final double BUZZ_PITCH = 145;
-    private static final int BUZZES = 2;
-    private static final double BUZZ_ON = 0.24;
-    private static final double BUZZ_OFF = 0.09;
+    // Red: a steady tone that never stops, with a quick, higher "ding-ding" over it. This is one round of
+    // it. The tone has to fit a whole number of waves in a round, so nobody hears where it starts again.
+    private static final double ALARM_ROUND = 2;
+    private static final double ALARM_PITCH = 1000;
+    private static final double ALARM_GAP = 0.2;
+    private static final double ALARM_RING = 0.1;
+    private static final double STEADY_PITCH = 355;
+    private static final double STEADY_VOLUME = 0.1;
 
     private static final double VOLUME = 0.32;
     private static final double SOFT = 0.004; // fade in and out, so it doesn't click
@@ -35,11 +37,22 @@ final class DoubleSounds {
 
     /** The sound as numbers from -1 to 1. */
     static double[] of(CueColor color) {
-        return switch (color) {
-            case GREEN -> chime();
+        double[] sound = switch (color) {
+            case GREEN -> chime(CHIME_PITCH, CHIME_GAP, CHIME_RING, CHIME_GAP + CHIME_TAIL);
             case YELLOW -> pulses();
-            case RED -> buzzer();
+            case RED -> alarm();
         };
+        for (int i = 0; i < sound.length; i++) sound[i] *= edges(i / (double) Sounds.RATE, sound.length / Sounds.RATE);
+        return sound;
+    }
+
+    /** One round of the red alarm, made to be repeated without a gap. */
+    static double[] alarm() {
+        double[] sound = chime(ALARM_PITCH, ALARM_GAP, ALARM_RING, ALARM_ROUND);
+        for (int i = 0; i < sound.length; i++) {
+            sound[i] += pulseWave(STEADY_PITCH, 0.3, i / (double) Sounds.RATE) * STEADY_VOLUME;
+        }
+        return sound;
     }
 
     /**
@@ -47,23 +60,23 @@ final class DoubleSounds {
      * times after each strike. That's what makes them sound odd: the tone gets thinner and buzzier while
      * it fades, instead of just quieter.
      */
-    private static double[] chime() {
-        double[] sound = silence((CHIME_STRIKES - 1) * CHIME_GAP + CHIME_TAIL);
-        double strikeSeconds = 7 / CHIME_PITCH; // each strike builds up over about seven waves
+    private static double[] chime(double pitch, double gap, double ring, double seconds) {
+        double[] sound = silence(seconds);
+        double strikeSeconds = 7 / pitch; // each strike builds up over about seven waves
         double before = 0;
         double width = 0; // how much of each wave is "on"
         int strike = -1;
         for (int i = 0; i < sound.length; i++) {
             double time = i / Sounds.RATE;
-            int now = Math.min(CHIME_STRIKES - 1, (int) (time / CHIME_GAP));
+            int now = Math.min(STRIKES - 1, (int) (time / gap));
             if (now != strike) {
                 strike = now;
                 before = width;
             }
-            double since = time - strike * CHIME_GAP;
+            double since = time - strike * gap;
             width = since < strikeSeconds ? before + (0.5 - before) * since / strikeSeconds
-                    : 0.5 * Math.exp(-(since - strikeSeconds) / CHIME_RING);
-            sound[i] = pulseWave(CHIME_PITCH, width, time) * VOLUME * edges(time, sound.length / Sounds.RATE);
+                    : 0.5 * Math.exp(-(since - strikeSeconds) / ring);
+            sound[i] = pulseWave(pitch, width, time) * VOLUME;
         }
         return sound;
     }
@@ -73,32 +86,6 @@ final class DoubleSounds {
         for (int i = 0; i < sound.length; i++) {
             double time = i / Sounds.RATE;
             sound[i] = pulseWave(PULSE_PITCH, 0.5, time) * VOLUME * edges(time % (PULSE_ON + PULSE_OFF), PULSE_ON);
-        }
-        return sound;
-    }
-
-    /** A metal strip rattling against a contact: a low, rough buzz that's never perfectly even. */
-    private static double[] buzzer() {
-        double[] sound = silence(BUZZES * (BUZZ_ON + BUZZ_OFF) - BUZZ_OFF);
-        Random rattle = new Random(1); // the same every time
-        double wave = 0;
-        double pitch = BUZZ_PITCH;
-        double strength = 1;
-        for (int i = 0; i < sound.length; i++) {
-            double before = wave;
-            wave += pitch / Sounds.RATE;
-            if ((int) wave != (int) before) {
-                pitch = BUZZ_PITCH * (1 + (rattle.nextDouble() - 0.5) * 0.04);
-                strength = 0.85 + rattle.nextDouble() * 0.15;
-            }
-            double value = 0;
-            // Loudest around 1500 Hz, so small speakers can play it.
-            for (int n = 1; n <= 28; n++) {
-                double off = (n * BUZZ_PITCH - 1500) / 1300;
-                value += Math.sin(2 * Math.PI * n * wave + n * n * 0.35) / (1 + off * off);
-            }
-            double time = i / Sounds.RATE;
-            sound[i] = value / 9 * strength * VOLUME * edges(time % (BUZZ_ON + BUZZ_OFF), BUZZ_ON);
         }
         return sound;
     }

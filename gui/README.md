@@ -32,7 +32,8 @@ All in `src/main/java/dev/crosscurrent/`:
 | How table cells, graphs and bars are drawn | `gui/StripedTable.java` |
 | The red, yellow and green flashes | Timing in `gui/BarFlashes.java` (single) and `gui/Cues.java` (double), colors in `gui/Theme.java` |
 | The beeps for single flashes | `gui/Sounds.java` |
-| The chime, pulses and buzzer for double flashes | `gui/DoubleSounds.java` |
+| The sounds for double flashes and the alarm | `gui/DoubleSounds.java` |
+| When the alarm starts and stops | `gui/Alarm.java` |
 | How the GUI connects | `gui/NetworkSource.java` |
 | What data the GUI can show | `link/ClusterSnapshot.java`, and how it's sent in `link/Wire.java` |
 | The simulator's window | `sim/ControlWindow.java` |
@@ -52,7 +53,9 @@ The simulator, and later the master, tells the GUI when to flash and beep. A sin
 
 Commands that only show something, like `/workers list`, don't flash. A command that fails doesn't either, and says so in the log.
 
-A double flash lights the whole window and sounds like an old car: a chime for green, quick pulses for yellow and a buzzer for red. Doubles aren't linked to anything yet. The simulator has buttons to test them all.
+A double flash lights the whole window and sounds like an old car: a chime for green, quick pulses for yellow, and a steady tone with a two-beep chime for red. Double yellow and green aren't linked to anything yet. The simulator has buttons to test them all.
+
+Double red is the alarm for a machine that stopped replying. It starts when the watchdog triggers (10 seconds without a reply) and doesn't stop until every machine replies again or is removed. The steady tone never breaks, and every 2 seconds there is a chime with a double red flash. The Sound and Flashes switches turn off their own part. The GUI decides this itself from the time since each machine's last reply, so the master doesn't have to send anything extra.
 
 Every cue beeps and lights up right away. There is no limit on the bar, because it's small. Keep it under 64 pixels tall. When doubles come faster than three flashes a second, the window stays lit in the most serious color instead of flickering, because fast full-screen flashing can cause seizures. Keep that limit.
 

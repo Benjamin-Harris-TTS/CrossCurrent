@@ -56,6 +56,7 @@ final class MainWindow extends JFrame {
     private final Sounds sounds = new Sounds(worked ->
             sound.setText(worked ? "Sound" : "Sound (no speakers found)"));
     private final CommandBox commands;
+    private final Alarm alarm;
 
     MainWindow(ClusterSource source) {
         super("CrossCurrent Master v" + Version.NUMBER);
@@ -81,13 +82,20 @@ final class MainWindow extends JFrame {
             refresh();
             draw(getRootPane());
         }, sounds::play);
+        alarm = new Alarm(() -> sounds.open(Alarm.BUFFER_PIECES * Alarm.PIECE_BYTES),
+                () -> SwingUtilities.invokeLater(() -> cues.flashWindow(ClusterSnapshot.CueColor.RED, 2)));
+        alarm.setAudible(sounds.isOn());
+        sound.addActionListener(e -> alarm.setAudible(sound.isSelected()));
         cues.setOn(flashes.isSelected());
         flashes.addActionListener(e -> {
             cues.setOn(flashes.isSelected());
             Theme.setFlashesOn(flashes.isSelected());
             commands.focusInput();
         });
-        source.onCue(cue -> SwingUtilities.invokeLater(() -> cues.play(cue)));
+        source.onCue(cue -> SwingUtilities.invokeLater(() -> {
+            cues.play(cue);
+            updateAlarm(source.snapshot());
+        }));
         commands.attachPopup(getLayeredPane());
 
         Dimension screen = Toolkit.getDefaultToolkit().getScreenSize();
@@ -225,6 +233,7 @@ final class MainWindow extends JFrame {
         ClusterSnapshot s = source.snapshot();
         Theme.Palette c = Theme.colors();
         log.update(source.log());
+        updateAlarm(s);
         showStatus(s);
         if (s == null) {
             for (StripedTable table : List.of(machines, workers, players, watchdog, triggers)) table.setRows(List.of());
@@ -251,6 +260,10 @@ final class MainWindow extends JFrame {
                     new StripedTable.Text(t.machine(), null, true),
                     StripedTable.Text.of(t.reason()))).toList());
         }
+    }
+
+    private void updateAlarm(ClusterSnapshot s) {
+        alarm.set(Alarm.needed(s));
     }
 
     private void showStatus(ClusterSnapshot s) {

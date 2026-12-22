@@ -1,5 +1,6 @@
 package dev.crosscurrent.gui;
 
+import dev.crosscurrent.link.ClusterSnapshot;
 import dev.crosscurrent.link.ClusterSnapshot.Cue;
 import dev.crosscurrent.link.ClusterSnapshot.CueColor;
 import java.lang.reflect.InvocationTargetException;
@@ -17,6 +18,7 @@ public final class CueCheck {
     public static void run() {
         singlesOnlyLightTheBar();
         neverTooFast();
+        alarmNeverStopsUntilItsOver();
         check(Cues.flashes(new Cue(1, CueColor.RED, 2)) == 2 && Cues.flashes(new Cue(1, CueColor.RED, 1_000_000)) == 3);
 
         int lastPitch = 0;
@@ -72,6 +74,102 @@ public final class CueCheck {
             Thread.sleep(500);
             check(bar.equals(List.of(CueColor.values())) && lit.get() == null && beeps.get() == 18);
         } catch (InterruptedException | InvocationTargetException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    /** Whether the GUI would sound the alarm for this data. */
+    public static boolean alarmFor(ClusterSnapshot snapshot) {
+        return Alarm.needed(snapshot);
+    }
+
+    /** Speakers that write down what they play, at the speed of real ones. */
+    private static final class Recorder implements Alarm.Output {
+        final java.io.ByteArrayOutputStream heard = new java.io.ByteArrayOutputStream();
+        final long start = System.nanoTime();
+        volatile boolean closed;
+        volatile boolean broken;
+
+        @Override
+        public boolean write(byte[] samples, int from, int length) {
+            if (broken) return false;
+            heard.write(samples, from, length);
+            double ahead = heard.size() / 2 / Sounds.RATE - (System.nanoTime() - start) / 1e9;
+            try {
+                Thread.sleep(Math.max(0, (long) (ahead * 1000) - Alarm.PIECE_MILLIS * Alarm.BUFFER_PIECES));
+            } catch (InterruptedException e) {
+                throw new IllegalStateException(e);
+            }
+            return true;
+        }
+
+        @Override
+        public void close() {
+            closed = true;
+        }
+
+        double[] sound() {
+            byte[] bytes = heard.toByteArray();
+            double[] sound = new double[bytes.length / 2];
+            for (int i = 0; i < sound.length; i++) {
+                sound[i] = (short) (bytes[i * 2 + 1] << 8 | bytes[i * 2] & 0xFF) / (double) Short.MAX_VALUE;
+            }
+            return sound;
+        }
+    }
+
+    /** The tone has no gaps, there's a chime every round, and it starts and stops right away. */
+    private static void alarmNeverStopsUntilItsOver() {
+        List<Recorder> speakers = new CopyOnWriteArrayList<>();
+        AtomicInteger chimes = new AtomicInteger();
+        Alarm alarm = new Alarm(() -> {
+            speakers.add(new Recorder());
+            return speakers.get(speakers.size() - 1);
+        }, chimes::incrementAndGet);
+        alarm.setAudible(true);
+        try {
+            Thread.sleep(100);
+            check(speakers.isEmpty() && chimes.get() == 0);
+            for (int i = 0; i < 10; i++) { // it's told again and again while it lasts
+                alarm.set(true);
+                Thread.sleep(500);
+                if (i == 0) check(speakers.size() == 1 && chimes.get() == 1);
+            }
+            alarm.set(false);
+            Thread.sleep(150);
+            check(speakers.size() == 1 && speakers.get(0).closed && chimes.get() == 3);
+            double[] sound = speakers.get(0).sound();
+            check(sound.length / Sounds.RATE > 4.9 && sound.length / Sounds.RATE < 5.3);
+            for (double t = 0.02; t < 4.9; t += 0.02) check(loudness(sound, t, t + 0.02) > 0.03);
+            for (double round = 0; round < 4; round += 2) {
+                for (double beep : new double[] {0, 0.2}) {
+                    check(loudness(sound, round + beep + 0.01, round + beep + 0.05) > 3 * loudness(sound, round + 1.5, round + 1.9));
+                }
+            }
+            double jump = 0;
+            for (int i = 1; i < sound.length; i++) jump = Math.max(jump, Math.abs(sound[i] - sound[i - 1]));
+            double[] once = DoubleSounds.alarm();
+            double normal = 0;
+            for (int i = 1; i < once.length; i++) normal = Math.max(normal, Math.abs(once[i] - once[i - 1]));
+            check(jump < normal * 1.05); // no clicks where the round starts again
+            check(Math.abs(sound[sound.length - 1]) < 0.01);
+
+            // Turning the sound off keeps the flashes, and turning it back on carries on. So do new speakers.
+            alarm.set(true);
+            Thread.sleep(300);
+            alarm.setAudible(false);
+            Thread.sleep(2300);
+            check(speakers.size() == 2 && speakers.get(1).closed && chimes.get() == 5);
+            alarm.setAudible(true);
+            Thread.sleep(100);
+            check(speakers.size() == 3 && !speakers.get(2).closed);
+            speakers.get(2).broken = true;
+            Thread.sleep(900);
+            check(speakers.size() == 4 && !speakers.get(3).closed);
+            alarm.set(false);
+            Thread.sleep(150);
+            check(speakers.get(3).closed);
+        } catch (InterruptedException e) {
             throw new IllegalStateException(e);
         }
     }

@@ -16,10 +16,12 @@ import javax.swing.SwingUtilities;
 
 /**
  * The sound for every cue. Single flashes get a short beep: low for red, middle for yellow, high for
- * green. Double flashes have their own sounds, see DoubleSounds. There are no sound files.
+ * green. Double flashes have their own sounds, see DoubleSounds. The alarm that keeps going is in
+ * Alarm. There are no sound files.
  */
 final class Sounds {
     static final float RATE = 44_100;
+    private static final AudioFormat FORMAT = new AudioFormat(RATE, 16, 1, true, false);
     private static final int BEEP_MILLIS = 90;
     private static final double VOLUME = 0.3;
     private static final Preferences PREFS = Preferences.userRoot().node("dev/crosscurrent/gui");
@@ -56,21 +58,37 @@ final class Sounds {
     void play(Cue cue) {
         if (!on) return;
         player.execute(() -> {
-            boolean played = playNow((Cues.flashes(cue) == 1 ? singles : doubles).get(cue.color()));
-            SwingUtilities.invokeLater(() -> worked.accept(played));
+            byte[] samples = (Cues.flashes(cue) == 1 ? singles : doubles).get(cue.color());
+            Alarm.Output output = open(samples.length);
+            if (output == null) return;
+            output.write(samples, 0, samples.length);
+            output.close();
         });
     }
 
-    private static boolean playNow(byte[] samples) {
-        AudioFormat format = new AudioFormat(RATE, 16, 1, true, false);
-        try (SourceDataLine line = AudioSystem.getSourceDataLine(format)) {
-            line.open(format);
+    /** Opens the speakers with room for this many bytes, or gives null when there are none. */
+    Alarm.Output open(int bytes) {
+        try {
+            SourceDataLine line = AudioSystem.getSourceDataLine(FORMAT);
+            line.open(FORMAT, bytes);
             line.start();
-            line.write(samples, 0, samples.length);
-            line.drain();
-            return true;
+            SwingUtilities.invokeLater(() -> worked.accept(true));
+            return new Alarm.Output() {
+                @Override
+                public boolean write(byte[] samples, int from, int length) {
+                    return line.write(samples, from, length) == length;
+                }
+
+                @Override
+                public void close() {
+                    line.drain();
+                    line.close();
+                }
+            };
         } catch (LineUnavailableException | IllegalArgumentException | SecurityException e) {
-            return false; // no speakers, which is common on servers and over Remote Desktop
+            // No speakers, which is common on servers and over Remote Desktop.
+            SwingUtilities.invokeLater(() -> worked.accept(false));
+            return null;
         }
     }
 

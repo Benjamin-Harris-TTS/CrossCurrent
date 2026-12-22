@@ -65,8 +65,14 @@ final class Cues {
             bar.flash(cue.color());
             return;
         }
+        flashWindow(cue.color(), flashes(cue));
+    }
+
+    /** Flashes the whole window without a sound. */
+    void flashWindow(CueColor color, int flashes) {
+        if (!on) return;
         lastCue = now();
-        for (int i = 0; i < flashes(cue); i++) waiting.add(cue.color());
+        for (int i = 0; i < flashes; i++) waiting.add(color);
         if (staying) showWorst();
         else if (!timer.isRunning()) step();
     }
