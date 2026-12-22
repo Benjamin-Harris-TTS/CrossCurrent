@@ -37,6 +37,7 @@ public record ClusterSnapshot(
     /** Tells the GUI to flash and beep, to get the owner's attention. */
     public record Cue(long id, CueColor color, int flashes) {}
 
+    /** Most serious first. */
     public enum CueColor { RED, YELLOW, GREEN }
 
     public int averagePing() {

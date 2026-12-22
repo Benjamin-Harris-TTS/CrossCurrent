@@ -10,26 +10,32 @@ import javax.swing.Timer;
 /**
  * Times the red, yellow and green flashes: straight on, straight off, with no fading.
  *
- * <p>The flashes of one cue are very close together, but there are never more than MOST_A_SECOND in
- * any second, however many cues arrive. That's the usual limit for people with photosensitive
- * epilepsy, so don't raise it.
+ * <p>No cue is skipped or made to wait. Each one beeps right away and lights the window right away.
+ * When cues come too fast to flash safely, the window stays lit instead of flickering, and shows the
+ * most serious color, until it's calm again. That way it never starts more than MOST_A_SECOND flashes
+ * in any second, the usual limit for people with photosensitive epilepsy, so don't raise it.
  */
 final class Cues {
-    /** How long a flash lasts, and the pause before the next one of the same cue. */
+    /** How long a flash lasts, and the pause before the next one. */
     static final int ON_MILLIS = 75;
     static final int OFF_MILLIS = 60;
     static final int MOST_A_SECOND = 3;
-    private static final int MOST_WAITING = 4;
+    /** After staying lit, it goes back to normal once there was no cue for this long. */
+    static final int CALM_MILLIS = 400;
+    private static final int CHECK_MILLIS = 50;
 
-    private final Deque<Cue> waiting = new ArrayDeque<>();
-    /** When the last few flashes started. */
+    /** Flashes still to come. */
+    private final Deque<CueColor> waiting = new ArrayDeque<>();
+    /** When the flashes of the last second started. */
     private final Deque<Long> started = new ArrayDeque<>();
     private final Consumer<CueColor> show;
     private final Consumer<Cue> sound;
     private final Timer timer = new Timer(0, e -> step());
-    private Cue current;
-    private int flashesLeft;
-    private boolean lit;
+    private boolean on = true;
+    /** The color on screen, or null when it looks normal. */
+    private CueColor lit;
+    private boolean staying;
+    private long lastCue;
 
     /** Show gets the color when a flash starts, and null when it ends. It has to draw it before returning. */
     Cues(Consumer<CueColor> show, Consumer<Cue> sound) {
@@ -39,45 +45,57 @@ final class Cues {
         timer.setRepeats(false);
     }
 
-    /** Plays a cue now, or after the ones already waiting. Far too many at once are dropped. */
+    /** Turns the flashes on or off. The beeps have their own switch. */
+    void setOn(boolean on) {
+        this.on = on;
+    }
+
     void play(Cue cue) {
-        if (waiting.size() >= MOST_WAITING) return;
-        waiting.add(cue);
-        if (!timer.isRunning()) step();
+        sound.accept(cue);
+        if (!on) return;
+        lastCue = now();
+        for (int i = 0; i < flashes(cue); i++) waiting.add(cue.color());
+        if (staying) showWorst();
+        else if (!timer.isRunning()) step();
     }
 
     private void step() {
-        if (lit) {
-            lit = false;
-            show.accept(null);
-            again(OFF_MILLIS);
+        if (lit == null) {
+            if (!waiting.isEmpty()) light(waiting.poll(), ON_MILLIS);
             return;
         }
-        if (flashesLeft == 0) {
-            if (waiting.isEmpty()) return;
-            int pause = pauseBefore(flashes(waiting.peek()));
-            if (pause > 0) {
-                again(pause);
-                return;
-            }
-            current = waiting.poll();
-            flashesLeft = flashes(current);
-            sound.accept(current);
+        // It only goes dark when there's room for another flash, so the next cue can always light it at once.
+        boolean room = startedLastSecond() < MOST_A_SECOND;
+        if (!room) staying = true;
+        if (staying && (!room || now() - lastCue < CALM_MILLIS)) {
+            showWorst();
+            again(CHECK_MILLIS);
+            return;
         }
-        flashesLeft--;
-        lit = true;
-        started.addLast(now());
-        show.accept(current.color());
-        again(ON_MILLIS);
+        staying = false;
+        lit = null;
+        show.accept(null);
+        again(OFF_MILLIS);
     }
 
-    /** How long until this many more flashes still fit in one second. */
-    private int pauseBefore(int flashes) {
-        while (started.size() > MOST_A_SECOND) started.removeFirst();
-        int tooMany = started.size() + flashes - MOST_A_SECOND;
-        if (tooMany <= 0) return 0;
-        long mustBeOver = started.stream().skip(tooMany - 1).findFirst().orElseThrow();
-        return (int) Math.max(0, mustBeOver + 1000 - now());
+    /** While it stays lit, a more serious color takes over right away: red over yellow over green. */
+    private void showWorst() {
+        CueColor worst = lit;
+        for (CueColor color : waiting) if (color.compareTo(worst) < 0) worst = color;
+        waiting.clear();
+        if (worst != lit) light(worst, CHECK_MILLIS);
+    }
+
+    private void light(CueColor color, int millis) {
+        lit = color;
+        started.addLast(now());
+        show.accept(color);
+        again(millis);
+    }
+
+    private int startedLastSecond() {
+        while (!started.isEmpty() && now() - started.getFirst() > 1000) started.removeFirst();
+        return started.size();
     }
 
     private void again(int millis) {

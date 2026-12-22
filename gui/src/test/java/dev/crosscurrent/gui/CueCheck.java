@@ -2,8 +2,11 @@ package dev.crosscurrent.gui;
 
 import dev.crosscurrent.link.ClusterSnapshot.Cue;
 import dev.crosscurrent.link.ClusterSnapshot.CueColor;
+import java.lang.reflect.InvocationTargetException;
 import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.atomic.AtomicReference;
 import javax.swing.SwingUtilities;
 
 /** Checks the flashes and beeps without needing a screen or speakers. Run by SimulationCheck. */
@@ -29,24 +32,50 @@ public final class CueCheck {
         }
     }
 
-    /** Three double flashes at once: each pair is close together, but no second has more than three flashes. */
+    private record Change(long at, CueColor color) {}
+
+    /**
+     * A storm of cues, one every tenth of a second. Each one has to beep and light the window at once,
+     * without more than three flashes or color changes in any second.
+     */
     private static void neverTooFast() {
-        List<Long> on = new CopyOnWriteArrayList<>();
-        SwingUtilities.invokeLater(() -> {
-            Cues cues = new Cues(color -> {
-                if (color != null) on.add(System.nanoTime() / 1_000_000);
-            }, cue -> { });
-            for (int i = 0; i < 3; i++) cues.play(new Cue(i, CueColor.RED, 2));
-        });
+        List<Change> changes = new CopyOnWriteArrayList<>();
+        AtomicInteger beeps = new AtomicInteger();
+        AtomicReference<CueColor> lit = new AtomicReference<>();
+        AtomicReference<Cues> cues = new AtomicReference<>();
         try {
-            for (int i = 0; i < 60 && on.size() < 6; i++) Thread.sleep(100);
-            Thread.sleep(200);
-        } catch (InterruptedException e) {
+            SwingUtilities.invokeAndWait(() -> cues.set(new Cues(color -> {
+                lit.set(color);
+                if (color != null) changes.add(new Change(System.nanoTime() / 1_000_000, color));
+            }, cue -> beeps.incrementAndGet())));
+            CueColor[] storm = {CueColor.YELLOW, CueColor.GREEN, CueColor.YELLOW, CueColor.GREEN};
+            for (int i = 0; i < 30; i++) {
+                CueColor color = i == 15 ? CueColor.RED : storm[i % 4];
+                int number = i + 1;
+                SwingUtilities.invokeAndWait(() -> {
+                    cues.get().play(new Cue(number, color, 1));
+                    check(beeps.get() == number);
+                });
+                Thread.sleep(5);
+                if (i > 3) check(lit.get() != null);
+                if (i >= 15) check(lit.get() == CueColor.RED);
+                Thread.sleep(95);
+            }
+            Thread.sleep(1500);
+            check(lit.get() == null);
+            for (int i = 3; i < changes.size(); i++) check(changes.get(i).at - changes.get(i - 3).at >= 999);
+
+            // When it's calm, singles flash once and doubles twice, close together.
+            changes.clear();
+            SwingUtilities.invokeAndWait(() -> cues.get().play(new Cue(40, CueColor.GREEN, 1)));
+            Thread.sleep(1200);
+            check(changes.size() == 1 && lit.get() == null);
+            SwingUtilities.invokeAndWait(() -> cues.get().play(new Cue(41, CueColor.RED, 2)));
+            Thread.sleep(800);
+            check(changes.size() == 3 && changes.get(2).at - changes.get(1).at < 220 && lit.get() == null);
+        } catch (InterruptedException | InvocationTargetException e) {
             throw new IllegalStateException(e);
         }
-        check(on.size() == 6);
-        for (int i = 0; i < 6; i += 2) check(on.get(i + 1) - on.get(i) < 220);
-        for (int i = 3; i < 6; i++) check(on.get(i) - on.get(i - 3) >= 999);
     }
 
     private static int sample(byte[] sound, int i) {

@@ -332,6 +332,9 @@ public final class SimulatedCluster {
     private final Deque<ClusterSnapshot.Cue> cues = new ArrayDeque<>();
     private long nextLogId;
     private long latestCue;
+    private boolean leasesStarted;
+    private boolean leasesExpired;
+    private int leasesChanging;
     private double sinceHistory;
     private double untilRebalance;
     private double untilReassign;
@@ -425,6 +428,22 @@ public final class SimulatedCluster {
                 info("Preset: " + victim.name + " lost power");
             }
         }
+    }
+
+    /**
+     * One flash for each kind of lease news, sent the moment it happens. They match the dots in the
+     * GUI: yellow when leases start renewing or moving, green when the last of those is done, and red
+     * when leases expire. Leases that change at the very same moment share one flash.
+     */
+    private void leaseCues() {
+        int changing = 0;
+        for (Region r : regions) if (r.lease == Lease.RENEWING || r.lease == Lease.MOVING) changing++;
+        if (leasesExpired) cue(ClusterSnapshot.CueColor.RED, 1);
+        if (leasesStarted) cue(ClusterSnapshot.CueColor.YELLOW, 1);
+        if (changing == 0 && leasesChanging > 0) cue(ClusterSnapshot.CueColor.GREEN, 1);
+        leasesExpired = false;
+        leasesStarted = false;
+        leasesChanging = changing;
     }
 
     /** Makes every connected GUI flash and beep. */
@@ -915,6 +934,7 @@ public final class SimulatedCluster {
         stepPlayers();
         enforcePlayers();
         for (MachineState m : machines) if (m.powered) updateUsage(m);
+        leaseCues();
         sinceHistory += STEP;
         if (sinceHistory >= 1) {
             sinceHistory = 0;
@@ -998,6 +1018,7 @@ public final class SimulatedCluster {
         triggers.addFirst(new ClusterSnapshot.Trigger(now(), m.name, m.powered ? "Frozen for 10s" : "No reply for 10s"));
         while (triggers.size() > 50) triggers.removeLast();
         untilReassign = 1;
+        if (expired > 0) leasesExpired = true;
         if (m.powered && !m.manual.containsKey(Knob.WATCHDOG)) {
             m.recoverIn = RESTART_SECONDS;
             note(false, "Restarting " + m.name + " after the freeze", "Restarting %d machines after the freeze", 0);
@@ -1021,9 +1042,10 @@ public final class SimulatedCluster {
             if (r.lease == Lease.HEALTHY && random.nextDouble() < renewChance) {
                 r.lease = Lease.RENEWING;
                 r.leaseTimer = 1;
+                leasesStarted = true;
+                info("Lease " + r.name + " renewed (v" + r.version + ", 10s)");
             } else if (r.lease == Lease.RENEWING && r.leaseTimer <= 0) {
                 r.lease = Lease.HEALTHY;
-                info("Lease " + r.name + " renewed (v" + r.version + ", 10s)");
             } else if (r.lease == Lease.MOVING && r.leaseTimer <= 0) {
                 WorkerState from = r.owner;
                 WorkerState to = r.target;
@@ -1344,6 +1366,7 @@ public final class SimulatedCluster {
             r.target = to;
             cost += r.cost();
         }
+        leasesStarted = true;
         // Keep the totals right without adding everything up again.
         from.expected -= cost;
         to.expected += cost;
@@ -1611,7 +1634,10 @@ public final class SimulatedCluster {
                 else if (!w.available()) warn(w.name + " can't take regions right now");
                 else if (r.lease == Lease.MOVING) warn(r.name + " is already moving");
                 else if (r.lease == Lease.EXPIRED || !r.owner.machine.up()) warn(r.name + " is waiting for a new owner");
-                else beginMove(List.of(r), r.owner, w);
+                else {
+                    beginMove(List.of(r), r.owner, w);
+                    leaseCues();
+                }
             }
             case "/machine restart" -> {
                 WorkerState w = workers.stream().filter(x -> x.machine.name.equals(words[2])).findFirst().orElseThrow();

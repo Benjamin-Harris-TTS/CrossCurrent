@@ -39,6 +39,20 @@ All in `src/main/java/dev/crosscurrent/`:
 
 `gui` never uses anything from `sim`, so the whole `sim` folder can be deleted once the master exists.
 
+## Flashes
+
+The simulator, and later the master, tells the GUI when to flash and beep. Single flashes follow the leases:
+
+| Flash | When |
+|---|---|
+| Red | Leases expired |
+| Yellow | A lease started renewing or moving |
+| Green | No lease is renewing or moving anymore |
+
+Double flashes aren't linked to anything yet. The simulator has buttons to test them all.
+
+Every cue beeps and lights the window right away. When they come faster than three a second, the window stays lit in the most serious color instead of flickering, because fast full-screen flashing can cause seizures. Keep that limit.
+
 ## Version number
 
 Both window titles show the version. Raise `NUMBER` in `link/Version.java` every time a new version goes out.

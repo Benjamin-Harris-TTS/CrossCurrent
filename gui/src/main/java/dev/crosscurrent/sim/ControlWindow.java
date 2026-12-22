@@ -123,7 +123,7 @@ final class ControlWindow extends JFrame {
     private JPanel cueButtons() {
         JPanel row = new JPanel(new FlowLayout(FlowLayout.LEFT));
         for (int flashes = 1; flashes <= 2; flashes++) {
-            row.add(new JLabel(flashes == 1 ? "Single flash:" : "   Double flash:"));
+            row.add(new JLabel(flashes == 1 ? "Test single flash:" : "   Double:"));
             for (CueColor color : CueColor.values()) {
                 int count = flashes;
                 JButton button = new JButton(switch (color) {

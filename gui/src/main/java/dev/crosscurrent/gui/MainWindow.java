@@ -51,6 +51,7 @@ final class MainWindow extends JFrame {
     private final TitledPanel playersPanel = new TitledPanel("Players");
     private final TitledPanel watchdogPanel = new TitledPanel("Watchdog");
     private final JLabel status = new JLabel();
+    private final Toggle flashes = new Toggle("Flashes", true, Theme.flashesOn());
     private final Toggle sound = new Toggle("Sound", true, true);
     private final Sounds sounds = new Sounds(worked ->
             sound.setText(worked ? "Sound" : "Sound (no speakers found)"));
@@ -77,6 +78,12 @@ final class MainWindow extends JFrame {
             all.paintImmediately(0, 0, all.getWidth(), all.getHeight());
             Toolkit.getDefaultToolkit().sync();
         }, sounds::play);
+        cues.setOn(flashes.isSelected());
+        flashes.addActionListener(e -> {
+            cues.setOn(flashes.isSelected());
+            Theme.setFlashesOn(flashes.isSelected());
+            commands.focusInput();
+        });
         source.onCue(cue -> SwingUtilities.invokeLater(() -> cues.play(cue)));
         commands.attachPopup(getLayeredPane());
 
@@ -129,6 +136,7 @@ final class MainWindow extends JFrame {
             commands.focusInput();
         });
         JPanel switches = new JPanel(new FlowLayout(FlowLayout.RIGHT, 12, 0));
+        switches.add(flashes);
         switches.add(sound);
         switches.add(dark);
         bar.add(switches, BorderLayout.EAST);

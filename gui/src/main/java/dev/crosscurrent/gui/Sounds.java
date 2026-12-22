@@ -18,8 +18,8 @@ final class Sounds {
     private static final double VOLUME = 0.3;
     private static final Preferences PREFS = Preferences.userRoot().node("dev/crosscurrent/gui");
 
-    private final ExecutorService player = Executors.newSingleThreadExecutor(task -> {
-        Thread thread = new Thread(task, "cue-sounds");
+    private final ExecutorService player = Executors.newCachedThreadPool(task -> {
+        Thread thread = new Thread(task, "cue-sound"); // one each, so a beep never waits for another
         thread.setDaemon(true);
         return thread;
     });

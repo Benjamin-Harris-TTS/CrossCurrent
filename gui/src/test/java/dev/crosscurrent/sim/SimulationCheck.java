@@ -31,6 +31,7 @@ final class SimulationCheck {
         new SimulationCheck().everyNumberCanBeHeldAndReleased();
         new SimulationCheck().survivesRandomUse();
         CueCheck.run();
+        new SimulationCheck().singleFlashesFollowTheLeases();
         new SimulationCheck().cuesReachTheGuiOnce();
         new SimulationCheck().guiReadsTheSimulatorAndGoesBlankWithoutIt();
         System.out.println("Simulation checks passed");
@@ -508,6 +509,36 @@ assertTrue(cluster.snapshot(-1).workers().stream().allMatch(w -> w.leases() > 11
         steps(120);
         run(30);
         assertTrue(cluster.snapshot(-1).workers().stream().allMatch(w -> w.mspt() < 45));
+    }
+
+    /** Yellow the moment a lease starts renewing or moving, green when none are left, red when some expire. */
+    void singleFlashesFollowTheLeases() {
+        int yellow = 0;
+        int green = 0;
+        int red = 0;
+        int before = 0;
+        for (int i = 0; i < 1200; i++) {
+            if (i == 400) cluster.set("worker-a", SimulatedCluster.Knob.LOAD, 120.0);
+            if (i == 800) cluster.setScenario(SimulatedCluster.Scenario.MACHINE_FAILURE);
+            long log = cluster.snapshot(-1).newLog().stream().mapToLong(ClusterSnapshot.LogLine::id).max().orElseThrow();
+            long cue = cluster.latestCue();
+            cluster.step();
+            ClusterSnapshot now = cluster.snapshot(log, cue);
+            List<ClusterSnapshot.CueColor> colors = now.newCues().stream().map(ClusterSnapshot.Cue::color).toList();
+            assertTrue(now.newCues().stream().allMatch(c -> c.flashes() == 1));
+            int changing = now.workers().stream().mapToInt(ClusterSnapshot.Worker::changing).sum();
+            boolean started = now.newLog().stream().anyMatch(l -> l.text().contains(" renewed (") || l.text().contains("Moving "));
+            boolean expired = now.newLog().stream().anyMatch(l -> l.text().contains("leases expired"));
+            assertEquals(started, colors.contains(ClusterSnapshot.CueColor.YELLOW));
+            assertEquals(expired, colors.contains(ClusterSnapshot.CueColor.RED));
+            assertEquals(before > 0 && changing == 0, colors.contains(ClusterSnapshot.CueColor.GREEN));
+            before = changing;
+            if (started) yellow++;
+            if (expired) red++;
+            if (colors.contains(ClusterSnapshot.CueColor.GREEN)) green++;
+        }
+        System.out.printf("Flashes in 5 minutes: %d yellow, %d green, %d red%n", yellow, green, red);
+        assertTrue(yellow > 50 && green > 30 && red == 1);
     }
 
     void cuesReachTheGuiOnce() throws Exception {

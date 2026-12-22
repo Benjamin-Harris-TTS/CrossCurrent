@@ -70,6 +70,15 @@ public final class Theme {
         apply(PREFS.getBoolean("dark", false));
     }
 
+    /** Whether cues flash the window. Remembered, like dark mode. */
+    static boolean flashesOn() {
+        return PREFS.getBoolean("flashes", true);
+    }
+
+    static void setFlashesOn(boolean on) {
+        PREFS.putBoolean("flashes", on);
+    }
+
     static void setDark(boolean on) {
         PREFS.putBoolean("dark", on);
         apply(on);
