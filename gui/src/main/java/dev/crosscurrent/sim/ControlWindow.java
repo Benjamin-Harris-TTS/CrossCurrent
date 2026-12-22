@@ -11,6 +11,7 @@ import java.awt.GraphicsEnvironment;
 import java.awt.GridBagConstraints;
 import java.awt.GridBagLayout;
 import java.awt.Insets;
+import java.awt.Point;
 import java.awt.Rectangle;
 import java.awt.RenderingHints;
 import java.awt.event.FocusAdapter;
@@ -31,6 +32,7 @@ import javax.swing.JTextField;
 import javax.swing.JToggleButton;
 import javax.swing.ScrollPaneConstants;
 import javax.swing.Timer;
+import javax.swing.plaf.metal.MetalSliderUI;
 
 /** Temporary window that controls the pretend cluster. Closing it stops the simulator. */
 final class ControlWindow extends JFrame {
@@ -164,7 +166,8 @@ final class ControlWindow extends JFrame {
 
         void update(SimulatedCluster.Group group) {
             powered = group.powered();
-            heading.setText(group.name() + (group.leaving() ? " (removing)" : powered ? "" : " (off)"));
+            heading.setText(group.name() + (!powered ? " (off)" : group.leaving() ? " (removing)" : group.worker()
+                    ? ", now at " + Math.round(group.mspt()) + " ms" : ""));
             power.setText(powered ? "Turn off" : "Turn on");
             remove.setEnabled(!group.leaving());
             for (int i = 0; i < rows.size(); i++) rows.get(i).update(group.knobs().get(i), powered);
@@ -187,6 +190,7 @@ final class ControlWindow extends JFrame {
             knob = view.knob();
             name = new JLabel(knob.label);
             slider = new JSlider(0, (int) Math.round(view.max() / knob.step));
+            slider.setUI(new JumpingSliderUI());
             unit = new JLabel(knob.unit);
             String spoken = groupName + " " + knob.label;
             slider.getAccessibleContext().setAccessibleName(spoken);
@@ -254,6 +258,15 @@ final class ControlWindow extends JFrame {
             updating = false;
             auto.setSelected(view.auto());
             if (!box.isFocusOwner()) box.setText(enabled ? format(view.value()) : "off");
+        }
+    }
+
+    /** Clicking anywhere on the track jumps there, instead of moving one step. */
+    private static final class JumpingSliderUI extends MetalSliderUI {
+        @Override
+        protected void scrollDueToClickInTrack(int direction) {
+            Point mouse = slider.getMousePosition();
+            if (mouse != null) slider.setValue(valueForXPosition(mouse.x));
         }
     }
 

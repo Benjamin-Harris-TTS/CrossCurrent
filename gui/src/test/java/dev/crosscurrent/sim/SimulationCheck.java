@@ -14,6 +14,8 @@ final class SimulationCheck {
         new SimulationCheck().suggestionsFollowWhatWasTyped();
         new SimulationCheck().workersCanBeAddedAndRemoved();
         new SimulationCheck().loadMovesToTheOthersWithTheLeases();
+        new SimulationCheck().helpersNeverEndUpWorse();
+        new SimulationCheck().moreWorkersEachTakeLess();
         new SimulationCheck().heldLeasesKeepTheLoadUntilTheWatchdogTriggers();
         new SimulationCheck().leaseAndPlayerCountsCanBeRaised();
         new SimulationCheck().totalLoadOnlyChangesPing();
@@ -33,11 +35,12 @@ final class SimulationCheck {
 
     private final SimulatedCluster cluster = new SimulatedCluster(7);
 
-    /** Runs the simulation, checking every step that no region is ever lost or doubled. */
+    /** Runs the simulation, checking every step that every region has exactly one owner. */
     private void run(double seconds) {
         for (int i = 0; i < seconds * 4; i++) {
             cluster.step();
-            assertEquals(40, cluster.snapshot(-1).workers().stream().mapToInt(ClusterSnapshot.Worker::leases).sum());
+            assertEquals(knob(SimulatedCluster.EVERYTHING, SimulatedCluster.Knob.TOTAL_LEASES),
+                    (double) cluster.snapshot(-1).workers().stream().mapToInt(ClusterSnapshot.Worker::leases).sum());
         }
     }
 
@@ -149,7 +152,7 @@ final class SimulationCheck {
         assertTrue(cluster.snapshot(-1).workers().stream().mapToInt(ClusterSnapshot.Worker::changing).sum() < 5);
         run(40);
         double othersAfter = worker("Worker B").mspt() + worker("Worker C").mspt() + worker("Worker D").mspt();
-        assertTrue(worker("Worker A").leases() < 10 && worker("Worker A").mspt() < 45);
+        assertTrue(worker("Worker A").mspt() < 50);
         assertTrue(othersAfter > othersBefore + 60);
         assertTrue(secondsSinceReply("vm-worker-a") < 2);
         assertTrue(cluster.snapshot(-1).triggers().isEmpty());
@@ -158,6 +161,47 @@ final class SimulationCheck {
         cluster.set("worker-a", SimulatedCluster.Knob.LOAD, null);
         run(40);
         assertTrue(cluster.snapshot(-1).workers().stream().allMatch(w -> w.mspt() < 25));
+        assertEquals(40.0, knob(SimulatedCluster.EVERYTHING, SimulatedCluster.Knob.TOTAL_LEASES));
+    }
+
+    /** Whatever the slider says, the worker that was changed stays the busiest and the others never lag. */
+    void helpersNeverEndUpWorse() {
+        for (double load = 50; load <= 250; load += 25) {
+            // Setting it over and over, like dragging a slider, must not keep adding load.
+            for (int i = 0; i < 4; i++) {
+                cluster.set("worker-a", SimulatedCluster.Knob.LOAD, load);
+                run(15);
+            }
+            for (String other : List.of("Worker B", "Worker C", "Worker D")) {
+                assertTrue(worker(other).mspt() < 45 && worker(other).mspt() <= worker("Worker A").mspt());
+            }
+        }
+        double othersBefore = worker("Worker B").mspt();
+        cluster.set("worker-a", SimulatedCluster.Knob.LOAD, 60.0);
+        run(5);
+        assertTrue(worker("Worker B").mspt() < othersBefore);
+        cluster.set("worker-a", SimulatedCluster.Knob.LOAD, 0.0);
+        assertTrue(worker("Worker A").mspt() < 0.001);
+        assertTrue(cluster.snapshot(-1).triggers().isEmpty());
+    }
+
+    void moreWorkersEachTakeLess() {
+        double withThree = extraLoadOnHelpers(new SimulatedCluster(5), 3);
+        double withTen = extraLoadOnHelpers(new SimulatedCluster(5), 10);
+        assertTrue(withTen > 0 && withThree > withTen * 2);
+    }
+
+    private static double extraLoadOnHelpers(SimulatedCluster cluster, int helpers) {
+        while (cluster.snapshot(-1).workers().size() < helpers + 1) cluster.addWorker();
+        for (int i = 0; i < 400; i++) cluster.step();
+        double before = helperLoad(cluster);
+        cluster.set("worker-a", SimulatedCluster.Knob.LOAD, 120.0);
+        for (int i = 0; i < 200; i++) cluster.step();
+        return helperLoad(cluster) - before;
+    }
+
+    private static double helperLoad(SimulatedCluster cluster) {
+        return cluster.snapshot(-1).workers().stream().skip(1).mapToDouble(ClusterSnapshot.Worker::mspt).average().orElseThrow();
     }
 
     void heldLeasesKeepTheLoadUntilTheWatchdogTriggers() {
