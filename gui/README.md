@@ -1,5 +1,8 @@
 # gui
 
+> [!WARNING]
+> **Flashing lights.** For alerts the whole window flashes, up to six times a second right before the red alarm. That can cause seizures in people with photosensitive epilepsy. The Flashes switch at the top of the window turns it off, and it stays off.
+
 The CrossCurrent master GUI, for server owners, and a temporary simulator that feeds it. Both are Java apps that run on Windows and macOS (and Linux).
 
 | Program | What it does |
@@ -58,8 +61,6 @@ A machine that was emptied on purpose (drained, removed or turned off) is ignore
 After starting, the GUI gets 5 seconds to connect before the red alarm. If it connects within 3 seconds, starting and connecting share one green chime.
 
 The GUI works all of this out itself from the data, so the master doesn't have to send anything extra. The Sound and Flashes switches turn off their own part. The simulator has a button to test each color.
-
-There is no limit on how fast it flashes. Right before the red alarm it's up to six full-window flashes a second, which can cause seizures in people with photosensitive epilepsy. The Flashes switch turns them off, but people have to know that before they see them.
 
 ## Version number
 
