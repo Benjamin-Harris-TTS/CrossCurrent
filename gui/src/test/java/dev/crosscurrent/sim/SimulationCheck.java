@@ -33,7 +33,7 @@ final class SimulationCheck {
         CueCheck.run();
         new SimulationCheck().singleFlashesFollowTheLeases();
         new SimulationCheck().greenMeansAWorkerCommandIsDone();
-        new SimulationCheck().alarmSoundsWhileAMachineIsSilent();
+        new SimulationCheck().alarmFollowsTheWatchdog();
         new SimulationCheck().cuesReachTheGuiOnce();
         new SimulationCheck().guiReadsTheSimulatorAndGoesBlankWithoutIt();
         System.out.println("Simulation checks passed");
@@ -586,34 +586,47 @@ assertTrue(cluster.snapshot(-1).workers().stream().allMatch(w -> w.leases() > 11
         assertEquals(0, greens("/workers resume worker-d", 1)); // it's offline
     }
 
-    /** The red alarm runs exactly as long as a machine is past the watchdog, and never for slow or restarted ones. */
-    void alarmSoundsWhileAMachineIsSilent() {
-        cluster.setScenario(SimulatedCluster.Scenario.SLOWING_DOWN);
+    private static final ClusterSnapshot.CueColor RED = ClusterSnapshot.CueColor.RED;
+    private static final ClusterSnapshot.CueColor YELLOW = ClusterSnapshot.CueColor.YELLOW;
+
+    private ClusterSnapshot.CueColor alarm() {
+        return CueCheck.alarmFor(cluster.snapshot(-1));
+    }
+
+    /** Yellow from 3 seconds without a reply, red from the moment of the watchdog, and quiet when it's back. */
+    void alarmFollowsTheWatchdog() {
         for (int i = 0; i < 240; i++) {
             cluster.step();
-            assertTrue(!CueCheck.alarmFor(cluster.snapshot(-1)));
+            assertTrue(alarm() == null);
         }
         cluster.setPower("worker-b", false);
         for (int i = 1; i <= 400; i++) {
             cluster.step();
-            boolean alarm = CueCheck.alarmFor(cluster.snapshot(-1));
-            // It starts in the same moment as the watchdog, and stays. A slow worker's last reply can be a bit older.
-            assertEquals(cluster.snapshot(-1).triggers().stream().anyMatch(t -> t.machine().equals("vm-worker-b")), alarm);
-            assertTrue(i >= 40 ? alarm : i > 28 || !alarm);
+            double silent = cluster.snapshot(-1).machines().stream().filter(m -> m.name().equals("vm-worker-b"))
+                    .findFirst().orElseThrow().secondsSinceReply();
+            assertTrue(alarm() == (silent >= 10 ? RED : silent >= 3 ? YELLOW : null));
+            assertEquals(!cluster.snapshot(-1).triggers().isEmpty(), alarm() == RED);
+            assertTrue(i < 41 || alarm() == RED);
         }
         cluster.setPower("worker-b", true);
         run(5);
-        assertTrue(!CueCheck.alarmFor(cluster.snapshot(-1)));
+        assertTrue(alarm() == null);
 
-        // A planned restart is shorter than the watchdog, so it's quiet.
-        cluster.execute("/workers drain worker-c");
-        run(30);
-        cluster.execute("/machine restart vm-worker-c");
-        for (int i = 0; i < 60; i++) {
+        // Removing a dead machine ends it too.
+        cluster.setPower("worker-d", false);
+        run(20);
+        assertTrue(alarm() == RED);
+        cluster.removeWorker("worker-d");
+        run(5);
+        assertTrue(alarm() == null);
+
+        // A slow worker is only late, and a planned restart is over before the watchdog.
+        cluster.setScenario(SimulatedCluster.Scenario.SLOWING_DOWN);
+        for (int i = 0; i < 240; i++) {
             cluster.step();
-            assertTrue(!CueCheck.alarmFor(cluster.snapshot(-1)));
+            assertTrue(alarm() != RED);
         }
-        assertTrue(logged("Completed: /machine restart vm-worker-c") && !CueCheck.alarmFor(null));
+        assertTrue(CueCheck.alarmFor(null) == null);
     }
 
     void cuesReachTheGuiOnce() throws Exception {

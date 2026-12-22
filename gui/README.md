@@ -53,9 +53,15 @@ The simulator, and later the master, tells the GUI when to flash and beep. A sin
 
 Commands that only show something, like `/workers list`, don't flash. A command that fails doesn't either, and says so in the log.
 
-A double flash lights the whole window and sounds like an old car: a chime for green, quick pulses for yellow, and a steady tone with two high beeps for red. Double yellow and green aren't linked to anything yet. The simulator has buttons to test them all.
+A double flash lights the whole window. They follow the watchdog bars, for as long as any machine isn't replying:
 
-Double red is the alarm for a machine that stopped replying. It starts when the watchdog triggers (10 seconds without a reply) and doesn't stop until every machine replies again or is removed. The steady tone never breaks, and every 2 seconds there are two high beeps with a double red flash. The Sound and Flashes switches turn off their own part. The GUI decides this itself from the time since each machine's last reply, so the master doesn't have to send anything extra.
+| Double | When | Sound |
+|---|---|---|
+| Yellow | A bar is yellow: 3 to 10 seconds without a reply | Two high beeps, from every 1.6 seconds to every 0.4 seconds as the time runs out |
+| Red | A bar is red: the watchdog triggered at 10 seconds | The same beeps every 2 seconds, over a steady tone that never stops |
+| Green | Not linked to anything yet | An old car chime |
+
+It stops when every machine replies again or is removed. The Sound and Flashes switches turn off their own part. The GUI works this out itself from the time since each machine's last reply, so the master doesn't have to send anything extra. The simulator has buttons to test them all.
 
 Every cue beeps and lights up right away. There is no limit on the bar, because it's small. Keep it under 64 pixels tall. When doubles come faster than three flashes a second, the window stays lit in the most serious color instead of flickering, because fast full-screen flashing can cause seizures. Keep that limit.
 

@@ -83,7 +83,7 @@ final class MainWindow extends JFrame {
             draw(getRootPane());
         }, sounds::play);
         alarm = new Alarm(() -> sounds.open(Alarm.BUFFER_PIECES * Alarm.PIECE_BYTES),
-                () -> SwingUtilities.invokeLater(() -> cues.flashWindow(ClusterSnapshot.CueColor.RED, 2)));
+                color -> SwingUtilities.invokeLater(() -> cues.flashWindow(color, 2)));
         alarm.setAudible(sounds.isOn());
         sound.addActionListener(e -> alarm.setAudible(sound.isSelected()));
         cues.setOn(flashes.isSelected());
@@ -263,7 +263,7 @@ final class MainWindow extends JFrame {
     }
 
     private void updateAlarm(ClusterSnapshot s) {
-        alarm.set(Alarm.needed(s));
+        alarm.set(Alarm.level(s));
     }
 
     private void showStatus(ClusterSnapshot s) {
@@ -310,7 +310,7 @@ final class MainWindow extends JFrame {
 
     private static List<StripedTable.Cell> watchdogRow(ClusterSnapshot.Machine m, double timeout, Theme.Palette c) {
         double fraction = m.secondsSinceReply() / timeout;
-        Color color = fraction >= 1 ? c.bad() : fraction >= 0.3 ? c.warn() : c.good();
+        Color color = fraction >= 1 ? c.bad() : fraction >= Alarm.LATE ? c.warn() : c.good();
         String text = fraction >= 1 ? "Triggered" : format("%.1fs", m.secondsSinceReply());
         return row(StripedTable.Text.of(m.name()), new StripedTable.Bar(fraction, color),
                 new StripedTable.Text(text, color, true));

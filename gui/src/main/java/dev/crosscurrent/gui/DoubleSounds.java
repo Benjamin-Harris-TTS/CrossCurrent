@@ -4,8 +4,8 @@ import dev.crosscurrent.link.ClusterSnapshot.CueColor;
 import java.util.Arrays;
 
 /**
- * The sounds for double flashes, like the ones in an old car: a chime for green, quick pulses for
- * yellow, and a steady tone with two high beeps over it for red. Everything is calculated here, so there are no recordings.
+ * The sounds for double flashes: an old car chime for green, two high beeps for yellow, and the same
+ * beeps over a steady tone for red. Everything is calculated here, so there are no recordings.
  */
 final class DoubleSounds {
     // Green: "ding, ding". Car chimes from around 1980 were a tone of about 750 Hz.
@@ -16,21 +16,16 @@ final class DoubleSounds {
     private static final double CHIME_RING = 0.2;
     private static final double CHIME_TAIL = 1.3;
 
-    // Yellow: four short beeps, like a turn signal reminder.
-    private static final double PULSE_PITCH = 1050;
-    private static final int PULSES = 4;
-    private static final double PULSE_ON = 0.055;
-    private static final double PULSE_OFF = 0.045;
+    // Yellow and red: two short, high beeps, in time with the flashes.
+    private static final double BEEP_PITCH = 2000;
+    private static final int BEEPS = 2;
+    private static final double BEEP_VOLUME = 0.41;
+    static final double BEEP_ON = 0.09;
+    static final double BEEP_OFF = 0.07;
 
-    // Red: a steady tone that never stops, with two short, high beeps over it, in time with the flashes.
-    // This is one round of it. The tone has to fit a whole number of waves in a round, so nobody hears
-    // where it starts again.
+    // Red also has a steady tone that never stops. This is one round of it, with the beeps at the start.
+    // The tone has to fit a whole number of waves in a round, so nobody hears where it starts again.
     private static final double ALARM_ROUND = 2;
-    private static final double ALARM_PITCH = 2000;
-    private static final int ALARM_BEEPS = 2;
-    private static final double ALARM_VOLUME = 0.41;
-    static final double ALARM_ON = 0.09;
-    static final double ALARM_OFF = 0.07;
     private static final double STEADY_PITCH = 355;
     private static final double STEADY_VOLUME = 0.1;
 
@@ -43,7 +38,7 @@ final class DoubleSounds {
     static double[] of(CueColor color) {
         double[] sound = switch (color) {
             case GREEN -> chime();
-            case YELLOW -> beeps(PULSES, PULSE_PITCH, PULSE_ON, PULSE_OFF, VOLUME);
+            case YELLOW -> warning();
             case RED -> alarm();
         };
         for (int i = 0; i < sound.length; i++) sound[i] *= edges(i / (double) Sounds.RATE, sound.length / Sounds.RATE);
@@ -52,8 +47,7 @@ final class DoubleSounds {
 
     /** One round of the red alarm, made to be repeated without a gap. */
     static double[] alarm() {
-        double[] beeps = beeps(ALARM_BEEPS, ALARM_PITCH, ALARM_ON, ALARM_OFF, ALARM_VOLUME);
-        double[] sound = Arrays.copyOf(beeps, silence(ALARM_ROUND).length);
+        double[] sound = Arrays.copyOf(warning(), silence(ALARM_ROUND).length);
         for (int i = 0; i < sound.length; i++) {
             sound[i] += pulseWave(STEADY_PITCH, 0.3, i / (double) Sounds.RATE) * STEADY_VOLUME;
         }
@@ -86,12 +80,12 @@ final class DoubleSounds {
         return sound;
     }
 
-    /** Short beeps that start and stop at once, with no ringing. */
-    private static double[] beeps(int count, double pitch, double on, double off, double volume) {
-        double[] sound = silence(count * (on + off) - off);
+    /** The two beeps. They start and stop at once, with no ringing. */
+    static double[] warning() {
+        double[] sound = silence(BEEPS * (BEEP_ON + BEEP_OFF) - BEEP_OFF);
         for (int i = 0; i < sound.length; i++) {
             double time = i / Sounds.RATE;
-            sound[i] = pulseWave(pitch, 0.5, time) * volume * edges(time % (on + off), on);
+            sound[i] = pulseWave(BEEP_PITCH, 0.5, time) * BEEP_VOLUME * edges(time % (BEEP_ON + BEEP_OFF), BEEP_ON);
         }
         return sound;
     }

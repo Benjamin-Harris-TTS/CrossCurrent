@@ -19,6 +19,7 @@ public final class CueCheck {
         singlesOnlyLightTheBar();
         neverTooFast();
         alarmNeverStopsUntilItsOver();
+        beepsSpeedUpUntilTheAlarm();
         check(Cues.flashes(new Cue(1, CueColor.RED, 2)) == 2 && Cues.flashes(new Cue(1, CueColor.RED, 1_000_000)) == 3);
 
         int lastPitch = 0;
@@ -78,9 +79,10 @@ public final class CueCheck {
         }
     }
 
-    /** Whether the GUI would sound the alarm for this data. */
-    public static boolean alarmFor(ClusterSnapshot snapshot) {
-        return Alarm.needed(snapshot);
+    /** What the GUI would sound for this data: red, yellow, or null for nothing. */
+    public static CueColor alarmFor(ClusterSnapshot snapshot) {
+        double level = Alarm.level(snapshot);
+        return level >= 1 ? CueColor.RED : level >= Alarm.LATE ? CueColor.YELLOW : null;
     }
 
     /** Speakers that write down what they play, at the speed of real ones. */
@@ -125,30 +127,33 @@ public final class CueCheck {
         Alarm alarm = new Alarm(() -> {
             speakers.add(new Recorder());
             return speakers.get(speakers.size() - 1);
-        }, rounds::incrementAndGet);
+        }, color -> {
+            check(color == CueColor.RED);
+            rounds.incrementAndGet();
+        });
         alarm.setAudible(true);
         try {
             Thread.sleep(100);
             check(speakers.isEmpty() && rounds.get() == 0);
             for (int i = 0; i < 10; i++) { // it's told again and again while it lasts
-                alarm.set(true);
+                alarm.set(1);
                 Thread.sleep(500);
                 if (i == 0) check(speakers.size() == 1 && rounds.get() == 1);
             }
-            alarm.set(false);
+            alarm.set(0);
             Thread.sleep(150);
             check(speakers.size() == 1 && speakers.get(0).closed && rounds.get() == 3);
             double[] sound = speakers.get(0).sound();
             check(sound.length / Sounds.RATE > 4.9 && sound.length / Sounds.RATE < 5.3);
             for (double t = 0.02; t < 4.9; t += 0.02) check(loudness(sound, t, t + 0.02) > 0.03);
             for (double round = 0; round < 4; round += 2) {
-                for (double beep : new double[] {0, DoubleSounds.ALARM_ON + DoubleSounds.ALARM_OFF}) {
+                for (double beep : new double[] {0, DoubleSounds.BEEP_ON + DoubleSounds.BEEP_OFF}) {
                     check(loudness(sound, round + beep + 0.01, round + beep + 0.05) > 3 * loudness(sound, round + 1.5, round + 1.9));
                 }
             }
             // Between the beeps and after them there's only the steady tone: these beeps don't ring like the chime.
             double quiet = loudness(sound, 1.5, 1.9);
-            check(loudness(sound, DoubleSounds.ALARM_ON + 0.005, DoubleSounds.ALARM_ON + 0.065) < quiet * 1.1);
+            check(loudness(sound, DoubleSounds.BEEP_ON + 0.005, DoubleSounds.BEEP_ON + 0.065) < quiet * 1.1);
             check(loudness(sound, 0.26, 0.4) < quiet * 1.1);
             double jump = 0;
             for (int i = 1; i < sound.length; i++) jump = Math.max(jump, Math.abs(sound[i] - sound[i - 1]));
@@ -159,7 +164,7 @@ public final class CueCheck {
             check(Math.abs(sound[sound.length - 1]) < 0.01);
 
             // Turning the sound off keeps the flashes, and turning it back on carries on. So do new speakers.
-            alarm.set(true);
+            alarm.set(1);
             Thread.sleep(300);
             alarm.setAudible(false);
             Thread.sleep(2300);
@@ -170,9 +175,74 @@ public final class CueCheck {
             speakers.get(2).broken = true;
             Thread.sleep(900);
             check(speakers.size() == 4 && !speakers.get(3).closed);
-            alarm.set(false);
+            alarm.set(0);
             Thread.sleep(150);
             check(speakers.get(3).closed);
+        } catch (InterruptedException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    /** When double beeps start in a recording, in seconds. */
+    private static List<Double> doubleBeeps(double[] sound) {
+        List<Double> starts = new java.util.ArrayList<>();
+        double last = -1;
+        for (int i = 0; i < sound.length; i++) {
+            if (Math.abs(sound[i]) < 0.2) continue;
+            double time = i / (double) Sounds.RATE;
+            // The second beep of a double starts 0.16 seconds after the first.
+            if (starts.isEmpty() || time - last > 0.05 && time - starts.get(starts.size() - 1) > 0.3) starts.add(time);
+            last = time;
+        }
+        return starts;
+    }
+
+    /** Seven seconds from a bar turning yellow to red: double beeps faster and faster, then the steady tone. */
+    private static void beepsSpeedUpUntilTheAlarm() {
+        List<Recorder> speakers = new CopyOnWriteArrayList<>();
+        List<CueColor> flashes = new CopyOnWriteArrayList<>();
+        Alarm alarm = new Alarm(() -> {
+            speakers.add(new Recorder());
+            return speakers.get(speakers.size() - 1);
+        }, flashes::add);
+        alarm.setAudible(true);
+        try {
+            alarm.set(0.29);
+            Thread.sleep(200);
+            check(speakers.isEmpty() && flashes.isEmpty());
+            long start = System.nanoTime();
+            for (int i = 0; i <= 28; i++) {
+                alarm.set(0.3 + i * 0.025);
+                Thread.sleep(Math.max(0, (i + 1) * 250 - (System.nanoTime() - start) / 1_000_000));
+            }
+            Thread.sleep(1000);
+            alarm.set(0);
+            Thread.sleep(200);
+            check(speakers.size() == 1 && speakers.get(0).closed);
+            double[] sound = speakers.get(0).sound();
+            // Red starts where the silences end, because its tone never stops. It takes over right at 10 seconds.
+            double red = 0;
+            for (double t = 0; t < 7.9; t += 0.01) if (loudness(sound, t, t + 0.01) < 0.0001) red = t + 0.01;
+            check(Math.abs(red - 7) < 0.15 && loudness(sound, red + 0.3, red + 0.9) > 0.05);
+            check(flashes.get(flashes.size() - 1) == CueColor.RED && flashes.indexOf(CueColor.RED) == flashes.size() - 1);
+
+            // Each gap is shorter than the one before, from about 1.5 seconds to about half a second.
+            List<Double> beeps = doubleBeeps(Arrays.copyOf(sound, (int) (red * Sounds.RATE)));
+            System.out.println("Double beeps at " + beeps.stream().map(t -> String.format(java.util.Locale.ROOT, "%.1f", t + 3)).toList()
+                    + String.format(java.util.Locale.ROOT, " seconds without a reply, and red at %.1f", red + 3));
+            check(beeps.size() >= 7 && beeps.get(0) < 0.02 && beeps.get(1) - beeps.get(0) > 1.2);
+            for (int i = 2; i < beeps.size(); i++) check(beeps.get(i) - beeps.get(i - 1) < beeps.get(i - 1) - beeps.get(i - 2) + 0.001);
+            check(beeps.get(beeps.size() - 1) - beeps.get(beeps.size() - 2) < 0.6 && loudness(sound, 0.4, 1) < 0.0001);
+
+            // A slow machine that's just late again and again doesn't make it beep faster than the slowest speed.
+            flashes.clear();
+            Thread.sleep(1700);
+            for (int i = 0; i < 40; i++) {
+                alarm.set(i % 2 == 0 ? 0.31 : 0.29);
+                Thread.sleep(100);
+            }
+            alarm.set(0);
+            check(flashes.size() >= 2 && flashes.size() <= 3);
         } catch (InterruptedException e) {
             throw new IllegalStateException(e);
         }
