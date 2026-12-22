@@ -37,6 +37,10 @@ All in `src/main/java/dev/crosscurrent/`:
 
 `gui` never uses anything from `sim`, so the whole `sim` folder can be deleted once the master exists.
 
+## Version number
+
+Both window titles show the version. Raise `NUMBER` in `link/Version.java` every time a new version goes out.
+
 ## Connecting the real master later
 
 The master sends the same snapshots the simulator does, and the GUI shows them. The list of commands comes from the master too.

@@ -2,6 +2,7 @@ package dev.crosscurrent.gui;
 
 import dev.crosscurrent.link.ClusterSnapshot;
 import dev.crosscurrent.link.ClusterSource;
+import dev.crosscurrent.link.Version;
 import java.awt.BorderLayout;
 import java.awt.Color;
 import java.awt.Component;
@@ -52,7 +53,7 @@ final class MainWindow extends JFrame {
     private final CommandBox commands;
 
     MainWindow(ClusterSource source) {
-        super("CrossCurrent Master");
+        super("CrossCurrent Master v" + Version.NUMBER);
         this.source = source;
         this.commands = new CommandBox(source);
         setDefaultCloseOperation(EXIT_ON_CLOSE);

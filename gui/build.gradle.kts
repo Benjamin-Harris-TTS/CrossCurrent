@@ -3,7 +3,9 @@ plugins {
 }
 
 group = "dev.crosscurrent"
-version = "0.1.0"
+// The number in the window titles, from Version.java, so there's only one place to change it.
+version = Regex("NUMBER = (\\d+)")
+    .find(file("src/main/java/dev/crosscurrent/link/Version.java").readText())!!.groupValues[1]
 
 // No outside libraries: the GUI uses only Swing, which comes with Java on Windows, macOS and Linux.
 

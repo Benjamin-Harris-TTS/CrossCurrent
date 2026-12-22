@@ -1,5 +1,6 @@
 package dev.crosscurrent.sim;
 
+import dev.crosscurrent.link.Version;
 import java.awt.BorderLayout;
 import java.awt.Color;
 import java.awt.Dimension;
@@ -52,7 +53,7 @@ final class ControlWindow extends JFrame {
     private int page;
 
     ControlWindow(SimulatedCluster cluster) {
-        super("CrossCurrent simulator (temporary)");
+        super("CrossCurrent simulator v" + Version.NUMBER + " (temporary)");
         this.cluster = cluster;
         setDefaultCloseOperation(EXIT_ON_CLOSE);
 
