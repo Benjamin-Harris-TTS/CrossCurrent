@@ -24,7 +24,7 @@ gradle-app.setting
 .DS_Store
 run/
 *.jar
-!gradle/wrapper/gradle-wrapper.jar
+!**/gradle/wrapper/gradle-wrapper.jar
 out/
 .vscode/
 *.log

@@ -1,0 +1,25 @@
+package dev.crosscurrent.gui;
+
+import javax.swing.SwingUtilities;
+
+/** Starts the CrossCurrent master GUI. */
+public final class Main {
+    private Main() {}
+
+    public static void main(String[] args) {
+        // macOS only (ignored elsewhere): menu at the top of the screen, and the app's name.
+        System.setProperty("apple.laf.useScreenMenuBar", "true");
+        System.setProperty("apple.awt.application.name", "CrossCurrent");
+        System.setProperty("apple.awt.application.appearance", "system");
+        // Smooth text on Linux desktops that don't ask for it. Windows and macOS already do.
+        if (System.getProperty("os.name").startsWith("Linux")) System.setProperty("awt.useSystemAAFontSettings", "on");
+
+        SwingUtilities.invokeLater(() -> {
+            Theme.load();
+            // Swap SimulatedCluster for a network-backed ClusterSource once the master exists.
+            SimulatedCluster cluster = new SimulatedCluster(System.nanoTime());
+            cluster.start();
+            new MainWindow(cluster).setVisible(true);
+        });
+    }
+}

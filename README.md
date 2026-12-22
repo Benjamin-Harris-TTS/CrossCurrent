@@ -3,7 +3,7 @@
 **Dynamic multi-server scaling for Minecraft.** One world, running across multiple machines.
 
 > [!WARNING]
-> **Very early work in progress.** CrossCurrent is still being designed. There is nothing to download or run yet.
+> **Very early work in progress.** CrossCurrent is still being designed. There is no server software to download or run yet.
 
 [Website](https://benjamin-harris-tts.github.io/CrossCurrent/) · [Architecture](docs/architecture.md) · [FAQ](https://benjamin-harris-tts.github.io/CrossCurrent/faq.html) · [Contact the dev](https://github.com/Benjamin-Harris-TTS/CrossCurrent/issues/new)
 
@@ -76,9 +76,10 @@ For a sample setup, see the [8-machine example](docs/architecture.md#example-dep
 | `master/` | Assigns regions to workers based on load |
 | `gateway/` | The proxy players connect to |
 | `platforms/paper/` | The PaperMC worker |
+| `gui/` | The master GUI, an early version running on simulated data |
 | `docs/` | Design docs and diagrams |
 
-The code folders only hold short descriptions for now.
+Apart from `gui/`, the code folders only hold short descriptions for now.
 
 ## Contributing
 
