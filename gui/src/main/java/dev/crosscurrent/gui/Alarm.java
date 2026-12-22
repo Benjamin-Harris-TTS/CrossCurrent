@@ -11,7 +11,7 @@ import java.util.function.Supplier;
  * <p>Yellow bar: two high beeps with a double yellow flash, more and more often as the time runs out.
  * <br>Red bar: the same beeps with a double red flash, over a steady tone that never stops.
  *
- * <p>The sounds themselves are made in DoubleSounds.
+ * <p>The sounds themselves are made in Tones.
  */
 final class Alarm {
     /** The bar turns yellow, and the beeps start, at this share of the watchdog's time. */
@@ -36,8 +36,8 @@ final class Alarm {
     static final int BUFFER_PIECES = 5;
     private static final int TRY_AGAIN_PIECES = 25;
 
-    private final double[] warning = DoubleSounds.warning();
-    private final double[] alarm = DoubleSounds.alarm();
+    private final double[] warning = Tones.beeps();
+    private final double[] alarm = Tones.alarm();
     private final Supplier<Output> open;
     private final Consumer<CueColor> beeps;
     private double level;

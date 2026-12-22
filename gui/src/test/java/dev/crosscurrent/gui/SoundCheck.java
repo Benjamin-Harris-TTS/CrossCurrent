@@ -1,7 +1,6 @@
 package dev.crosscurrent.gui;
 
 import dev.crosscurrent.link.ClusterSnapshot;
-import dev.crosscurrent.link.ClusterSnapshot.Cue;
 import dev.crosscurrent.link.ClusterSnapshot.CueColor;
 import java.lang.reflect.InvocationTargetException;
 import java.util.Arrays;
@@ -11,73 +10,85 @@ import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
 import javax.swing.SwingUtilities;
 
-/** Checks the flashes and beeps without needing a screen or speakers. Run by SimulationCheck. */
-public final class CueCheck {
-    private CueCheck() {}
+/** Checks the flashes, beeps and chimes without needing a screen or speakers. Run by SimulationCheck. */
+public final class SoundCheck {
+    private SoundCheck() {}
 
     public static void run() {
-        singlesOnlyLightTheBar();
+        chimesForGoodAndBadNews();
         neverTooFast();
         alarmNeverStopsUntilItsOver();
         beepsSpeedUpUntilTheAlarm();
-        check(Cues.flashes(new Cue(1, CueColor.RED, 2)) == 2 && Cues.flashes(new Cue(1, CueColor.RED, 1_000_000)) == 3);
 
-        int lastPitch = 0;
-        for (CueColor color : CueColor.values()) {
-            double[] beep = Sounds.beep(color);
-            // Red is the lowest and green the highest, so they can be told apart by ear.
-            check(pitch(beep) > lastPitch * 1.3);
-            lastPitch = pitch(beep);
-            for (double[] sound : List.of(beep, DoubleSounds.of(color))) {
-                // It starts right with the flash, isn't too loud, and doesn't click at the start or end.
-                check(loudest(sound, 0, 0.015) > 0.1 && loudest(sound, 0, 9) < 0.5);
-                check(Math.abs(sound[0]) < 0.01 && Math.abs(sound[sound.length - 1]) < 0.01);
+        for (Tones tone : Tones.values()) {
+            double[] sound = tone.make();
+            // It starts right with the flash, isn't too loud, and doesn't click at the start or end.
+            check(loudest(sound, 0, 0.015) > 0.1 && loudest(sound, 0, 9) < 0.5);
+            check(Math.abs(sound[0]) < 0.01 && Math.abs(sound[sound.length - 1]) < 0.01);
+        }
+        // The chimes are struck twice, and fade after each strike. Green stays the same and red drops.
+        double again = Tones.CHIME_GAP;
+        for (Tones tone : new Tones[] {Tones.GREEN_CHIME, Tones.RED_CHIME}) {
+            double[] chime = tone.make();
+            for (double strike : new double[] {0, again}) {
+                check(loudness(chime, strike + 0.02, strike + 0.07) > 4 * loudness(chime, strike + again - 0.06, strike + again - 0.01));
             }
+            check(loudness(chime, again + 1.2, again + 1.29) < 0.002);
+            boolean green = tone == Tones.GREEN_CHIME;
+            check(Math.abs(pitch(chime, 0.02, 0.4) - (green ? Tones.CHIME_PITCH : Tones.RED_CHIME_HIGH)) < 10);
+            check(Math.abs(pitch(chime, again + 0.02, again + 0.4) - (green ? Tones.CHIME_PITCH : Tones.RED_CHIME_LOW)) < 10);
         }
+    }
 
-        // The chime is struck twice, and fades after each strike.
-        double[] chime = DoubleSounds.of(CueColor.GREEN);
-        double again = DoubleSounds.CHIME_GAP;
-        check(Math.abs(pitch(Arrays.copyOf(chime, chime.length / 4)) - DoubleSounds.CHIME_PITCH) < 10);
-        for (double strike : new double[] {0, again}) {
-            check(loudness(chime, strike + 0.02, strike + 0.07) > 5 * loudness(chime, strike + again - 0.06, strike + again - 0.01));
+    /** Data with one entry for each machine: how long it hasn't replied. */
+    private static ClusterSnapshot machines(double... silent) {
+        List<ClusterSnapshot.Machine> machines = new java.util.ArrayList<>();
+        for (int i = 0; i < silent.length; i++) {
+            double[] none = {};
+            machines.add(new ClusterSnapshot.Machine("vm-" + i, "", silent[i] < 10, silent[i], true, 0, 0, 0, 0, 0, none, none, none, none));
         }
-        check(loudness(chime, again + 1.2, again + 1.29) < 0.002);
+        return new ClusterSnapshot("", 10, machines, List.of(), List.of(), List.of(), List.of(), List.of(), null);
+    }
+
+    private static void chimesForGoodAndBadNews() {
+        StringBuilder heard = new StringBuilder();
+        Chimes chimes = new Chimes(() -> heard.append("G"), () -> heard.append("R"));
+        java.util.function.BiConsumer<String, Runnable> expect = (wanted, run) -> {
+            heard.setLength(0);
+            run.run();
+            if (!heard.toString().equals(wanted)) throw new AssertionError("expected " + wanted + " but heard " + heard);
+        };
+        // Quiet until the window is open. Then green for starting, and not again when it connects right after.
+        expect.accept("", () -> chimes.update(null, 99));
+        expect.accept("G", () -> chimes.start(100));
+        expect.accept("", () -> chimes.update(null, 101));
+        expect.accept("", () -> chimes.update(machines(0, 0, 0), 102));
+        expect.accept("", () -> chimes.update(machines(0, 4, 0), 110)); // only late
+        expect.accept("", () -> chimes.update(machines(0, 0, 0), 111));
+        // Green when a machine comes back after the red alarm, for each one, but not when it's removed.
+        expect.accept("", () -> chimes.update(machines(0, 10, 12), 120));
+        expect.accept("G", () -> chimes.update(machines(0, 0, 13), 121));
+        expect.accept("", () -> chimes.update(machines(0, 0, 14), 122));
+        expect.accept("G", () -> chimes.update(machines(0, 0, 0), 123));
+        expect.accept("", () -> chimes.update(machines(0, 0, 11), 130));
+        expect.accept("", () -> chimes.update(machines(0, 0), 131));
+        expect.accept("", () -> chimes.update(machines(0, 0, 0), 132));
+        // Red right when the connection is lost, then every 5 seconds, and green when it's back.
+        expect.accept("R", () -> chimes.update(null, 200));
+        expect.accept("", () -> chimes.update(null, 204.9));
+        expect.accept("R", () -> chimes.update(null, 205));
+        expect.accept("R", () -> chimes.update(null, 210.1));
+        expect.accept("G", () -> chimes.update(machines(0), 212));
+        expect.accept("R", () -> chimes.update(null, 212.5));
+        // Started with nothing to connect to: green, then red after a moment, then green once it's there.
+        Chimes alone = new Chimes(() -> heard.append("G"), () -> heard.append("R"));
+        expect.accept("G", () -> alone.start(0));
+        expect.accept("", () -> alone.update(null, 4.9));
+        expect.accept("RR", () -> { alone.update(null, 5); alone.update(null, 10); });
+        expect.accept("G", () -> alone.update(machines(0), 11));
     }
 
     private record Change(long at, CueColor color) {}
-
-    /** Singles never light the window, and every one gets its own flash in the bar right away, however many there are. */
-    private static void singlesOnlyLightTheBar() {
-        List<CueColor> bar = new CopyOnWriteArrayList<>();
-        AtomicReference<CueColor> lit = new AtomicReference<>();
-        AtomicInteger beeps = new AtomicInteger();
-        AtomicReference<Cues> cues = new AtomicReference<>();
-        try {
-            SwingUtilities.invokeAndWait(() -> cues.set(new Cues(color -> {
-                lit.set(color);
-                if (color != null) bar.add(color);
-            }, color -> check(false), cue -> beeps.incrementAndGet())));
-            for (int i = 1; i <= 15; i++) {
-                int number = i;
-                SwingUtilities.invokeAndWait(() -> {
-                    cues.get().play(new Cue(number, CueColor.YELLOW, 1));
-                    check(lit.get() == CueColor.YELLOW && bar.size() == number && beeps.get() == number);
-                });
-                Thread.sleep(200);
-                check(lit.get() == null);
-            }
-            // Three at the very same moment are all seen, one after the other.
-            bar.clear();
-            SwingUtilities.invokeAndWait(() -> {
-                for (CueColor color : CueColor.values()) cues.get().play(new Cue(20, color, 1));
-            });
-            Thread.sleep(500);
-            check(bar.equals(List.of(CueColor.values())) && lit.get() == null && beeps.get() == 18);
-        } catch (InterruptedException | InvocationTargetException e) {
-            throw new IllegalStateException(e);
-        }
-    }
 
     /** What the GUI would sound for this data: red, yellow, or null for nothing. */
     public static CueColor alarmFor(ClusterSnapshot snapshot) {
@@ -147,17 +158,17 @@ public final class CueCheck {
             check(sound.length / Sounds.RATE > 4.9 && sound.length / Sounds.RATE < 5.3);
             for (double t = 0.02; t < 4.9; t += 0.02) check(loudness(sound, t, t + 0.02) > 0.03);
             for (double round = 0; round < 4; round += 2) {
-                for (double beep : new double[] {0, DoubleSounds.BEEP_ON + DoubleSounds.BEEP_OFF}) {
+                for (double beep : new double[] {0, Tones.BEEP_ON + Tones.BEEP_OFF}) {
                     check(loudness(sound, round + beep + 0.01, round + beep + 0.05) > 3 * loudness(sound, round + 1.5, round + 1.9));
                 }
             }
             // Between the beeps and after them there's only the steady tone: these beeps don't ring like the chime.
             double quiet = loudness(sound, 1.5, 1.9);
-            check(loudness(sound, DoubleSounds.BEEP_ON + 0.005, DoubleSounds.BEEP_ON + 0.065) < quiet * 1.1);
+            check(loudness(sound, Tones.BEEP_ON + 0.005, Tones.BEEP_ON + 0.065) < quiet * 1.1);
             check(loudness(sound, 0.26, 0.4) < quiet * 1.1);
             double jump = 0;
             for (int i = 1; i < sound.length; i++) jump = Math.max(jump, Math.abs(sound[i] - sound[i - 1]));
-            double[] once = DoubleSounds.alarm();
+            double[] once = Tones.alarm();
             double normal = 0;
             for (int i = 1; i < once.length; i++) normal = Math.max(normal, Math.abs(once[i] - once[i - 1]));
             check(jump < normal * 1.05); // no clicks where the round starts again
@@ -249,27 +260,21 @@ public final class CueCheck {
     }
 
     /**
-     * A storm of doubles, one every tenth of a second. Each one has to beep and light the window at once,
-     * without more than three flashes or color changes in any second.
+     * A storm of flashes, one every tenth of a second. Each one has to light the window at once, without more than three flashes or color changes in any second.
      */
     private static void neverTooFast() {
         List<Change> changes = new CopyOnWriteArrayList<>();
-        AtomicInteger beeps = new AtomicInteger();
         AtomicReference<CueColor> lit = new AtomicReference<>();
-        AtomicReference<Cues> cues = new AtomicReference<>();
+        AtomicReference<Flashes> flashes = new AtomicReference<>();
         try {
-            SwingUtilities.invokeAndWait(() -> cues.set(new Cues(color -> check(false), color -> {
+            SwingUtilities.invokeAndWait(() -> flashes.set(new Flashes(color -> {
                 lit.set(color);
                 if (color != null) changes.add(new Change(System.nanoTime() / 1_000_000, color));
-            }, cue -> beeps.incrementAndGet())));
+            })));
             CueColor[] storm = {CueColor.YELLOW, CueColor.GREEN, CueColor.YELLOW, CueColor.GREEN};
             for (int i = 0; i < 30; i++) {
                 CueColor color = i == 15 ? CueColor.RED : storm[i % 4];
-                int number = i + 1;
-                SwingUtilities.invokeAndWait(() -> {
-                    cues.get().play(new Cue(number, color, 2));
-                    check(beeps.get() == number);
-                });
+                SwingUtilities.invokeAndWait(() -> flashes.get().flash(color));
                 Thread.sleep(5);
                 if (i > 3) check(lit.get() != null);
                 if (i >= 15) check(lit.get() == CueColor.RED);
@@ -283,11 +288,11 @@ public final class CueCheck {
             for (int wait = 0; wait <= 400; wait += 50) {
                 changes.clear();
                 for (int i = 0; i < 2; i++) {
-                    SwingUtilities.invokeAndWait(() -> cues.get().play(new Cue(50, CueColor.YELLOW, 2)));
+                    SwingUtilities.invokeAndWait(() -> flashes.get().flash(CueColor.YELLOW));
                     Thread.sleep(60);
                 }
                 Thread.sleep(wait);
-                SwingUtilities.invokeAndWait(() -> cues.get().play(new Cue(51, CueColor.RED, 2)));
+                SwingUtilities.invokeAndWait(() -> flashes.get().flash(CueColor.RED));
                 Thread.sleep(1100);
                 check(changes.stream().anyMatch(c -> c.color == CueColor.RED));
                 Thread.sleep(1500);
@@ -297,7 +302,7 @@ public final class CueCheck {
 
             // When it's calm, it flashes twice, close together.
             changes.clear();
-            SwingUtilities.invokeAndWait(() -> cues.get().play(new Cue(41, CueColor.RED, 2)));
+            SwingUtilities.invokeAndWait(() -> flashes.get().flash(CueColor.RED));
             Thread.sleep(800);
             check(changes.size() == 2 && changes.get(1).at - changes.get(0).at < 220 && lit.get() == null);
         } catch (InterruptedException | InvocationTargetException e) {
@@ -321,10 +326,10 @@ public final class CueCheck {
     }
 
     /** Counts how often the wave goes from below zero to above it each second. */
-    private static int pitch(double[] sound) {
+    private static double pitch(double[] sound, double from, double to) {
         int count = 0;
-        for (int i = 1; i < sound.length; i++) if (sound[i - 1] < 0 && sound[i] >= 0) count++;
-        return (int) (count * Sounds.RATE / sound.length);
+        for (int i = (int) (from * Sounds.RATE); i < to * Sounds.RATE; i++) if (sound[i - 1] < 0 && sound[i] >= 0) count++;
+        return count / (to - from);
     }
 
     private static void check(boolean condition) {

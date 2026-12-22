@@ -34,8 +34,8 @@ public record ClusterSnapshot(
     /** The id only ever goes up, so the log view can tell which lines are new. */
     public record LogLine(long id, String text, boolean warning) {}
 
-    /** Tells the GUI to flash and beep, to get the owner's attention. */
-    public record Cue(long id, CueColor color, int flashes) {}
+    /** Asks the GUI to flash and sound once, to test it. */
+    public record Cue(long id, CueColor color) {}
 
     /** Most serious first. */
     public enum CueColor { RED, YELLOW, GREEN }

@@ -28,7 +28,7 @@ public final class NetworkSource implements ClusterSource {
     private final BlockingQueue<String> outgoing = new LinkedBlockingQueue<>();
     private long nextLogId;
     private volatile ClusterSnapshot latest;
-    private volatile Consumer<ClusterSnapshot.Cue> cueListener = cue -> { };
+    private volatile Consumer<ClusterSnapshot> listener = snapshot -> { };
 
     public NetworkSource(int port) {
         this.port = port;
@@ -56,6 +56,7 @@ public final class NetworkSource implements ClusterSource {
                 // Not running, closed, or went silent. Blank the window and try again.
             }
             latest = null;
+            listener.accept(null);
             try {
                 Thread.sleep(RETRY_MILLIS);
             } catch (InterruptedException e) {
@@ -73,7 +74,7 @@ public final class NetworkSource implements ClusterSource {
             while (log.size() > MAX_LOG) log.removeFirst();
         }
         latest = snapshot;
-        snapshot.newCues().forEach(cueListener);
+        listener.accept(snapshot);
     }
 
     private void sendCommands(Socket socket) {
@@ -108,8 +109,8 @@ public final class NetworkSource implements ClusterSource {
     }
 
     @Override
-    public void onCue(Consumer<ClusterSnapshot.Cue> listener) {
-        cueListener = listener;
+    public void onUpdate(Consumer<ClusterSnapshot> listener) {
+        this.listener = listener;
     }
 
     @Override

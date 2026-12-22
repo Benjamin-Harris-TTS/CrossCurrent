@@ -11,8 +11,11 @@ public interface ClusterSource {
     /** Log lines received so far, oldest first. They stay after a disconnect. */
     List<ClusterSnapshot.LogLine> log();
 
-    /** Calls this for every cue as soon as it arrives. It can be on any thread. */
-    void onCue(Consumer<ClusterSnapshot.Cue> listener);
+    /**
+     * Calls this with all new data as soon as it arrives, and with null when the connection is lost or
+     * can't be made. It can be on any thread.
+     */
+    void onUpdate(Consumer<ClusterSnapshot> listener);
 
     /** Sends a command. Its output comes back in the log. */
     void execute(String command);

@@ -29,7 +29,7 @@ final class Toggle extends JToggleButton {
     @Override
     protected void paintComponent(Graphics graphics) {
         Graphics2D g = TitledPanel.smooth(graphics);
-        Theme.Palette c = Theme.colors(this);
+        Theme.Palette c = Theme.colors();
         g.setFont(getFont());
         FontMetrics fm = g.getFontMetrics();
         int baseline = (getHeight() + fm.getAscent() - fm.getDescent()) / 2;

@@ -30,10 +30,10 @@ All in `src/main/java/dev/crosscurrent/`:
 | Panels, columns, sizes and layout | `gui/MainWindow.java` |
 | The command box and suggestions popup | `gui/CommandBox.java` |
 | How table cells, graphs and bars are drawn | `gui/StripedTable.java` |
-| The red, yellow and green flashes | Timing in `gui/BarFlashes.java` (single) and `gui/Cues.java` (double), colors in `gui/Theme.java` |
-| The beeps for single flashes | `gui/Sounds.java` |
-| The sounds for double flashes and the alarm | `gui/DoubleSounds.java` |
-| When the alarm starts and stops | `gui/Alarm.java` |
+| When the chimes sound | `gui/Chimes.java` |
+| The yellow beeps and red alarm | `gui/Alarm.java` |
+| How every sound is made | `gui/Tones.java` |
+| The red, yellow and green flashes | Timing in `gui/Flashes.java`, colors in `gui/Theme.java` |
 | How the GUI connects | `gui/NetworkSource.java` |
 | What data the GUI can show | `link/ClusterSnapshot.java`, and how it's sent in `link/Wire.java` |
 | The simulator's window | `sim/ControlWindow.java` |
@@ -41,29 +41,22 @@ All in `src/main/java/dev/crosscurrent/`:
 
 `gui` never uses anything from `sim`, so the whole `sim` folder can be deleted once the master exists.
 
-## Flashes
+## Sounds and flashes
 
-The simulator, and later the master, tells the GUI when to flash and beep. A single flash is everyday news, so it only lights the bar at the top:
+Every sound comes with a double flash of the whole window in its color:
 
-| Flash | When |
-|---|---|
-| Green | A command given to a worker is completely done (drain, resume, move, restart) |
-| Yellow | A lease started renewing or moving |
-| Red | Leases expired |
-
-Commands that only show something, like `/workers list`, don't flash. A command that fails doesn't either, and says so in the log.
-
-A double flash lights the whole window. They follow the watchdog bars, for as long as any machine isn't replying:
-
-| Double | When | Sound |
+| Color | When | Sound |
 |---|---|---|
-| Yellow | A bar is yellow: 3 to 10 seconds without a reply | Two high beeps, from every 1.6 seconds to every 0.4 seconds as the time runs out |
-| Red | A bar is red: the watchdog triggered at 10 seconds | The same beeps every 2 seconds, over a steady tone that never stops |
-| Green | Not linked to anything yet | An old car chime |
+| Green | The GUI starts, it connects, or a machine is back after the red alarm | A chime, "ding, ding" |
+| Yellow | A watchdog bar is yellow: 3 to 10 seconds without a reply | Two high beeps, from every 1.6 seconds to every 0.4 seconds as the time runs out |
+| Red | A watchdog bar is red: the watchdog triggered at 10 seconds | The same beeps every 2 seconds, over a steady tone that never stops |
+| Red | The GUI isn't connected | A chime that drops from a high to a low note, every 5 seconds |
 
-It stops when every machine replies again or is removed. The Sound and Flashes switches turn off their own part. The GUI works this out itself from the time since each machine's last reply, so the master doesn't have to send anything extra. The simulator has buttons to test them all.
+After starting, the GUI gets 5 seconds to connect before the first red chime. If it connects within 3 seconds, starting and connecting share one green chime.
 
-Every cue beeps and lights up right away. There is no limit on the bar, because it's small. Keep it under 64 pixels tall. When doubles come faster than three flashes a second, the window stays lit in the most serious color instead of flickering, because fast full-screen flashing can cause seizures. Keep that limit.
+The GUI works all of this out itself from the data, so the master doesn't have to send anything extra. The Sound and Flashes switches turn off their own part. The simulator has a button to test each color.
+
+When flashes come faster than three a second, the window stays lit in the most serious color instead of flickering, because fast full-screen flashing can cause seizures. Keep that limit.
 
 ## Version number
 

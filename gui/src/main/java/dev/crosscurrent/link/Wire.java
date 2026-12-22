@@ -17,7 +17,7 @@ import java.util.Map;
  */
 public final class Wire {
     public static final int PORT = 25590;
-    public static final int HEADER = 0x43433032; // "CC02": change the number when the format changes
+    public static final int HEADER = 0x43433033; // "CC03": change the number when the format changes
     private static final int MAX_ITEMS = 100_000;
 
     private Wire() {}
@@ -80,7 +80,6 @@ public final class Wire {
         writeList(out, s.newCues(), c -> {
             out.writeLong(c.id());
             out.writeByte(c.color().ordinal());
-            out.writeInt(c.flashes());
         });
         writeList(out, s.commands().patterns(), out::writeUTF);
         writeList(out, List.copyOf(s.commands().options().entrySet()), e -> {
@@ -107,7 +106,7 @@ public final class Wire {
         List<ClusterSnapshot.LogLine> log = readList(in, () -> new ClusterSnapshot.LogLine(
                 in.readLong(), in.readUTF(), in.readBoolean()));
         List<ClusterSnapshot.Cue> cues = readList(in, () -> new ClusterSnapshot.Cue(
-                in.readLong(), readColor(in), in.readInt()));
+                in.readLong(), readColor(in)));
         List<String> patterns = readList(in, in::readUTF);
         Map<String, List<String>> options = new LinkedHashMap<>();
         int count = readCount(in);

@@ -10,7 +10,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.prefs.Preferences;
-import javax.swing.JComponent;
 import javax.swing.JLabel;
 import javax.swing.JList;
 import javax.swing.JPanel;
@@ -49,9 +48,6 @@ public final class Theme {
             CueColor.RED, flash(0xFF4D42, 0xFF6A60, 0xE03A30),
             CueColor.YELLOW, flash(0xFFD21F, 0xFFDC50, 0xE6BA00),
             CueColor.GREEN, flash(0x2ECC5A, 0x55D97B, 0x22B04B));
-
-    /** Set on a part of the window that has its own colors for now. */
-    private static final String OWN_COLORS = "crosscurrent.colors";
 
     private static boolean dark;
     private static Palette flashing;
@@ -121,14 +117,6 @@ public final class Theme {
         return flashing != null ? flashing : dark ? DARK : LIGHT;
     }
 
-    /** The colors for this component, which are different while the bar it's in is flashing. */
-    static Palette colors(Component component) {
-        for (Component c = component; c != null; c = c.getParent()) {
-            if (c instanceof JComponent part && part.getClientProperty(OWN_COLORS) instanceof Palette own) return own;
-        }
-        return colors();
-    }
-
     public static Font mono(float size) {
         return new Font(monoFamily, Font.PLAIN, Math.round(size));
     }
@@ -146,18 +134,12 @@ public final class Theme {
         window.repaint();
     }
 
-    /** The same for one part of the window, while the rest keeps its colors. */
-    static void flashOnly(CueColor color, JComponent part) {
-        part.putClientProperty(OWN_COLORS, color == null ? null : FLASHES.get(color));
-        recolor(part);
-    }
-
     /**
      * Gives every component the current colors without rebuilding it, so typing, scrolling and
      * selections aren't disturbed.
      */
     private static void recolor(Component component) {
-        Palette c = colors(component);
+        Palette c = colors();
         boolean list = component instanceof JTable || component instanceof JList || component instanceof JViewport
                 || component instanceof JScrollPane;
         // These color types let dark mode replace them again later.

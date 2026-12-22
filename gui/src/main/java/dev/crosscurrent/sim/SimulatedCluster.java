@@ -334,8 +334,6 @@ public final class SimulatedCluster {
     private final Deque<ClusterSnapshot.Cue> cues = new ArrayDeque<>();
     private long nextLogId;
     private long latestCue;
-    private boolean leasesStarted;
-    private boolean leasesExpired;
     /** Commands the workers are still busy with. */
     private final List<Running> runningCommands = new ArrayList<>();
     private double sinceHistory;
@@ -433,21 +431,9 @@ public final class SimulatedCluster {
         }
     }
 
-    /**
-     * One flash for each kind of lease news, sent the moment it happens: yellow when leases start
-     * renewing or moving, and red when leases expire. Leases that change at the very same moment share
-     * one flash. Green is for commands, see stepCommands.
-     */
-    private void leaseCues() {
-        if (leasesExpired) cue(ClusterSnapshot.CueColor.RED, 1);
-        if (leasesStarted) cue(ClusterSnapshot.CueColor.YELLOW, 1);
-        leasesExpired = false;
-        leasesStarted = false;
-    }
-
-    /** Makes every connected GUI flash and beep. */
-    public synchronized void cue(ClusterSnapshot.CueColor color, int flashes) {
-        cues.addLast(new ClusterSnapshot.Cue(++latestCue, color, flashes));
+    /** Makes every connected GUI flash and sound once, to test it. */
+    public synchronized void cue(ClusterSnapshot.CueColor color) {
+        cues.addLast(new ClusterSnapshot.Cue(++latestCue, color));
         while (cues.size() > 20) cues.removeFirst();
         notifyAll();
     }
@@ -933,7 +919,6 @@ public final class SimulatedCluster {
         stepPlayers();
         enforcePlayers();
         for (MachineState m : machines) if (m.powered) updateUsage(m);
-        leaseCues();
         stepCommands();
         sinceHistory += STEP;
         if (sinceHistory >= 1) {
@@ -1018,7 +1003,6 @@ public final class SimulatedCluster {
         triggers.addFirst(new ClusterSnapshot.Trigger(now(), m.name, m.powered ? "Frozen for 10s" : "No reply for 10s"));
         while (triggers.size() > 50) triggers.removeLast();
         untilReassign = 1;
-        if (expired > 0) leasesExpired = true;
         if (m.powered && !m.manual.containsKey(Knob.WATCHDOG)) {
             m.recoverIn = RESTART_SECONDS;
             note(false, "Restarting " + m.name + " after the freeze", "Restarting %d machines after the freeze", 0);
@@ -1042,7 +1026,6 @@ public final class SimulatedCluster {
             if (r.lease == Lease.HEALTHY && random.nextDouble() < renewChance) {
                 r.lease = Lease.RENEWING;
                 r.leaseTimer = 1;
-                leasesStarted = true;
                 info("Lease " + r.name + " renewed (v" + r.version + ", 10s)");
             } else if (r.lease == Lease.RENEWING && r.leaseTimer <= 0) {
                 r.lease = Lease.HEALTHY;
@@ -1366,7 +1349,6 @@ public final class SimulatedCluster {
             r.target = to;
             cost += r.cost();
         }
-        leasesStarted = true;
         // Keep the totals right without adding everything up again.
         from.expected -= cost;
         to.expected += cost;
@@ -1585,7 +1567,7 @@ public final class SimulatedCluster {
         stepCommands();
     }
 
-    /** A green flash for every worker command, the moment it's completely done. */
+    /** Says in the log when a worker command is completely done, or can't be. */
     private void stepCommands() {
         for (Iterator<Running> all = runningCommands.iterator(); all.hasNext(); ) {
             Running r = all.next();
@@ -1593,7 +1575,6 @@ public final class SimulatedCluster {
                 warn("Not completed: " + r.command);
             } else if (r.done.getAsBoolean()) {
                 info("Completed: " + r.command);
-                cue(ClusterSnapshot.CueColor.GREEN, 1);
             } else {
                 continue;
             }
@@ -1668,7 +1649,6 @@ public final class SimulatedCluster {
                 else if (r.lease == Lease.EXPIRED || !r.owner.machine.up()) warn(r.name + " is waiting for a new owner");
                 else {
                     beginMove(List.of(r), r.owner, w);
-                    leaseCues();
                     track(typed, () -> r.owner == w,
                             () -> r.owner != w && r.target != w || !regions.contains(r));
                 }

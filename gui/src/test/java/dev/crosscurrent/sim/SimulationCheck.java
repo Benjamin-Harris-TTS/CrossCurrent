@@ -1,6 +1,6 @@
 package dev.crosscurrent.sim;
 
-import dev.crosscurrent.gui.CueCheck;
+import dev.crosscurrent.gui.SoundCheck;
 import dev.crosscurrent.gui.NetworkSource;
 import dev.crosscurrent.link.ClusterSnapshot;
 import java.util.List;
@@ -30,11 +30,10 @@ final class SimulationCheck {
         new SimulationCheck().totalLoadOnlyChangesPing();
         new SimulationCheck().everyNumberCanBeHeldAndReleased();
         new SimulationCheck().survivesRandomUse();
-        CueCheck.run();
-        new SimulationCheck().singleFlashesFollowTheLeases();
-        new SimulationCheck().greenMeansAWorkerCommandIsDone();
+        SoundCheck.run();
+        new SimulationCheck().logSaysWhenCommandsAreDone();
         new SimulationCheck().alarmFollowsTheWatchdog();
-        new SimulationCheck().cuesReachTheGuiOnce();
+        new SimulationCheck().testButtonsReachTheGuiOnce();
         new SimulationCheck().guiReadsTheSimulatorAndGoesBlankWithoutIt();
         System.out.println("Simulation checks passed");
     }
@@ -513,84 +512,53 @@ assertTrue(cluster.snapshot(-1).workers().stream().allMatch(w -> w.leases() > 11
         assertTrue(cluster.snapshot(-1).workers().stream().allMatch(w -> w.mspt() < 45));
     }
 
-    /** Yellow the moment a lease starts renewing or moving, red when some expire, and no green without a command. */
-    void singleFlashesFollowTheLeases() {
-        int yellow = 0;
-        int red = 0;
-        for (int i = 0; i < 1200; i++) {
-            if (i == 400) cluster.set("worker-a", SimulatedCluster.Knob.LOAD, 120.0);
-            if (i == 800) cluster.setScenario(SimulatedCluster.Scenario.MACHINE_FAILURE);
-            long log = cluster.snapshot(-1).newLog().stream().mapToLong(ClusterSnapshot.LogLine::id).max().orElseThrow();
-            long cue = cluster.latestCue();
-            cluster.step();
-            ClusterSnapshot now = cluster.snapshot(log, cue);
-            List<ClusterSnapshot.CueColor> colors = now.newCues().stream().map(ClusterSnapshot.Cue::color).toList();
-            assertTrue(now.newCues().stream().allMatch(c -> c.flashes() == 1));
-            boolean started = now.newLog().stream().anyMatch(l -> l.text().contains(" renewed (") || l.text().contains("Moving "));
-            boolean expired = now.newLog().stream().anyMatch(l -> l.text().contains("leases expired"));
-            assertEquals(started, colors.contains(ClusterSnapshot.CueColor.YELLOW));
-            assertEquals(expired, colors.contains(ClusterSnapshot.CueColor.RED));
-            assertTrue(!colors.contains(ClusterSnapshot.CueColor.GREEN));
-            if (started) yellow++;
-            if (expired) red++;
-        }
-        System.out.printf("Flashes in 5 minutes: %d yellow, %d red%n", yellow, red);
-        assertTrue(yellow > 50 && red == 1);
-    }
-
-    /** How many green flashes a command gives, right away and within the given time. */
-    private int greens(String command, double seconds) {
-        long before = cluster.latestCue();
-        cluster.execute(command);
-        List<ClusterSnapshot.Cue> seen = new java.util.ArrayList<>(cluster.snapshot(-1, before).newCues());
-        for (int i = 0; i < seconds * 4; i++) {
-            long last = cluster.latestCue();
-            cluster.step();
-            seen.addAll(cluster.snapshot(-1, last).newCues());
-        }
-        return (int) seen.stream().filter(c -> c.color() == ClusterSnapshot.CueColor.GREEN && c.flashes() == 1).count();
-    }
-
-    /** Green once a worker command is really done: not when it starts, not when it fails, and not for lists and info. */
-    void greenMeansAWorkerCommandIsDone() {
+    /** The log says when a worker command is really done: not when it starts, and not when it fails. */
+    void logSaysWhenCommandsAreDone() {
         run(5);
-        assertEquals(0, greens("/help", 1));
-        assertEquals(0, greens("/workers list", 1));
-        assertEquals(0, greens("/workers nonsense", 1));
-        assertEquals(0, greens("/machine restart vm-worker-a", 1)); // has to be drained first
+        for (String quiet : List.of("/help", "/workers list", "/workers nonsense", "/machine restart vm-worker-a")) cluster.execute(quiet);
+        run(1);
+        assertTrue(!logged("ompleted: "));
 
-        assertEquals(0, greens("/workers drain worker-a", 0.5));
-        assertTrue(worker("Worker A").leases() > 0 && !logged("Completed: /workers drain worker-a"));
-        assertEquals(1, greens("/help", 30));
+        cluster.execute("/workers drain worker-a");
+        run(0.5);
+        assertTrue(worker("Worker A").leases() > 0 && !logged("ompleted: "));
+        run(30);
         assertTrue(worker("Worker A").leases() == 0 && logged("Completed: /workers drain worker-a"));
-        assertEquals(0, greens("/machine restart vm-worker-a", 2));
-        assertEquals(1, greens("/help", 10));
+        cluster.execute("/machine restart vm-worker-a");
+        run(2);
+        assertTrue(!logged("Completed: /machine restart vm-worker-a"));
+        run(10);
         assertTrue(logged("Completed: /machine restart vm-worker-a"));
-        assertEquals(1, greens("/workers resume worker-a", 0));
+        cluster.execute("/workers resume worker-a");
+        assertTrue(logged("Completed: /workers resume worker-a"));
         run(60);
 
         String region = cluster.snapshot(-1).commands().options().get("<region>").stream().filter(r -> {
             cluster.execute("/region info " + r);
-            return logged("  " + r + ":") && cluster.snapshot(-1).newLog().stream()
+            return cluster.snapshot(-1).newLog().stream()
                     .anyMatch(l -> l.text().contains("  " + r + ":") && l.text().contains("Worker B") && l.text().endsWith("healthy"));
         }).findFirst().orElseThrow();
-        assertEquals(0, greens("/region move " + region + " worker-c", 1));
-        assertEquals(1, greens("/help", 3));
+        cluster.execute("/region move " + region + " worker-c");
+        run(1);
+        assertTrue(!logged("Completed: /region move"));
+        run(3);
         assertTrue(logged("Completed: /region move " + region + " worker-c"));
 
-        // The worker dies halfway, so there's a warning and no green.
-        assertEquals(0, greens("/workers drain worker-d", 0.5));
+        // The worker dies halfway.
+        cluster.execute("/workers drain worker-d");
+        run(0.5);
         cluster.setPower("worker-d", false);
-        assertEquals(0, greens("/help", 30));
+        run(30);
         assertTrue(logged("Not completed: /workers drain worker-d"));
-        assertEquals(0, greens("/workers resume worker-d", 1)); // it's offline
+        cluster.execute("/workers resume worker-d"); // it's offline
+        assertTrue(!logged("Completed: /workers resume worker-d"));
     }
 
     private static final ClusterSnapshot.CueColor RED = ClusterSnapshot.CueColor.RED;
     private static final ClusterSnapshot.CueColor YELLOW = ClusterSnapshot.CueColor.YELLOW;
 
     private ClusterSnapshot.CueColor alarm() {
-        return CueCheck.alarmFor(cluster.snapshot(-1));
+        return SoundCheck.alarmFor(cluster.snapshot(-1));
     }
 
     /** Yellow from 3 seconds without a reply, red from the moment of the watchdog, and quiet when it's back. */
@@ -626,27 +594,36 @@ assertTrue(cluster.snapshot(-1).workers().stream().allMatch(w -> w.leases() > 11
             cluster.step();
             assertTrue(alarm() != RED);
         }
-        assertTrue(CueCheck.alarmFor(null) == null);
+        assertTrue(SoundCheck.alarmFor(null) == null);
     }
 
-    void cuesReachTheGuiOnce() throws Exception {
-        cluster.cue(ClusterSnapshot.CueColor.RED, 2); // before the GUI opens, so it must not arrive
+    /** Nothing makes the GUI flash by itself except the test buttons: the rest it works out from the data. */
+    void testButtonsReachTheGuiOnce() throws Exception {
+        for (int i = 0; i < 1200; i++) {
+            if (i == 400) cluster.set("worker-a", SimulatedCluster.Knob.LOAD, 120.0);
+            if (i == 800) cluster.setScenario(SimulatedCluster.Scenario.MACHINE_FAILURE);
+            cluster.step();
+        }
+        assertTrue(cluster.latestCue() == 0);
+        cluster.cue(RED); // before the GUI opens, so it must not arrive
         try (SimulatorServer server = new SimulatorServer(cluster, 0)) {
             NetworkSource gui = new NetworkSource(server.port());
-            List<String> heard = new java.util.concurrent.CopyOnWriteArrayList<>();
-            gui.onCue(cue -> heard.add(cue.color() + " " + cue.flashes()));
+            List<ClusterSnapshot.CueColor> heard = new java.util.concurrent.CopyOnWriteArrayList<>();
+            gui.onUpdate(s -> {
+                if (s != null) s.newCues().forEach(cue -> heard.add(cue.color()));
+            });
             gui.start();
             waitFor(() -> gui.snapshot() != null);
             long start = System.nanoTime();
-            cluster.cue(ClusterSnapshot.CueColor.GREEN, 1);
+            cluster.cue(ClusterSnapshot.CueColor.GREEN);
             while (heard.isEmpty() && System.nanoTime() - start < 3e9) Thread.sleep(2);
             double millis = (System.nanoTime() - start) / 1e6;
-            System.out.printf("A flash reaches the GUI in %.0f ms%n", millis);
+            System.out.printf("A test flash reaches the GUI in %.0f ms%n", millis);
             assertTrue(millis < 150);
-            cluster.cue(ClusterSnapshot.CueColor.YELLOW, 2);
-            cluster.cue(ClusterSnapshot.CueColor.RED, 1);
+            cluster.cue(YELLOW);
+            cluster.cue(RED);
             Thread.sleep(900);
-            assertEquals(List.of("GREEN 1", "YELLOW 2", "RED 1"), List.copyOf(heard));
+            assertEquals(List.of(ClusterSnapshot.CueColor.GREEN, YELLOW, RED), List.copyOf(heard));
         }
     }
 

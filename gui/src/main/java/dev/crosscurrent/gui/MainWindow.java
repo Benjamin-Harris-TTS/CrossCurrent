@@ -51,12 +51,13 @@ final class MainWindow extends JFrame {
     private final TitledPanel playersPanel = new TitledPanel("Players");
     private final TitledPanel watchdogPanel = new TitledPanel("Watchdog");
     private final JLabel status = new JLabel();
-    private final Toggle flashes = new Toggle("Flashes", true, Theme.flashesOn());
+    private final Toggle flashSwitch = new Toggle("Flashes", true, Theme.flashesOn());
     private final Toggle sound = new Toggle("Sound", true, true);
     private final Sounds sounds = new Sounds(worked ->
             sound.setText(worked ? "Sound" : "Sound (no speakers found)"));
     private final CommandBox commands;
     private final Alarm alarm;
+    private final Chimes chimes;
 
     MainWindow(ClusterSource source) {
         super("CrossCurrent Master v" + Version.NUMBER);
@@ -66,35 +67,47 @@ final class MainWindow extends JFrame {
         setIconImages(icons());
 
         JPanel content = new JPanel(new BorderLayout());
-        JComponent bar = topBar();
-        content.add(bar, BorderLayout.NORTH);
+        content.add(topBar(), BorderLayout.NORTH);
         JComponent panels = panels();
         panels.setBorder(BorderFactory.createEmptyBorder(0, 12, 12, 12));
         content.add(panels, BorderLayout.CENTER);
         setContentPane(content);
-        Cues cues = new Cues(color -> {
-            Theme.flashOnly(color, bar);
-            showStatus(source.snapshot());
-            draw(bar);
-        }, color -> {
+        Flashes flashes = new Flashes(color -> {
             Theme.flash(color, getContentPane());
             commands.applyTheme();
             refresh();
-            draw(getRootPane());
-        }, sounds::play);
-        alarm = new Alarm(() -> sounds.open(Alarm.BUFFER_PIECES * Alarm.PIECE_BYTES),
-                color -> SwingUtilities.invokeLater(() -> cues.flashWindow(color, 2)));
-        alarm.setAudible(sounds.isOn());
-        sound.addActionListener(e -> alarm.setAudible(sound.isSelected()));
-        cues.setOn(flashes.isSelected());
-        flashes.addActionListener(e -> {
-            cues.setOn(flashes.isSelected());
-            Theme.setFlashesOn(flashes.isSelected());
+            // Draw it now instead of whenever there's time, so every flash is seen.
+            JComponent all = getRootPane();
+            all.paintImmediately(0, 0, all.getWidth(), all.getHeight());
+            Toolkit.getDefaultToolkit().sync();
+        });
+        flashes.setOn(flashSwitch.isSelected());
+        flashSwitch.addActionListener(e -> {
+            flashes.setOn(flashSwitch.isSelected());
+            Theme.setFlashesOn(flashSwitch.isSelected());
             commands.focusInput();
         });
-        source.onCue(cue -> SwingUtilities.invokeLater(() -> {
-            cues.play(cue);
-            updateAlarm(source.snapshot());
+        alarm = new Alarm(() -> sounds.open(Alarm.BUFFER_PIECES * Alarm.PIECE_BYTES),
+                color -> SwingUtilities.invokeLater(() -> flashes.flash(color)));
+        alarm.setAudible(sounds.isOn());
+        chimes = new Chimes(() -> {
+            sounds.play(Tones.GREEN_CHIME);
+            flashes.flash(ClusterSnapshot.CueColor.GREEN);
+        }, () -> {
+            sounds.play(Tones.RED_CHIME);
+            flashes.flash(ClusterSnapshot.CueColor.RED);
+        });
+        source.onUpdate(s -> SwingUtilities.invokeLater(() -> {
+            react();
+            if (s == null) return;
+            for (ClusterSnapshot.Cue cue : s.newCues()) {
+                sounds.play(switch (cue.color()) {
+                    case RED -> Tones.RED_ALARM;
+                    case YELLOW -> Tones.YELLOW_BEEPS;
+                    case GREEN -> Tones.GREEN_CHIME;
+                });
+                flashes.flash(cue.color());
+            }
         }));
         commands.attachPopup(getLayeredPane());
 
@@ -103,19 +116,28 @@ final class MainWindow extends JFrame {
         setMinimumSize(new Dimension(1000, 700));
         setLocation(20, 20);
         refresh();
-        new Timer(REFRESH_MILLIS, e -> refresh()).start();
+        new Timer(REFRESH_MILLIS, e -> {
+            refresh();
+            react();
+        }).start();
         addWindowListener(new WindowAdapter() {
             @Override
             public void windowOpened(WindowEvent e) {
                 commands.focusInput();
+                chimes.start(seconds());
             }
         });
     }
 
-    /** Draws it now instead of whenever there's time, so every flash is seen. */
-    private static void draw(JComponent part) {
-        part.paintImmediately(0, 0, part.getWidth(), part.getHeight());
-        Toolkit.getDefaultToolkit().sync();
+    private static double seconds() {
+        return System.nanoTime() / 1e9;
+    }
+
+    /** Beeps and chimes for the newest data. Called when it arrives, and regularly so red chimes keep coming. */
+    private void react() {
+        ClusterSnapshot s = source.snapshot();
+        alarm.set(Alarm.level(s));
+        chimes.update(s, seconds());
     }
 
     private static StripedTable.Column column(String name, int width) {
@@ -136,7 +158,6 @@ final class MainWindow extends JFrame {
     }
 
     private JComponent topBar() {
-        // Reaches the edges of the window, because single flashes light all of it.
         JPanel bar = new JPanel(new BorderLayout());
         bar.setBorder(BorderFactory.createEmptyBorder(8, 12, 8, 12));
         Toggle dark = new Toggle("Dark mode", true, Theme.isDark());
@@ -152,10 +173,11 @@ final class MainWindow extends JFrame {
         sound.setSelected(sounds.isOn());
         sound.addActionListener(e -> {
             sounds.setOn(sound.isSelected());
+            alarm.setAudible(sound.isSelected());
             commands.focusInput();
         });
         JPanel switches = new JPanel(new FlowLayout(FlowLayout.RIGHT, 12, 0));
-        switches.add(flashes);
+        switches.add(flashSwitch);
         switches.add(sound);
         switches.add(dark);
         bar.add(switches, BorderLayout.EAST);
@@ -233,7 +255,6 @@ final class MainWindow extends JFrame {
         ClusterSnapshot s = source.snapshot();
         Theme.Palette c = Theme.colors();
         log.update(source.log());
-        updateAlarm(s);
         showStatus(s);
         if (s == null) {
             for (StripedTable table : List.of(machines, workers, players, watchdog, triggers)) table.setRows(List.of());
@@ -262,12 +283,8 @@ final class MainWindow extends JFrame {
         }
     }
 
-    private void updateAlarm(ClusterSnapshot s) {
-        alarm.set(Alarm.level(s));
-    }
-
     private void showStatus(ClusterSnapshot s) {
-        Theme.Palette c = Theme.colors(status);
+        Theme.Palette c = Theme.colors();
         status.setText(s == null ? "Not connected. Waiting for data..." : "Connected: " + s.label());
         status.setForeground(s == null ? c.warn() : c.good());
     }

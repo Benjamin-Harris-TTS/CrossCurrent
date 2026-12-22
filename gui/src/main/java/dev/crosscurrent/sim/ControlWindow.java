@@ -119,29 +119,25 @@ final class ControlWindow extends JFrame {
         new Timer(REFRESH_MILLIS, e -> refresh()).start();
     }
 
-    /** Flashes in the GUI, once or twice, in each color. */
+    /** Makes the GUI flash and sound once, in each color. */
     private JPanel cueButtons() {
         JPanel row = new JPanel(new FlowLayout(FlowLayout.LEFT));
-        for (int flashes = 1; flashes <= 2; flashes++) {
-            row.add(new JLabel(flashes == 1 ? "Test single flash:" : "   Double:"));
-            for (CueColor color : CueColor.values()) {
-                int count = flashes;
-                JButton button = new JButton(switch (color) {
-                    case RED -> "Red";
-                    case YELLOW -> "Yellow";
-                    case GREEN -> "Green";
-                });
-                button.setBackground(switch (color) {
-                    case RED -> new Color(0xC62828);
-                    case YELLOW -> new Color(0xFFD21F);
-                    case GREEN -> new Color(0x4CCB6E);
-                });
-                button.setForeground(color == CueColor.RED ? Color.WHITE : Color.BLACK);
-                button.getAccessibleContext().setAccessibleName(
-                        (count == 1 ? "Single " : "Double ") + button.getText().toLowerCase(Locale.ROOT) + " flash");
-                button.addActionListener(e -> cluster.cue(color, count));
-                row.add(button);
-            }
+        row.add(new JLabel("Test flash and sound:"));
+        for (CueColor color : CueColor.values()) {
+            JButton button = new JButton(switch (color) {
+                case RED -> "Red";
+                case YELLOW -> "Yellow";
+                case GREEN -> "Green";
+            });
+            button.setBackground(switch (color) {
+                case RED -> new Color(0xC62828);
+                case YELLOW -> new Color(0xFFD21F);
+                case GREEN -> new Color(0x4CCB6E);
+            });
+            button.setForeground(color == CueColor.RED ? Color.WHITE : Color.BLACK);
+            button.getAccessibleContext().setAccessibleName("Test " + button.getText().toLowerCase(Locale.ROOT));
+            button.addActionListener(e -> cluster.cue(color));
+            row.add(button);
         }
         return row;
     }
