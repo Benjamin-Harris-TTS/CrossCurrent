@@ -6,20 +6,13 @@ import java.util.Arrays;
 enum Tones {
     /** Good news: started, connected, or a machine is back. */
     GREEN_CHIME,
-    /** The GUI isn't connected. */
-    RED_CHIME,
     /** Two beeps: a machine is late. */
     YELLOW_BEEPS,
-    /** The same beeps over a steady tone: the watchdog triggered. This is one round of it. */
+    /** The same beeps over a steady tone: the watchdog triggered, or the GUI isn't connected. This is one round of it. */
     RED_ALARM;
 
-    // The chimes: green is "ding, ding", and red drops from a high to a low note. Car chimes from around
-    // 1980 were a tone of about 750 Hz.
-    static final double CHIME_PITCH = 750;
-    static final double RED_CHIME_HIGH = 620;
-    static final double RED_CHIME_LOW = 465;
-    static final double CHIME_GAP = 0.6;
-    private static final int STRIKES = 2;
+    // The chime: one "ding", like in an old car but higher.
+    static final double CHIME_PITCH = 1250;
     /** How long it rings. Higher is longer. */
     private static final double CHIME_RING = 0.2;
     private static final double CHIME_TAIL = 1.3;
@@ -43,8 +36,7 @@ enum Tones {
     /** The sound as numbers from -1 to 1. */
     double[] make() {
         double[] sound = switch (this) {
-            case GREEN_CHIME -> chime(CHIME_PITCH, CHIME_PITCH);
-            case RED_CHIME -> chime(RED_CHIME_HIGH, RED_CHIME_LOW);
+            case GREEN_CHIME -> chime();
             case YELLOW_BEEPS -> beeps();
             case RED_ALARM -> alarm();
         };
@@ -62,27 +54,19 @@ enum Tones {
     }
 
     /**
-     * Those chimes had no bell in them. They were an on/off signal that got shorter and shorter "on"
-     * times after each strike. That's what makes them sound odd: the tone gets thinner and buzzier while
+     * Old car chimes had no bell in them. They were an on/off signal that got shorter and shorter "on"
+     * times after the strike. That's what makes them sound odd: the tone gets thinner and buzzier while
      * it fades, instead of just quieter.
      */
-    private static double[] chime(double first, double second) {
-        double[] sound = silence(CHIME_GAP + CHIME_TAIL);
-        double strikeSeconds = 7 / first; // each strike builds up over about seven waves
-        double before = 0;
-        double width = 0; // how much of each wave is "on"
-        int strike = -1;
+    private static double[] chime() {
+        double[] sound = silence(CHIME_TAIL);
+        double strikeSeconds = 7 / CHIME_PITCH; // it builds up over about seven waves
         for (int i = 0; i < sound.length; i++) {
             double time = i / Sounds.RATE;
-            int now = Math.min(STRIKES - 1, (int) (time / CHIME_GAP));
-            if (now != strike) {
-                strike = now;
-                before = width;
-            }
-            double since = time - strike * CHIME_GAP;
-            width = since < strikeSeconds ? before + (0.5 - before) * since / strikeSeconds
-                    : 0.5 * Math.exp(-(since - strikeSeconds) / CHIME_RING);
-            sound[i] = pulseWave(strike == 0 ? first : second, width, time) * VOLUME;
+            // How much of each wave is "on".
+            double width = time < strikeSeconds ? 0.5 * time / strikeSeconds
+                    : 0.5 * Math.exp(-(time - strikeSeconds) / CHIME_RING);
+            sound[i] = pulseWave(CHIME_PITCH, width, time) * VOLUME;
         }
         return sound;
     }

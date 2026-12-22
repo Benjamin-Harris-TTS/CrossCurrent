@@ -1,6 +1,5 @@
 package dev.crosscurrent.gui;
 
-import dev.crosscurrent.link.ClusterSnapshot;
 import dev.crosscurrent.link.ClusterSnapshot.CueColor;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
@@ -11,7 +10,7 @@ import java.util.function.Supplier;
  * <p>Yellow bar: two high beeps with a double yellow flash, more and more often as the time runs out.
  * <br>Red bar: the same beeps with a double red flash, over a steady tone that never stops.
  *
- * <p>The sounds themselves are made in Tones.
+ * <p>It's also red while the GUI isn't connected. The sounds themselves are made in Tones.
  */
 final class Alarm {
     /** The bar turns yellow, and the beeps start, at this share of the watchdog's time. */
@@ -54,12 +53,7 @@ final class Alarm {
         thread.start();
     }
 
-    /** How much of the watchdog's time the most silent machine has used up: 1 or more means it triggered. */
-    static double level(ClusterSnapshot s) {
-        return s == null ? 0 : s.machines().stream().filter(ClusterSnapshot.Machine::watched)
-                .mapToDouble(m -> m.secondsSinceReply() / s.watchdogTimeout()).max().orElse(0);
-    }
-
+    /** How much of the watchdog's time is used up. From LATE it's yellow, and from 1 it's red. Status works it out. */
     synchronized void set(double level) {
         this.level = level;
         notifyAll();

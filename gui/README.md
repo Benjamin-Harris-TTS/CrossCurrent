@@ -30,7 +30,7 @@ All in `src/main/java/dev/crosscurrent/`:
 | Panels, columns, sizes and layout | `gui/MainWindow.java` |
 | The command box and suggestions popup | `gui/CommandBox.java` |
 | How table cells, graphs and bars are drawn | `gui/StripedTable.java` |
-| When the chimes sound | `gui/Chimes.java` |
+| When there is a sound | `gui/Status.java` |
 | The yellow beeps and red alarm | `gui/Alarm.java` |
 | How every sound is made | `gui/Tones.java` |
 | The red, yellow and green flashes | Timing in `gui/Flashes.java`, colors in `gui/Theme.java` |
@@ -47,16 +47,15 @@ Every sound comes with a double flash of the whole window in its color:
 
 | Color | When | Sound |
 |---|---|---|
-| Green | The GUI starts, it connects, or a machine is back after the red alarm | A chime, "ding, ding" |
+| Green | The GUI starts, it connects, or a machine is back after the red alarm | One high chime, "ding" |
 | Yellow | A watchdog bar is yellow: 3 to 10 seconds without a reply | Two high beeps, from every 1.6 seconds to every 0.4 seconds as the time runs out |
-| Red | A watchdog bar is red: the watchdog triggered at 10 seconds | The same beeps every 2 seconds, over a steady tone that never stops |
-| Red | The GUI isn't connected | A chime that drops from a high to a low note, every 5 seconds |
+| Red | A watchdog bar is red: the watchdog triggered at 10 seconds. Or the GUI isn't connected | The same beeps every 2 seconds, over a steady tone that never stops |
 
-After starting, the GUI gets 5 seconds to connect before the first red chime. If it connects within 3 seconds, starting and connecting share one green chime.
+After starting, the GUI gets 5 seconds to connect before the red alarm. If it connects within 3 seconds, starting and connecting share one green chime.
 
 The GUI works all of this out itself from the data, so the master doesn't have to send anything extra. The Sound and Flashes switches turn off their own part. The simulator has a button to test each color.
 
-When flashes come faster than three a second, the window stays lit in the most serious color instead of flickering, because fast full-screen flashing can cause seizures. Keep that limit.
+There is no limit on how fast it flashes. Right before the red alarm it's up to six full-window flashes a second, which can cause seizures in people with photosensitive epilepsy. The Flashes switch turns them off, but people have to know that before they see them.
 
 ## Version number
 

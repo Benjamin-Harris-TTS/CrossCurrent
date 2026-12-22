@@ -16,7 +16,7 @@ public final class SoundCheck {
 
     public static void run() {
         chimesForGoodAndBadNews();
-        neverTooFast();
+        everyFlashIsSeen();
         alarmNeverStopsUntilItsOver();
         beepsSpeedUpUntilTheAlarm();
 
@@ -26,18 +26,11 @@ public final class SoundCheck {
             check(loudest(sound, 0, 0.015) > 0.1 && loudest(sound, 0, 9) < 0.5);
             check(Math.abs(sound[0]) < 0.01 && Math.abs(sound[sound.length - 1]) < 0.01);
         }
-        // The chimes are struck twice, and fade after each strike. Green stays the same and red drops.
-        double again = Tones.CHIME_GAP;
-        for (Tones tone : new Tones[] {Tones.GREEN_CHIME, Tones.RED_CHIME}) {
-            double[] chime = tone.make();
-            for (double strike : new double[] {0, again}) {
-                check(loudness(chime, strike + 0.02, strike + 0.07) > 4 * loudness(chime, strike + again - 0.06, strike + again - 0.01));
-            }
-            check(loudness(chime, again + 1.2, again + 1.29) < 0.002);
-            boolean green = tone == Tones.GREEN_CHIME;
-            check(Math.abs(pitch(chime, 0.02, 0.4) - (green ? Tones.CHIME_PITCH : Tones.RED_CHIME_HIGH)) < 10);
-            check(Math.abs(pitch(chime, again + 0.02, again + 0.4) - (green ? Tones.CHIME_PITCH : Tones.RED_CHIME_LOW)) < 10);
-        }
+        // The chime is one higher "ding" that only fades.
+        double[] chime = Tones.GREEN_CHIME.make();
+        check(Math.abs(pitch(chime, 0.02, 0.4) - Tones.CHIME_PITCH) < 10);
+        for (double t = 0.02; t < 1.1; t += 0.1) check(loudness(chime, t + 0.1, t + 0.15) < loudness(chime, t, t + 0.05));
+        check(loudness(chime, 1.2, 1.29) < 0.002);
     }
 
     /** Data with one entry for each machine: how long it hasn't replied. */
@@ -52,47 +45,48 @@ public final class SoundCheck {
 
     private static void chimesForGoodAndBadNews() {
         StringBuilder heard = new StringBuilder();
-        Chimes chimes = new Chimes(() -> heard.append("G"), () -> heard.append("R"));
-        java.util.function.BiConsumer<String, Runnable> expect = (wanted, run) -> {
-            heard.setLength(0);
-            run.run();
-            if (!heard.toString().equals(wanted)) throw new AssertionError("expected " + wanted + " but heard " + heard);
-        };
+        Status status = new Status(() -> heard.append("green "));
         // Quiet until the window is open. Then green for starting, and not again when it connects right after.
-        expect.accept("", () -> chimes.update(null, 99));
-        expect.accept("G", () -> chimes.start(100));
-        expect.accept("", () -> chimes.update(null, 101));
-        expect.accept("", () -> chimes.update(machines(0, 0, 0), 102));
-        expect.accept("", () -> chimes.update(machines(0, 4, 0), 110)); // only late
-        expect.accept("", () -> chimes.update(machines(0, 0, 0), 111));
+        expect("", heard, () -> status.update(null, 99));
+        status.start(100);
+        expect("green ", heard, () -> status.update(null, 101));
+        expect("", heard, () -> status.update(machines(0, 0, 0), 102));
+        expect("yellow", heard, () -> status.update(machines(0, 4, 0), 110));
+        expect("", heard, () -> status.update(machines(0, 0, 0), 111)); // only late, so no green
         // Green when a machine comes back after the red alarm, for each one, but not when it's removed.
-        expect.accept("", () -> chimes.update(machines(0, 10, 12), 120));
-        expect.accept("G", () -> chimes.update(machines(0, 0, 13), 121));
-        expect.accept("", () -> chimes.update(machines(0, 0, 14), 122));
-        expect.accept("G", () -> chimes.update(machines(0, 0, 0), 123));
-        expect.accept("", () -> chimes.update(machines(0, 0, 11), 130));
-        expect.accept("", () -> chimes.update(machines(0, 0), 131));
-        expect.accept("", () -> chimes.update(machines(0, 0, 0), 132));
-        // Red right when the connection is lost, then every 5 seconds, and green when it's back.
-        expect.accept("R", () -> chimes.update(null, 200));
-        expect.accept("", () -> chimes.update(null, 204.9));
-        expect.accept("R", () -> chimes.update(null, 205));
-        expect.accept("R", () -> chimes.update(null, 210.1));
-        expect.accept("G", () -> chimes.update(machines(0), 212));
-        expect.accept("R", () -> chimes.update(null, 212.5));
+        expect("red", heard, () -> status.update(machines(0, 10, 12), 120));
+        expect("green red", heard, () -> status.update(machines(0, 0, 13), 121));
+        expect("red", heard, () -> status.update(machines(0, 0, 14), 122));
+        expect("green ", heard, () -> status.update(machines(0, 0, 0), 123));
+        expect("red", heard, () -> status.update(machines(0, 0, 11), 130));
+        expect("", heard, () -> status.update(machines(0, 0), 131));
+        expect("", heard, () -> status.update(machines(0, 0, 0), 132));
+        // The red alarm right when the connection is lost, for as long as it's gone, and green when it's back.
+        for (double t = 200; t < 230; t++) {
+            double now = t;
+            expect("red", heard, () -> status.update(null, now));
+        }
+        expect("green ", heard, () -> status.update(machines(0), 230));
         // Started with nothing to connect to: green, then red after a moment, then green once it's there.
-        Chimes alone = new Chimes(() -> heard.append("G"), () -> heard.append("R"));
-        expect.accept("G", () -> alone.start(0));
-        expect.accept("", () -> alone.update(null, 4.9));
-        expect.accept("RR", () -> { alone.update(null, 5); alone.update(null, 10); });
-        expect.accept("G", () -> alone.update(machines(0), 11));
+        Status alone = new Status(() -> heard.append("green "));
+        alone.start(0);
+        expect("green ", heard, () -> alone.update(null, 4.9));
+        expect("red", heard, () -> alone.update(null, 5));
+        expect("green ", heard, () -> alone.update(machines(0), 11));
     }
 
-    private record Change(long at, CueColor color) {}
+    private static void expect(String wanted, StringBuilder heard, java.util.function.DoubleSupplier update) {
+        double level = update.getAsDouble();
+        String got = heard + (level >= 1 ? "red" : level >= Alarm.LATE ? "yellow" : "");
+        heard.setLength(0);
+        if (!got.equals(wanted)) throw new AssertionError("expected '" + wanted + "' but got '" + got + "'");
+    }
 
     /** What the GUI would sound for this data: red, yellow, or null for nothing. */
     public static CueColor alarmFor(ClusterSnapshot snapshot) {
-        double level = Alarm.level(snapshot);
+        Status status = new Status(() -> { });
+        status.start(0);
+        double level = status.update(snapshot, 1);
         return level >= 1 ? CueColor.RED : level >= Alarm.LATE ? CueColor.YELLOW : null;
     }
 
@@ -259,52 +253,33 @@ public final class SoundCheck {
         }
     }
 
-    /**
-     * A storm of flashes, one every tenth of a second. Each one has to light the window at once, without more than three flashes or color changes in any second.
-     */
-    private static void neverTooFast() {
+    /** When the window changed, and to which color. Null is back to normal. */
+    private record Change(long at, CueColor color) {}
+
+    /** Doubles as fast as right before the red alarm: every flash is on its own, and nothing falls behind. */
+    private static void everyFlashIsSeen() {
         List<Change> changes = new CopyOnWriteArrayList<>();
-        AtomicReference<CueColor> lit = new AtomicReference<>();
         AtomicReference<Flashes> flashes = new AtomicReference<>();
         try {
-            SwingUtilities.invokeAndWait(() -> flashes.set(new Flashes(color -> {
-                lit.set(color);
-                if (color != null) changes.add(new Change(System.nanoTime() / 1_000_000, color));
-            })));
-            CueColor[] storm = {CueColor.YELLOW, CueColor.GREEN, CueColor.YELLOW, CueColor.GREEN};
-            for (int i = 0; i < 30; i++) {
-                CueColor color = i == 15 ? CueColor.RED : storm[i % 4];
+            SwingUtilities.invokeAndWait(() -> flashes.set(new Flashes(
+                    color -> changes.add(new Change(System.nanoTime() / 1_000_000, color)))));
+            for (int i = 0; i < 10; i++) {
+                CueColor color = i == 9 ? CueColor.RED : CueColor.YELLOW;
                 SwingUtilities.invokeAndWait(() -> flashes.get().flash(color));
-                Thread.sleep(5);
-                if (i > 3) check(lit.get() != null);
-                if (i >= 15) check(lit.get() == CueColor.RED);
-                Thread.sleep(95);
+                Thread.sleep(400);
+                check(changes.size() == (i + 1) * 4 && changes.get(i * 4).color == color);
+                check(changes.get(i * 4 + 1).color == null && changes.get(i * 4 + 3).color == null);
+                check(changes.get(i * 4 + 2).at - changes.get(i * 4).at < 220);
             }
-            Thread.sleep(1500);
-            check(lit.get() == null);
-            for (int i = 3; i < changes.size(); i++) check(changes.get(i).at - changes.get(i - 3).at >= 999);
-
-            // Red right after a burst of yellow still shows within a second, without breaking the limit.
-            for (int wait = 0; wait <= 400; wait += 50) {
-                changes.clear();
-                for (int i = 0; i < 2; i++) {
-                    SwingUtilities.invokeAndWait(() -> flashes.get().flash(CueColor.YELLOW));
-                    Thread.sleep(60);
-                }
-                Thread.sleep(wait);
-                SwingUtilities.invokeAndWait(() -> flashes.get().flash(CueColor.RED));
-                Thread.sleep(1100);
-                check(changes.stream().anyMatch(c -> c.color == CueColor.RED));
-                Thread.sleep(1500);
-                check(lit.get() == null);
-                for (int i = 3; i < changes.size(); i++) check(changes.get(i).at - changes.get(i - 3).at >= 999);
-            }
-
-            // When it's calm, it flashes twice, close together.
+            // Turning them off stops the ones that were still to come.
             changes.clear();
-            SwingUtilities.invokeAndWait(() -> flashes.get().flash(CueColor.RED));
-            Thread.sleep(800);
-            check(changes.size() == 2 && changes.get(1).at - changes.get(0).at < 220 && lit.get() == null);
+            SwingUtilities.invokeAndWait(() -> {
+                for (int i = 0; i < 5; i++) flashes.get().flash(CueColor.RED);
+                flashes.get().setOn(false);
+                flashes.get().flash(CueColor.RED);
+            });
+            Thread.sleep(500);
+            check(changes.size() == 2 && changes.get(1).color == null);
         } catch (InterruptedException | InvocationTargetException e) {
             throw new IllegalStateException(e);
         }

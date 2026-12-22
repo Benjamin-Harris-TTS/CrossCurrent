@@ -50,14 +50,14 @@ final class MainWindow extends JFrame {
     private final LogView log = new LogView();
     private final TitledPanel playersPanel = new TitledPanel("Players");
     private final TitledPanel watchdogPanel = new TitledPanel("Watchdog");
-    private final JLabel status = new JLabel();
+    private final JLabel connection = new JLabel();
     private final Toggle flashSwitch = new Toggle("Flashes", true, Theme.flashesOn());
     private final Toggle sound = new Toggle("Sound", true, true);
     private final Sounds sounds = new Sounds(worked ->
             sound.setText(worked ? "Sound" : "Sound (no speakers found)"));
     private final CommandBox commands;
     private final Alarm alarm;
-    private final Chimes chimes;
+    private final Status status;
 
     MainWindow(ClusterSource source) {
         super("CrossCurrent Master v" + Version.NUMBER);
@@ -90,12 +90,9 @@ final class MainWindow extends JFrame {
         alarm = new Alarm(() -> sounds.open(Alarm.BUFFER_PIECES * Alarm.PIECE_BYTES),
                 color -> SwingUtilities.invokeLater(() -> flashes.flash(color)));
         alarm.setAudible(sounds.isOn());
-        chimes = new Chimes(() -> {
+        status = new Status(() -> {
             sounds.play(Tones.GREEN_CHIME);
             flashes.flash(ClusterSnapshot.CueColor.GREEN);
-        }, () -> {
-            sounds.play(Tones.RED_CHIME);
-            flashes.flash(ClusterSnapshot.CueColor.RED);
         });
         source.onUpdate(s -> SwingUtilities.invokeLater(() -> {
             react();
@@ -124,7 +121,7 @@ final class MainWindow extends JFrame {
             @Override
             public void windowOpened(WindowEvent e) {
                 commands.focusInput();
-                chimes.start(seconds());
+                status.start(seconds());
             }
         });
     }
@@ -133,11 +130,9 @@ final class MainWindow extends JFrame {
         return System.nanoTime() / 1e9;
     }
 
-    /** Beeps and chimes for the newest data. Called when it arrives, and regularly so red chimes keep coming. */
+    /** Sounds for the newest data. Called when it arrives, and regularly in case nothing arrives. */
     private void react() {
-        ClusterSnapshot s = source.snapshot();
-        alarm.set(Alarm.level(s));
-        chimes.update(s, seconds());
+        alarm.set(status.update(source.snapshot(), seconds()));
     }
 
     private static StripedTable.Column column(String name, int width) {
@@ -168,8 +163,8 @@ final class MainWindow extends JFrame {
             refresh();
             commands.focusInput();
         });
-        status.setBorder(BorderFactory.createEmptyBorder(0, 8, 0, 0));
-        bar.add(status, BorderLayout.WEST);
+        connection.setBorder(BorderFactory.createEmptyBorder(0, 8, 0, 0));
+        bar.add(connection, BorderLayout.WEST);
         sound.setSelected(sounds.isOn());
         sound.addActionListener(e -> {
             sounds.setOn(sound.isSelected());
@@ -285,8 +280,8 @@ final class MainWindow extends JFrame {
 
     private void showStatus(ClusterSnapshot s) {
         Theme.Palette c = Theme.colors();
-        status.setText(s == null ? "Not connected. Waiting for data..." : "Connected: " + s.label());
-        status.setForeground(s == null ? c.warn() : c.good());
+        connection.setText(s == null ? "Not connected. Waiting for data..." : "Connected: " + s.label());
+        connection.setForeground(s == null ? c.warn() : c.good());
     }
 
     private static List<StripedTable.Cell> row(StripedTable.Cell... cells) {
