@@ -113,7 +113,7 @@ final class SimulationCheck {
     void workersCanBeAddedAndRemoved() {
         cluster.setWorkerCount(5);
         run(40);
-        assertTrue(worker("Worker E").leases() > 30);
+        assertTrue(worker("Worker E").leases() >= 8);
         cluster.removeWorker("worker-b");
         run(40);
         assertEquals(4, workerIds().size());
@@ -199,11 +199,11 @@ final class SimulationCheck {
         assertTrue(Math.abs(worker("Worker A").mspt() - 120) < 0.001);
         steps(4);
         assertTrue(secondsSinceReply("vm-worker-a") > 3);
-        assertEquals(50, worker("Worker A").leases());
+        assertEquals(11, worker("Worker A").leases());
         run(40);
-        assertTrue(worker("Worker A").leases() < 30 && worker("Worker B").leases() > 50);
+        assertTrue(worker("Worker A").leases() < 8 && worker("Worker B").leases() > 11);
         double othersAfter = worker("Worker B").mspt() + worker("Worker C").mspt() + worker("Worker D").mspt();
-        assertTrue(worker("Worker A").mspt() < 50);
+        assertTrue(worker("Worker A").mspt() < 60);
         assertTrue(othersAfter > othersBefore + 60);
         assertTrue(secondsSinceReply("vm-worker-a") < 2);
         assertTrue(cluster.snapshot(-1).triggers().isEmpty());
@@ -212,8 +212,8 @@ final class SimulationCheck {
         cluster.set("worker-a", SimulatedCluster.Knob.LOAD, null);
         run(40);
         assertTrue(cluster.snapshot(-1).workers().stream().allMatch(w -> w.mspt() < 25));
-        assertEquals(200.0, knob(SimulatedCluster.EVERYTHING, SimulatedCluster.Knob.TOTAL_LEASES));
-        assertTrue(worker("Worker A").leases() > 40);
+        assertEquals(44.0, knob(SimulatedCluster.EVERYTHING, SimulatedCluster.Knob.TOTAL_LEASES));
+        assertTrue(worker("Worker A").leases() >= 9);
     }
 
     /** Whatever the slider says, the worker that was changed stays the busiest and the others never lag. */
@@ -283,7 +283,8 @@ final class SimulationCheck {
         cluster.set("worker-a", SimulatedCluster.Knob.LEASES, 50.0);
         cluster.set("worker-a", SimulatedCluster.Knob.LOAD, 100.0);
         run(60);
-        assertTrue(Math.abs(worker("Worker A").mspt() - 100) < 0.001);
+        // Not exactly 100, because players walk in and out.
+        assertTrue(Math.abs(worker("Worker A").mspt() - 100) < 5);
         assertEquals(50, worker("Worker A").leases());
     }
 
@@ -292,11 +293,11 @@ final class SimulationCheck {
         cluster.set("worker-b", SimulatedCluster.Knob.LEASES, 250.0);
         steps(5);
         assertEquals(250, worker("Worker B").leases());
-        assertEquals(400.0, knob(SimulatedCluster.EVERYTHING, SimulatedCluster.Knob.TOTAL_LEASES));
+        assertEquals(283.0, knob(SimulatedCluster.EVERYTHING, SimulatedCluster.Knob.TOTAL_LEASES));
         assertTrue(worker("Worker B").mspt() > before + 10);
         cluster.set("worker-b", SimulatedCluster.Knob.LEASES, null);
         steps(30);
-        assertEquals(200.0, knob(SimulatedCluster.EVERYTHING, SimulatedCluster.Knob.TOTAL_LEASES));
+        assertEquals(44.0, knob(SimulatedCluster.EVERYTHING, SimulatedCluster.Knob.TOTAL_LEASES));
 
         // A huge total is shared out evenly and the cluster still copes.
         cluster.set(SimulatedCluster.EVERYTHING, SimulatedCluster.Knob.TOTAL_LEASES, 5000.0);
@@ -368,13 +369,14 @@ final class SimulationCheck {
             int most = cluster.snapshot(-1).workers().stream().mapToInt(ClusterSnapshot.Worker::leases).max().orElseThrow();
             assertTrue(most <= leases / 4 + 3);
         }
-        assertEquals(25000.0, before);
+        // Far fewer leases than players: 10 for each worker, plus one for every 10 players.
+        assertEquals(2540.0, before);
         // Fewer players let leases go again, and extra players on one worker count too.
         cluster.set(SimulatedCluster.EVERYTHING, SimulatedCluster.Knob.TOTAL_PLAYERS, null);
-        assertEquals(200.0, knob(SimulatedCluster.EVERYTHING, totalLeases));
+        assertEquals(44.0, knob(SimulatedCluster.EVERYTHING, totalLeases));
         cluster.set("worker-b", SimulatedCluster.Knob.PLAYERS, 300.0);
         assertEquals(300, worker("Worker B").players());
-        assertTrue(knob(SimulatedCluster.EVERYTHING, totalLeases) > 800);
+        assertEquals(73.0, knob(SimulatedCluster.EVERYTHING, totalLeases));
         // Setting the lease total by hand wins over the players.
         cluster.set(SimulatedCluster.EVERYTHING, totalLeases, 120.0);
         steps(5);

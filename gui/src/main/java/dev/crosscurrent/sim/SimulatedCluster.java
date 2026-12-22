@@ -116,11 +116,11 @@ public final class SimulatedCluster {
     static final double FROZEN_MSPT = 200;
     static final double RESTART_SECONDS = 6;
 
-    private static final int NORMAL_LEASES = 200;
     /** As many leases or players as the connection to the GUI can carry. */
     private static final int MOST_ITEMS = 100_000;
     private static final int MOST_WORKERS = 10_000;
     private static final int LEASES_PER_WORKER = 10;
+    private static final int PLAYERS_PER_LEASE = 10;
     private static final int SUGGESTED_REGIONS = 500;
     private static final int NORMAL_PLAYERS = 40;
     private static final double IDLE_MSPT = 2;
@@ -331,7 +331,7 @@ public final class SimulatedCluster {
         machines.add(master);
         for (int i = 0; i < 4; i++) newWorker(letters(i));
         List<WorkerState> owners = new ArrayList<>();
-        for (int i = 0; i < NORMAL_LEASES; i++) owners.add(workers.get(i % workers.size()));
+        for (int i = 0; i < leasesFor(NORMAL_PLAYERS); i++) owners.add(workers.get(i % workers.size()));
         loadRegions(owners);
         for (Region r : regions) r.version = 1 + random.nextInt(30);
         enforcePlayers();
@@ -341,7 +341,7 @@ public final class SimulatedCluster {
                 pushHistory(m);
             }
         }
-        info("Simulated cluster started: 4 workers, 200 regions, 40 players");
+        info("Simulated cluster started: 4 workers, " + regions.size() + " regions, 40 players");
         info("Type / in the box below to try a command");
     }
 
@@ -433,7 +433,7 @@ public final class SimulatedCluster {
     /** Every worker's lease slider has the same range, and it grows with the one that has the most. */
     private double leaseRange() {
         int most = workers.stream().mapToInt(this::leases).max().orElse(0);
-        return Math.max(200, Math.ceil(most * 1.5 / 100) * 100);
+        return Math.max(50, Math.ceil(most * 1.5 / 50) * 50);
     }
 
     private Group group(WorkerState w, double leaseRange) {
@@ -660,7 +660,7 @@ public final class SimulatedCluster {
 
     /** With more regions each one is quieter, so thousands of leases don't stop the server by themselves. */
     private void updateLeaseWeight(int total) {
-        leaseWeight = Math.pow((double) NORMAL_LEASES / Math.max(10, total), 0.85);
+        leaseWeight = Math.pow(200.0 / Math.max(10, total), 0.85);
     }
 
     /** Adds one player for each region in the list, using the lowest free numbers. */
@@ -679,13 +679,12 @@ public final class SimulatedCluster {
     }
 
     /**
-     * How many regions this many players keep loaded: 200 for 40 players, 400 for 100 and 25,000 for
-     * 25,000. It grows slower than the player count, because players near each other share regions.
-     * There are always a few for each worker, so any worker has something it can hand over.
+     * How many regions there are for this many players: 10 for every worker, plus one for every 10
+     * players. Players near each other share a region, so a crowd doesn't need one each. More workers
+     * means smaller regions, so every worker has some it can hand over.
      */
     private int leasesFor(int playerCount) {
-        double leases = NORMAL_LEASES * Math.pow((double) playerCount / NORMAL_PLAYERS, 0.75);
-        return (int) Math.min(MOST_ITEMS, Math.max((long) workers.size() * LEASES_PER_WORKER, Math.round(leases)));
+        return Math.min(MOST_ITEMS, workers.size() * LEASES_PER_WORKER + playerCount / PLAYERS_PER_LEASE);
     }
 
     /** How many players there should be: 40, plus any extra given to single workers, or the slider's number. */
@@ -1018,7 +1017,7 @@ public final class SimulatedCluster {
                 note(false, w.name + " recovered (MSPT " + Math.round(mspt) + ")", "%d workers recovered", 0);
             } else if (!w.saidNoRoom) {
                 w.saidNoRoom = true;
-                note(true, w.name + " is still overloaded, and the other workers are just as busy",
+                note(true, w.name + " is still overloaded, but one more lease would make another worker busier than it",
                         "%d workers are overloaded with nowhere to hand off. This needs about "
                                 + workersNeeded() + " workers", 0);
             }
