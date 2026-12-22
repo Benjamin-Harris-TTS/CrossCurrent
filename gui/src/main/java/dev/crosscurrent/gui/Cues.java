@@ -3,15 +3,18 @@ package dev.crosscurrent.gui;
 import dev.crosscurrent.link.ClusterSnapshot.Cue;
 import dev.crosscurrent.link.ClusterSnapshot.CueColor;
 import java.util.ArrayDeque;
+import java.util.Collections;
 import java.util.Deque;
 import java.util.function.Consumer;
 import javax.swing.Timer;
 
 /**
- * Times the red, yellow and green flashes: straight on, straight off, with no fading.
+ * Plays the red, yellow and green cues: straight on, straight off, with no fading. A single flash is
+ * everyday news and only lights the bar at the top (see BarFlashes). A double lights the whole window,
+ * and is timed here.
  *
- * <p>No cue is skipped or made to wait. Each one beeps right away and lights the window right away.
- * When cues come too fast to flash safely, the window stays lit instead of flickering, and shows the
+ * <p>No cue is skipped or made to wait. Each one beeps right away and lights up right away.
+ * When doubles come too fast to flash safely, the window stays lit instead of flickering, and shows the
  * most serious color, until it's calm again. That way it never starts more than MOST_A_SECOND flashes
  * in any second, the usual limit for people with photosensitive epilepsy, so don't raise it.
  */
@@ -30,6 +33,7 @@ final class Cues {
     private final Deque<Long> started = new ArrayDeque<>();
     private final Consumer<CueColor> show;
     private final Consumer<Cue> sound;
+    private final BarFlashes bar;
     private final Timer timer = new Timer(0, e -> step());
     private boolean on = true;
     /** The color on screen, or null when it looks normal. */
@@ -37,8 +41,12 @@ final class Cues {
     private boolean staying;
     private long lastCue;
 
-    /** Show gets the color when a flash starts, and null when it ends. It has to draw it before returning. */
-    Cues(Consumer<CueColor> show, Consumer<Cue> sound) {
+    /**
+     * Both get the color when a flash starts, and null when it ends: showBar for the bar at the top,
+     * and show for the whole window. They have to draw it before returning.
+     */
+    Cues(Consumer<CueColor> showBar, Consumer<CueColor> show, Consumer<Cue> sound) {
+        this.bar = new BarFlashes(showBar);
         this.show = show;
         this.sound = sound;
         // Started again after each change is on screen, so a slow computer can't make flashes run together.
@@ -53,6 +61,10 @@ final class Cues {
     void play(Cue cue) {
         sound.accept(cue);
         if (!on) return;
+        if (flashes(cue) == 1) {
+            bar.flash(cue.color());
+            return;
+        }
         lastCue = now();
         for (int i = 0; i < flashes(cue); i++) waiting.add(cue.color());
         if (staying) showWorst();
@@ -61,7 +73,11 @@ final class Cues {
 
     private void step() {
         if (lit == null) {
-            if (!waiting.isEmpty()) light(waiting.poll(), ON_MILLIS);
+            if (waiting.isEmpty()) return;
+            // The last one that fits in this second will stay lit, so make it the most serious one.
+            CueColor next = startedLastSecond() < MOST_A_SECOND - 1 ? waiting.peek() : Collections.min(waiting);
+            waiting.remove(next);
+            light(next, ON_MILLIS);
             return;
         }
         // It only goes dark when there's room for another flash, so the next cue can always light it at once.
@@ -78,12 +94,17 @@ final class Cues {
         again(OFF_MILLIS);
     }
 
-    /** While it stays lit, a more serious color takes over right away: red over yellow over green. */
+    /**
+     * While it stays lit, a more serious color takes over: red over yellow over green. A change of color
+     * counts as a flash too, so it waits when there were already three in the last second.
+     */
     private void showWorst() {
         CueColor worst = lit;
         for (CueColor color : waiting) if (color.compareTo(worst) < 0) worst = color;
         waiting.clear();
-        if (worst != lit) light(worst, CHECK_MILLIS);
+        if (worst == lit) return;
+        if (startedLastSecond() < MOST_A_SECOND) light(worst, CHECK_MILLIS);
+        else waiting.add(worst);
     }
 
     private void light(CueColor color, int millis) {

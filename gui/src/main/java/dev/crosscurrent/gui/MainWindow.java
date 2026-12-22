@@ -64,19 +64,22 @@ final class MainWindow extends JFrame {
         setDefaultCloseOperation(EXIT_ON_CLOSE);
         setIconImages(icons());
 
-        JPanel content = new JPanel(new BorderLayout(0, 8));
-        content.setBorder(BorderFactory.createEmptyBorder(8, 12, 12, 12));
-        content.add(topBar(), BorderLayout.NORTH);
-        content.add(panels(), BorderLayout.CENTER);
+        JPanel content = new JPanel(new BorderLayout());
+        JComponent bar = topBar();
+        content.add(bar, BorderLayout.NORTH);
+        JComponent panels = panels();
+        panels.setBorder(BorderFactory.createEmptyBorder(0, 12, 12, 12));
+        content.add(panels, BorderLayout.CENTER);
         setContentPane(content);
         Cues cues = new Cues(color -> {
+            Theme.flashOnly(color, bar);
+            showStatus(source.snapshot());
+            draw(bar);
+        }, color -> {
             Theme.flash(color, getContentPane());
             commands.applyTheme();
             refresh();
-            // Draw it now instead of whenever there's time, so every flash is seen.
-            JComponent all = getRootPane();
-            all.paintImmediately(0, 0, all.getWidth(), all.getHeight());
-            Toolkit.getDefaultToolkit().sync();
+            draw(getRootPane());
         }, sounds::play);
         cues.setOn(flashes.isSelected());
         flashes.addActionListener(e -> {
@@ -101,6 +104,12 @@ final class MainWindow extends JFrame {
         });
     }
 
+    /** Draws it now instead of whenever there's time, so every flash is seen. */
+    private static void draw(JComponent part) {
+        part.paintImmediately(0, 0, part.getWidth(), part.getHeight());
+        Toolkit.getDefaultToolkit().sync();
+    }
+
     private static StripedTable.Column column(String name, int width) {
         return new StripedTable.Column(name, width, false);
     }
@@ -119,7 +128,9 @@ final class MainWindow extends JFrame {
     }
 
     private JComponent topBar() {
+        // Reaches the edges of the window, because single flashes light all of it.
         JPanel bar = new JPanel(new BorderLayout());
+        bar.setBorder(BorderFactory.createEmptyBorder(8, 12, 8, 12));
         Toggle dark = new Toggle("Dark mode", true, Theme.isDark());
         dark.addActionListener(e -> {
             Theme.setDark(dark.isSelected());
@@ -214,8 +225,7 @@ final class MainWindow extends JFrame {
         ClusterSnapshot s = source.snapshot();
         Theme.Palette c = Theme.colors();
         log.update(source.log());
-        status.setText(s == null ? "Not connected. Waiting for data..." : "Connected: " + s.label());
-        status.setForeground(s == null ? c.warn() : c.good());
+        showStatus(s);
         if (s == null) {
             for (StripedTable table : List.of(machines, workers, players, watchdog, triggers)) table.setRows(List.of());
             playersPanel.setTitle("Players");
@@ -241,6 +251,12 @@ final class MainWindow extends JFrame {
                     new StripedTable.Text(t.machine(), null, true),
                     StripedTable.Text.of(t.reason()))).toList());
         }
+    }
+
+    private void showStatus(ClusterSnapshot s) {
+        Theme.Palette c = Theme.colors(status);
+        status.setText(s == null ? "Not connected. Waiting for data..." : "Connected: " + s.label());
+        status.setForeground(s == null ? c.warn() : c.good());
     }
 
     private static List<StripedTable.Cell> row(StripedTable.Cell... cells) {

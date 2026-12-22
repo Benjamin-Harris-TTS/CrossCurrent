@@ -14,6 +14,7 @@ import java.util.Deque;
 import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.Iterator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
@@ -23,6 +24,7 @@ import java.util.Random;
 import java.util.Set;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
+import java.util.function.BooleanSupplier;
 import java.util.stream.Collectors;
 
 /**
@@ -334,7 +336,8 @@ public final class SimulatedCluster {
     private long latestCue;
     private boolean leasesStarted;
     private boolean leasesExpired;
-    private int leasesChanging;
+    /** Commands the workers are still busy with. */
+    private final List<Running> runningCommands = new ArrayList<>();
     private double sinceHistory;
     private double untilRebalance;
     private double untilReassign;
@@ -431,19 +434,15 @@ public final class SimulatedCluster {
     }
 
     /**
-     * One flash for each kind of lease news, sent the moment it happens. They match the dots in the
-     * GUI: yellow when leases start renewing or moving, green when the last of those is done, and red
-     * when leases expire. Leases that change at the very same moment share one flash.
+     * One flash for each kind of lease news, sent the moment it happens: yellow when leases start
+     * renewing or moving, and red when leases expire. Leases that change at the very same moment share
+     * one flash. Green is for commands, see stepCommands.
      */
     private void leaseCues() {
-        int changing = 0;
-        for (Region r : regions) if (r.lease == Lease.RENEWING || r.lease == Lease.MOVING) changing++;
         if (leasesExpired) cue(ClusterSnapshot.CueColor.RED, 1);
         if (leasesStarted) cue(ClusterSnapshot.CueColor.YELLOW, 1);
-        if (changing == 0 && leasesChanging > 0) cue(ClusterSnapshot.CueColor.GREEN, 1);
         leasesExpired = false;
         leasesStarted = false;
-        leasesChanging = changing;
     }
 
     /** Makes every connected GUI flash and beep. */
@@ -935,6 +934,7 @@ public final class SimulatedCluster {
         enforcePlayers();
         for (MachineState m : machines) if (m.powered) updateUsage(m);
         leaseCues();
+        stepCommands();
         sinceHistory += STEP;
         if (sinceHistory >= 1) {
             sinceHistory = 0;
@@ -1576,6 +1576,31 @@ public final class SimulatedCluster {
             "/region move <region> <worker>",
             "/machine restart <machine>");
 
+    /** A command that workers have to carry out, and how to tell that it worked or can't anymore. */
+    private record Running(String command, BooleanSupplier done, BooleanSupplier failed) {}
+
+    /** Starts watching a command that was just given to a worker. */
+    private void track(String command, BooleanSupplier done, BooleanSupplier failed) {
+        runningCommands.add(new Running(command, done, failed));
+        stepCommands();
+    }
+
+    /** A green flash for every worker command, the moment it's completely done. */
+    private void stepCommands() {
+        for (Iterator<Running> all = runningCommands.iterator(); all.hasNext(); ) {
+            Running r = all.next();
+            if (r.failed.getAsBoolean()) {
+                warn("Not completed: " + r.command);
+            } else if (r.done.getAsBoolean()) {
+                info("Completed: " + r.command);
+                cue(ClusterSnapshot.CueColor.GREEN, 1);
+            } else {
+                continue;
+            }
+            all.remove();
+        }
+    }
+
     private CommandSet commands(int mostRegions) {
         return new CommandSet(COMMANDS, Map.of(
                 "<worker>", workers.stream().map(w -> w.id).toList(),
@@ -1612,14 +1637,21 @@ public final class SimulatedCluster {
                 else {
                     drain(w);
                     info("Draining " + w.name + ": moving " + leases(w) + " regions away");
+                    track(typed, () -> regions.stream().noneMatch(r -> r.owner == w),
+                            () -> !w.draining || !w.machine.up());
                 }
             }
             case "/workers resume" -> {
                 WorkerState w = worker(words[2]);
+                if (!w.machine.up()) {
+                    warn(w.name + " is offline");
+                    return;
+                }
                 w.draining = false;
                 w.leaving = false;
                 rebalanceFor = 30;
                 info(w.name + " can take regions again");
+                track(typed, () -> true, () -> false);
             }
             case "/region info" -> {
                 Region r = region(words[2]);
@@ -1637,6 +1669,8 @@ public final class SimulatedCluster {
                 else {
                     beginMove(List.of(r), r.owner, w);
                     leaseCues();
+                    track(typed, () -> r.owner == w,
+                            () -> r.owner != w && r.target != w || !regions.contains(r));
                 }
             }
             case "/machine restart" -> {
@@ -1648,6 +1682,7 @@ public final class SimulatedCluster {
                 } else {
                     w.machine.powered = false;
                     beginRestart(w.machine);
+                    track(typed, w.machine::up, () -> !machines.contains(w.machine));
                 }
             }
             default -> warn("Not handled: " + key);
