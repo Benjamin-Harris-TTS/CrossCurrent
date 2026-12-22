@@ -80,7 +80,7 @@ The GUI works all of this out itself from the data, so the master doesn't have t
 
 ## Version number
 
-Both window titles show the version. Raise `NUMBER` in `link/Version.java` every time a new version goes out.
+Both window titles show the version. Raise `NUMBER` in `link/Version.java` every time a new version goes out. Then add a line to the [timeline](timeline), which shows every version so far.
 
 ## Connecting the real master later
 
