@@ -14,6 +14,7 @@ final class SimulationCheck {
         new SimulationCheck().drainEmptiesAWorkerBeforeRestart();
         new SimulationCheck().suggestionsFollowWhatWasTyped();
         new SimulationCheck().shortWordsAreFilledIn();
+        new SimulationCheck().losingAWorkerIsLikeRemovingIt();
         new SimulationCheck().shutdownCommands();
         new SimulationCheck().workersCanBeAddedAndRemoved();
         new SimulationCheck().thousandsOfWorkersKeepUp();
@@ -141,6 +142,46 @@ final class SimulationCheck {
         run(5);
         cluster.execute("/w dr a");
         assertTrue(logged("> /workers drain worker-a") && logged("Draining Worker A"));
+    }
+
+    /** However a worker goes away, the others end up just as busy as when it's removed. */
+    void losingAWorkerIsLikeRemovingIt() {
+        for (int gone = 1; gone <= 3; gone++) {
+            for (double load : new double[] {0, 100}) {
+                double removed = 0;
+                for (String how : List.of("remove", "drain", "turn off", "fail")) {
+                    double sum = 0;
+                    for (int seed = 1; seed <= 3; seed++) {
+                        SimulatedCluster c = new SimulatedCluster(seed);
+                        for (int i = 0; i < 240; i++) c.step();
+                        if (load > 0) c.set("worker-d", SimulatedCluster.Knob.LOAD, load);
+                        for (int i = 0; i < 8; i++) c.step();
+                        for (String id : List.of("worker-d", "worker-c", "worker-b").subList(0, gone)) {
+                            switch (how) {
+                                case "remove" -> c.removeWorker(id);
+                                case "drain" -> c.execute("/workers drain " + id);
+                                case "turn off" -> c.turnOff(id);
+                                default -> c.fail(id);
+                            }
+                        }
+                        for (int i = 0; i < 400; i++) c.step();
+                        ClusterSnapshot after = c.snapshot(-1);
+                        assertEquals(10 * (4 - gone) + 4, after.workers().stream().mapToInt(ClusterSnapshot.Worker::leases).sum());
+                        assertEquals(40, after.players().size());
+                        for (int i = 0; i < 40; i++) {
+                            c.step();
+                            sum += c.snapshot(-1).workers().stream().filter(w -> w.leases() > 0)
+                                    .mapToDouble(ClusterSnapshot.Worker::mspt).average().orElseThrow();
+                        }
+                    }
+                    double mspt = sum / 120;
+                    if (how.equals("remove")) removed = mspt;
+                    System.out.printf(java.util.Locale.ROOT, "%s %d of 4 with load %.0f: the others run at %.1f ms%n", how, gone, load, mspt);
+                    // Regions have random sizes, so it's never exactly the same.
+                    assertTrue(mspt < removed + 2 && mspt > removed - 5 && mspt < 45);
+                }
+            }
+        }
     }
 
     void shutdownCommands() {

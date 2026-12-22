@@ -748,7 +748,6 @@ public final class SimulatedCluster {
         List<WorkerState> gone = workers.stream().filter(w -> w.leaving && w.leases == 0 && w.incoming == 0).toList();
         if (gone.isEmpty()) return;
         for (WorkerState w : gone) {
-            if (w.holds(Knob.LOAD)) releaseLoad(w);
             workersById.remove(w.id);
         }
         workers.removeAll(new HashSet<>(gone));
@@ -854,7 +853,12 @@ public final class SimulatedCluster {
      * means smaller regions, so every worker has some it can hand over.
      */
     private int leasesFor(int playerCount) {
-        return Math.min(MOST_ITEMS, workers.size() * LEASES_PER_WORKER + playerCount / PLAYERS_PER_LEASE);
+        index();
+        int total = playerCount / PLAYERS_PER_LEASE;
+        // A worker that's being emptied, or is gone, only counts for what's still on it. So the others end up
+        // with the same work as when it's removed.
+        for (WorkerState w : workers) total += w.available() ? LEASES_PER_WORKER : Math.min(LEASES_PER_WORKER, w.owned.size());
+        return Math.min(MOST_ITEMS, total);
     }
 
     /** How many players there should be: 40, plus any extra given to single workers, or the slider's number. */
@@ -874,6 +878,7 @@ public final class SimulatedCluster {
      * really adds leases.
      */
     private void enforceLeases() {
+        if (closed) return; // everything is being saved, or already is
         double fromPlayers = leasesFor(wantedPlayers());
         double total = fromPlayers + splits.size();
         Map<WorkerState, List<Region>> owned = new HashMap<>();
@@ -1070,6 +1075,7 @@ public final class SimulatedCluster {
 
     private void trigger(MachineState m) {
         m.triggered = true;
+        if (!m.powered && m.worker != null) dropSliderLoad(m.worker);
         indexed = false;
         int expired = 0;
         for (Region r : regions) {
@@ -1351,7 +1357,13 @@ public final class SimulatedCluster {
 
     private void drain(WorkerState w) {
         w.draining = true;
+        dropSliderLoad(w);
         w.machine.manual.remove(Knob.LEASES);
+    }
+
+    /** The load that the slider added goes away with the worker, instead of slowing down the others. */
+    private void dropSliderLoad(WorkerState w) {
+        if (w.machine.manual.remove(Knob.LOAD) != null) releaseLoad(w);
     }
 
     private void stepDrains() {
