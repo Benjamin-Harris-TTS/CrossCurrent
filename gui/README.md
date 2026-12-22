@@ -7,6 +7,8 @@ The CrossCurrent master GUI, for server owners, and a temporary simulator that f
 | **GUI** | Only shows the data it receives and sends commands. It makes up nothing, so it's blank when nothing is connected. |
 | **Simulator** | Pretends to be a master. It makes up the numbers, and its window controls workers, load and presets. Close it and the data stops. |
 
+In the simulator, every number has a slider, a box to type in and an Auto switch. Moving a slider turns Auto off for that number. Load belongs to the leases, so when a busy worker hands leases to the others, their load goes up. Switch Leases off Auto to stop a worker from handing them away.
+
 There is no real master to connect to yet. The simulator follows the rules in [the architecture doc](../docs/architecture.md).
 
 ## Run them

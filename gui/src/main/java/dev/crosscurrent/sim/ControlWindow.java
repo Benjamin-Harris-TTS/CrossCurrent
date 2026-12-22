@@ -1,33 +1,46 @@
 package dev.crosscurrent.sim;
 
 import java.awt.BorderLayout;
+import java.awt.Color;
 import java.awt.Dimension;
 import java.awt.FlowLayout;
+import java.awt.Font;
+import java.awt.Graphics;
+import java.awt.Graphics2D;
 import java.awt.GraphicsEnvironment;
 import java.awt.GridBagConstraints;
 import java.awt.GridBagLayout;
 import java.awt.Insets;
 import java.awt.Rectangle;
+import java.awt.RenderingHints;
+import java.awt.event.FocusAdapter;
+import java.awt.event.FocusEvent;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import javax.swing.BorderFactory;
+import javax.swing.BoxLayout;
 import javax.swing.JButton;
-import javax.swing.JCheckBox;
 import javax.swing.JComponent;
 import javax.swing.JFrame;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
 import javax.swing.JSlider;
+import javax.swing.JTextField;
+import javax.swing.JToggleButton;
+import javax.swing.ScrollPaneConstants;
 import javax.swing.Timer;
 
 /** Temporary window that controls the pretend cluster. Closing it stops the simulator. */
 final class ControlWindow extends JFrame {
-    private static final int MAX_LOAD = 120;
+    private static final int REFRESH_MILLIS = 250;
+    /** A worker shows this many sliders until More is pressed: load, leases and watchdog. */
+    private static final int MAIN_SLIDERS = 3;
 
     private final SimulatedCluster cluster;
-    private final JPanel list = new JPanel(new GridBagLayout());
-    private final List<Row> rows = new ArrayList<>();
+    private final JPanel list = new JPanel();
+    private final List<GroupPanel> panels = new ArrayList<>();
     private final JButton add = new JButton("Add worker");
 
     ControlWindow(SimulatedCluster cluster) {
@@ -35,114 +48,242 @@ final class ControlWindow extends JFrame {
         this.cluster = cluster;
         setDefaultCloseOperation(EXIT_ON_CLOSE);
 
-        JPanel presets = new JPanel(new FlowLayout(FlowLayout.LEFT));
-        presets.add(new JLabel("Presets:"));
+        JPanel top = new JPanel(new FlowLayout(FlowLayout.LEFT));
+        top.add(new JLabel("Presets:"));
         for (SimulatedCluster.Scenario scenario : SimulatedCluster.Scenario.values()) {
             JButton button = new JButton(scenario.toString());
             button.addActionListener(e -> {
                 cluster.setScenario(scenario);
                 refresh();
             });
-            presets.add(button);
+            top.add(button);
         }
-
-        JPanel top = new JPanel(new BorderLayout());
-        top.add(presets, BorderLayout.NORTH);
-        JPanel addRow = new JPanel(new FlowLayout(FlowLayout.LEFT));
         add.addActionListener(e -> {
             cluster.addWorker();
             refresh();
         });
-        addRow.add(add);
-        addRow.add(new JLabel("Load is ms per tick. Over 50 means lag."));
-        top.add(addRow, BorderLayout.SOUTH);
+        top.add(add);
 
+        list.setLayout(new BoxLayout(list, BoxLayout.Y_AXIS));
         JPanel holder = new JPanel(new BorderLayout());
         holder.add(list, BorderLayout.NORTH);
-        JScrollPane scroll = new JScrollPane(holder);
+        JScrollPane scroll = new JScrollPane(holder, ScrollPaneConstants.VERTICAL_SCROLLBAR_ALWAYS,
+                ScrollPaneConstants.HORIZONTAL_SCROLLBAR_NEVER);
         scroll.setBorder(BorderFactory.createEmptyBorder());
+        scroll.getVerticalScrollBar().setUnitIncrement(20);
         add(top, BorderLayout.NORTH);
         add(scroll, BorderLayout.CENTER);
-        setSize(610, 420);
-        setMinimumSize(new Dimension(560, 260));
+
         // Right side of the screen; the GUI opens on the left.
         Rectangle screen = GraphicsEnvironment.getLocalGraphicsEnvironment().getMaximumWindowBounds();
+        setSize(620, Math.min(900, screen.height - 40));
+        setMinimumSize(new Dimension(620, 300));
         setLocation(screen.x + screen.width - getWidth(), screen.y + 20);
         refresh();
-        new Timer(500, e -> refresh()).start();
+        new Timer(REFRESH_MILLIS, e -> refresh()).start();
     }
 
     private void refresh() {
-        List<SimulatedCluster.Control> workers = cluster.controls();
+        List<SimulatedCluster.Group> groups = cluster.groups();
         add.setEnabled(cluster.canAddWorker());
-        if (!rows.stream().map(r -> r.id).toList().equals(workers.stream().map(SimulatedCluster.Control::id).toList())) {
-            rows.clear();
+        List<String> ids = groups.stream().map(SimulatedCluster.Group::id).toList();
+        if (!panels.stream().map(p -> p.id).toList().equals(ids)) {
+            List<GroupPanel> old = List.copyOf(panels);
+            panels.clear();
             list.removeAll();
-            for (SimulatedCluster.Control worker : workers) rows.add(new Row(worker, rows.size()));
+            for (SimulatedCluster.Group group : groups) {
+                // Keep existing panels, so opened ones stay open when a worker is added or removed.
+                GroupPanel panel = old.stream().filter(p -> p.id.equals(group.id())).findFirst()
+                        .orElseGet(() -> new GroupPanel(group));
+                panels.add(panel);
+                list.add(panel);
+            }
             list.revalidate();
             list.repaint();
         }
-        for (int i = 0; i < rows.size(); i++) rows.get(i).update(workers.get(i));
+        for (int i = 0; i < panels.size(); i++) panels.get(i).update(groups.get(i));
     }
 
-    /** One worker: name, load slider, automatic checkbox, power and remove buttons. */
-    private final class Row {
+    /** One block: a heading with buttons, then its sliders. */
+    private final class GroupPanel extends JPanel {
         final String id;
-        private final JLabel name = new JLabel();
-        private final JSlider load = new JSlider(1, MAX_LOAD);
-        private final JLabel value = new JLabel();
-        private final JCheckBox auto = new JCheckBox("Auto", true);
+        private final List<KnobRow> rows = new ArrayList<>();
+        private final JLabel heading;
+        private final JButton more = new JButton("More");
         private final JButton power = new JButton("Turn off");
         private final JButton remove = new JButton("Remove");
-        private boolean updating;
-        private boolean online;
+        private final int alwaysShown;
+        private boolean open;
+        private boolean powered = true;
 
-        Row(SimulatedCluster.Control worker, int row) {
-            id = worker.id();
-            load.getAccessibleContext().setAccessibleName(worker.name() + " load");
-            load.addChangeListener(e -> {
-                if (updating) return;
-                auto.setSelected(false);
-                value.setText(load.getValue() + " ms");
-                cluster.setLoad(id, (double) load.getValue());
+        GroupPanel(SimulatedCluster.Group group) {
+            super(new BorderLayout());
+            id = group.id();
+            alwaysShown = group.worker() ? MAIN_SLIDERS : id.equals(SimulatedCluster.MASTER) ? 0 : group.knobs().size();
+            setBorder(BorderFactory.createCompoundBorder(
+                    BorderFactory.createMatteBorder(1, 0, 0, 0, Color.GRAY),
+                    BorderFactory.createEmptyBorder(2, 6, 6, 6)));
+
+            JPanel buttons = new JPanel(new FlowLayout(FlowLayout.RIGHT, 5, 2));
+            if (alwaysShown < group.knobs().size()) buttons.add(more);
+            if (group.worker()) {
+                buttons.add(power);
+                buttons.add(remove);
+            }
+            more.addActionListener(e -> {
+                open = !open;
+                more.setText(open ? "Less" : "More");
+                showRows();
             });
-            auto.addActionListener(e -> cluster.setLoad(id, auto.isSelected() ? null : (double) load.getValue()));
             power.addActionListener(e -> {
-                cluster.setOnline(id, !online);
+                cluster.setPower(id, !powered);
                 refresh();
             });
             remove.addActionListener(e -> {
                 cluster.removeWorker(id);
                 refresh();
             });
-            name.setPreferredSize(new Dimension(70, 24));
-            load.setPreferredSize(new Dimension(170, 24));
-            value.setPreferredSize(new Dimension(50, 24));
-            JComponent[] parts = {name, load, value, auto, power, remove};
+            heading = new JLabel(group.name());
+            heading.setFont(heading.getFont().deriveFont(Font.BOLD, 14f));
+            JPanel head = new JPanel(new BorderLayout());
+            head.add(heading, BorderLayout.WEST);
+            head.add(buttons, BorderLayout.EAST);
+            head.setPreferredSize(new Dimension(100, 32));
+            add(head, BorderLayout.NORTH);
+
+            JPanel grid = new JPanel(new GridBagLayout());
+            for (SimulatedCluster.KnobView knob : group.knobs()) rows.add(new KnobRow(this, group.name(), knob, grid, rows.size()));
+            add(grid, BorderLayout.CENTER);
+            showRows();
+        }
+
+        private void showRows() {
+            for (int i = 0; i < rows.size(); i++) rows.get(i).setVisible(open || i < alwaysShown);
+            revalidate();
+        }
+
+        void update(SimulatedCluster.Group group) {
+            powered = group.powered();
+            heading.setText(group.name() + (group.leaving() ? " (removing)" : powered ? "" : " (off)"));
+            power.setText(powered ? "Turn off" : "Turn on");
+            remove.setEnabled(!group.leaving());
+            for (int i = 0; i < rows.size(); i++) rows.get(i).update(group.knobs().get(i), powered);
+        }
+    }
+
+    /** One number: a slider, a box to type in, and the Auto switch. */
+    private final class KnobRow {
+        private final String group;
+        private final SimulatedCluster.Knob knob;
+        private final JLabel name;
+        private final JSlider slider;
+        private final JTextField box = new JTextField(5);
+        private final JLabel unit;
+        private final Switch auto = new Switch();
+        private boolean updating;
+
+        KnobRow(GroupPanel parent, String groupName, SimulatedCluster.KnobView view, JPanel grid, int row) {
+            group = parent.id;
+            knob = view.knob();
+            name = new JLabel(knob.label);
+            slider = new JSlider(0, (int) Math.round(view.max() / knob.step));
+            unit = new JLabel(knob.unit);
+            String spoken = groupName + " " + knob.label;
+            slider.getAccessibleContext().setAccessibleName(spoken);
+            box.getAccessibleContext().setAccessibleName(spoken + " number");
+            auto.getAccessibleContext().setAccessibleName(spoken + " auto");
+            box.setHorizontalAlignment(JTextField.RIGHT);
+
+            slider.addChangeListener(e -> {
+                if (!updating) take(slider.getValue() * knob.step);
+            });
+            box.addActionListener(e -> typed());
+            box.addFocusListener(new FocusAdapter() {
+                @Override
+                public void focusGained(FocusEvent e) {
+                    box.selectAll();
+                }
+            });
+            auto.addActionListener(e -> {
+                cluster.set(group, knob, auto.isSelected() ? null : (Double) (slider.getValue() * knob.step));
+                refresh();
+            });
+
+            name.setPreferredSize(new Dimension(parent.id.equals(SimulatedCluster.EVERYTHING) ? 205 : 75, 24));
+            slider.setPreferredSize(new Dimension(150, 24));
+            unit.setPreferredSize(new Dimension(36, 24));
             GridBagConstraints c = new GridBagConstraints();
             c.gridy = row;
-            c.insets = new Insets(4, 4, 4, 4);
+            c.insets = new Insets(1, 4, 1, 4);
             c.fill = GridBagConstraints.HORIZONTAL;
-            for (JComponent part : parts) {
-                c.weightx = part == load ? 1 : 0;
-                list.add(part, c);
+            for (JComponent part : List.of(name, slider, box, unit, auto)) {
+                c.weightx = part == slider ? 1 : 0;
+                grid.add(part, c);
             }
         }
 
-        void update(SimulatedCluster.Control worker) {
-            online = worker.online();
-            name.setText(worker.name());
-            power.setText(online ? "Turn off" : "Turn on");
-            remove.setText(worker.leaving() ? "Removing" : "Remove");
-            remove.setEnabled(!worker.leaving());
-            load.setEnabled(online);
-            auto.setEnabled(online);
-            if (load.getValueIsAdjusting()) return;
+        /** Moving a slider or typing a number turns Auto off. */
+        private void take(double value) {
+            auto.setSelected(false);
+            box.setText(format(value));
+            cluster.set(group, knob, value);
+        }
+
+        private void typed() {
+            try {
+                take(Double.parseDouble(box.getText().trim().replace(',', '.')));
+            } catch (NumberFormatException e) {
+                // Not a number: the next refresh puts the real one back.
+            }
+            slider.requestFocusInWindow();
+        }
+
+        private String format(double value) {
+            return String.format(Locale.ROOT, knob.step < 1 ? "%.1f" : "%.0f", value);
+        }
+
+        void setVisible(boolean visible) {
+            for (JComponent part : List.of(name, slider, box, unit, auto)) part.setVisible(visible);
+        }
+
+        void update(SimulatedCluster.KnobView view, boolean enabled) {
+            for (JComponent part : List.of(slider, box, auto)) part.setEnabled(enabled);
+            if (slider.getValueIsAdjusting()) return;
             updating = true;
-            auto.setSelected(worker.manualLoad() == null);
-            load.setValue((int) Math.round(worker.mspt()));
+            slider.setValue((int) Math.round(view.value() / knob.step));
             updating = false;
-            value.setText(online ? Math.round(worker.mspt()) + " ms" : "Off");
+            auto.setSelected(view.auto());
+            if (!box.isFocusOwner()) box.setText(enabled ? format(view.value()) : "off");
+        }
+    }
+
+    /** An on/off switch labeled Auto. */
+    private static final class Switch extends JToggleButton {
+        Switch() {
+            super("Auto", true);
+            setContentAreaFilled(false);
+            setBorderPainted(false);
+            setFocusPainted(false);
+            setPreferredSize(new Dimension(76, 24));
+        }
+
+        @Override
+        protected void paintComponent(Graphics graphics) {
+            Graphics2D g = (Graphics2D) graphics.create();
+            g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+            int y = getHeight() / 2 - 8;
+            boolean on = isSelected();
+            g.setColor(!isEnabled() ? Color.LIGHT_GRAY : on ? new Color(0x2E7D4F) : new Color(0x808080));
+            g.fillRoundRect(2, y, 30, 16, 16, 16);
+            g.setColor(Color.WHITE);
+            g.fillOval(on ? 18 : 4, y + 2, 12, 12);
+            g.setColor(isEnabled() ? Color.BLACK : Color.GRAY);
+            g.drawString("Auto", 38, (getHeight() + g.getFontMetrics().getAscent() - g.getFontMetrics().getDescent()) / 2);
+            if (isFocusOwner()) {
+                g.setColor(new Color(0x4A90D9));
+                g.drawRoundRect(0, y - 2, 34, 20, 20, 20);
+            }
+            g.dispose();
         }
     }
 }
