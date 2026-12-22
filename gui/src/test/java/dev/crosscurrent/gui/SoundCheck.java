@@ -16,6 +16,7 @@ public final class SoundCheck {
 
     public static void run() {
         chimesForGoodAndBadNews();
+        greenForProperShutdowns();
         mutingOnlyTurnsOffTheSound();
         everyFlashIsSeen();
         alarmNeverStopsUntilItsOver();
@@ -36,12 +37,51 @@ public final class SoundCheck {
 
     /** Data with one entry for each machine: how long it hasn't replied. */
     private static ClusterSnapshot machines(double... silent) {
-        List<ClusterSnapshot.Machine> machines = new java.util.ArrayList<>();
-        for (int i = 0; i < silent.length; i++) {
-            double[] none = {};
-            machines.add(new ClusterSnapshot.Machine("vm-" + i, "", silent[i] < 10, silent[i], true, false, 0, 0, 0, 0, 0, none, none, none, none));
-        }
-        return new ClusterSnapshot("", 10, machines, List.of(), List.of(), List.of(), List.of(), List.of(), null);
+        ClusterSnapshot.Machine[] all = new ClusterSnapshot.Machine[silent.length];
+        for (int i = 0; i < silent.length; i++) all[i] = machine(i, silent[i], silent[i] < 10, false, false);
+        return with(all);
+    }
+
+    private static ClusterSnapshot.Machine machine(int number, double silent, boolean online, boolean drained, boolean off) {
+        double[] none = {};
+        return new ClusterSnapshot.Machine("vm-" + number, "", online, silent, true, drained, off, 0, 0, 0, 0, 0, none, none, none, none);
+    }
+
+    private static ClusterSnapshot with(ClusterSnapshot.Machine... machines) {
+        return new ClusterSnapshot("", 10, List.of(machines), List.of(), List.of(), List.of(), List.of(), List.of(), null);
+    }
+
+    /** Green for a proper shutdown and for coming back, but not for a crash. */
+    private static void greenForProperShutdowns() {
+        StringBuilder heard = new StringBuilder();
+        Status status = new Status(() -> heard.append("green "));
+        status.start(0);
+        heard.setLength(0);
+        var fine = machine(1, 0, true, false, false);
+        // Being emptied is nothing special. Turning off is, and so is coming back, once each.
+        expect("", heard, () -> status.update(with(machine(0, 0, true, false, false), fine), 1));
+        expect("", heard, () -> status.update(with(machine(0, 0, true, true, false), fine), 2));
+        expect("green ", heard, () -> status.update(with(machine(0, 1, false, true, true), fine), 3));
+        expect("", heard, () -> status.update(with(machine(0, 50, false, true, true), fine), 53));
+        expect("green ", heard, () -> status.update(with(machine(0, 0, true, false, false), fine), 54));
+        expect("", heard, () -> status.update(with(machine(0, 0, true, false, false), fine), 55));
+        // A drained machine that crashes is no emergency, but no good news either. Being back is.
+        expect("", heard, () -> status.update(with(machine(0, 0, true, true, false), fine), 56));
+        expect("", heard, () -> status.update(with(machine(0, 20, false, true, false), fine), 76));
+        expect("green ", heard, () -> status.update(with(machine(0, 0, true, true, false), fine), 77));
+        // A crash: no green until it's back, also when its leases are safe on another machine by then.
+        expect("yellow", heard, () -> status.update(with(machine(0, 5, false, false, false), fine), 82));
+        expect("", heard, () -> status.update(with(machine(0, 12, false, true, false), fine), 89));
+        expect("green ", heard, () -> status.update(with(machine(0, 0, true, false, false), fine), 95));
+        // The whole cluster at once is one chime. New and removed machines don't chime.
+        expect("green ", heard, () -> status.update(with(machine(0, 0, false, true, true), machine(1, 0, false, true, true)), 100));
+        expect("green ", heard, () -> status.update(with(machine(0, 0, true, false, false), fine), 110));
+        expect("", heard, () -> status.update(with(machine(0, 0, true, false, false), fine, machine(2, 0, true, false, false)), 111));
+        expect("", heard, () -> status.update(with(fine), 112));
+        // Something that changed while it wasn't connected only gives the chime for connecting.
+        expect("red", heard, () -> status.update(null, 120));
+        expect("green ", heard, () -> status.update(with(machine(1, 3, false, true, true)), 121));
+        expect("", heard, () -> status.update(with(machine(1, 3, false, true, true)), 122));
     }
 
     private static void chimesForGoodAndBadNews() {

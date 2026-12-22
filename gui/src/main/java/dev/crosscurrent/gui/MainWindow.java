@@ -306,7 +306,7 @@ final class MainWindow extends JFrame {
         StripedTable.Text role = new StripedTable.Text(m.role(), c.muted(), false);
         if (!m.online()) {
             StripedTable.Text none = new StripedTable.Text("--", c.muted(), false);
-            if (m.drained()) return row(name, role, new StripedTable.Text("Off", c.muted(), false), none, none, none);
+            if (m.drained()) return row(name, role, new StripedTable.Text(m.off() ? "Off" : "No reply", c.muted(), false), none, none, none);
             return row(name, role, new StripedTable.Text("No reply", c.bad(), true),
                     new StripedTable.Text("for " + Math.round(m.secondsSinceReply()) + "s", c.bad(), true), none, none);
         }
@@ -338,7 +338,7 @@ final class MainWindow extends JFrame {
     private static List<StripedTable.Cell> watchdogRow(ClusterSnapshot.Machine m, double timeout, Theme.Palette c) {
         if (m.drained()) {
             return row(new StripedTable.Text(m.name(), c.muted(), false), new StripedTable.Bar(0, c.muted()),
-                    new StripedTable.Text(m.online() ? "Drained" : "Off", c.muted(), false));
+                    new StripedTable.Text(m.off() ? "Off" : "Drained", c.muted(), false));
         }
         double fraction = m.secondsSinceReply() / timeout;
         Color color = fraction >= 1 ? c.bad() : fraction >= Alarm.LATE ? c.warn() : c.good();

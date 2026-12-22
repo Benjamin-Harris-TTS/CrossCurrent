@@ -13,12 +13,12 @@ public record ClusterSnapshot(
         CommandSet commands) {
 
     /**
-     * Watched is false for the master. Drained means it was emptied on purpose, so it may be turned off and
-     * the watchdog ignores it. The history arrays hold values from 0 to 1, oldest first, for the small
+     * Watched is false for the master. Drained means it was emptied on purpose, so the watchdog ignores it.
+     * Off means it was shut down properly, so it isn't a crash. The history arrays hold values from 0 to 1, oldest first, for the small
      * graphs.
      */
     public record Machine(
-            String name, String role, boolean online, double secondsSinceReply, boolean watched, boolean drained,
+            String name, String role, boolean online, double secondsSinceReply, boolean watched, boolean drained, boolean off,
             double cpu, double ramUsedGb, double ramTotalGb, int diskFreeGb, double networkMbps,
             double[] cpuHistory, double[] ramHistory, double[] diskHistory, double[] networkHistory) {}
 

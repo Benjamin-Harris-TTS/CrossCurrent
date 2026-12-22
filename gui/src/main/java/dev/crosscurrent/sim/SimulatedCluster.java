@@ -1838,6 +1838,7 @@ public final class SimulatedCluster {
         List<ClusterSnapshot.Machine> machineViews = new ArrayList<>();
         for (MachineState m : machines) {
             machineViews.add(new ClusterSnapshot.Machine(m.name, m.role, m.up(), m.sinceReply, m != master, drained(m.worker),
+                    m.worker != null && m.worker.turningOff && !m.powered,
                     m.cpu, m.ram * m.ramTotal, m.ramTotal, (int) Math.round(m.disk), m.network,
                     m.history[0].clone(), m.history[1].clone(), m.history[2].clone(), m.history[3].clone()));
         }

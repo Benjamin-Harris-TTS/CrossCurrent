@@ -17,7 +17,7 @@ import java.util.Map;
  */
 public final class Wire {
     public static final int PORT = 25590;
-    public static final int HEADER = 0x43433034; // "CC04": change the number when the format changes
+    public static final int HEADER = 0x43433035; // "CC05": change the number when the format changes
     private static final int MAX_ITEMS = 100_000;
 
     private Wire() {}
@@ -40,6 +40,7 @@ public final class Wire {
             out.writeDouble(m.secondsSinceReply());
             out.writeBoolean(m.watched());
             out.writeBoolean(m.drained());
+            out.writeBoolean(m.off());
             out.writeDouble(m.cpu());
             out.writeDouble(m.ramUsedGb());
             out.writeDouble(m.ramTotalGb());
@@ -94,7 +95,7 @@ public final class Wire {
         double timeout = in.readDouble();
         // Java evaluates arguments left to right, so these read in the order they were written.
         List<ClusterSnapshot.Machine> machines = readList(in, () -> new ClusterSnapshot.Machine(
-                in.readUTF(), in.readUTF(), in.readBoolean(), in.readDouble(), in.readBoolean(), in.readBoolean(),
+                in.readUTF(), in.readUTF(), in.readBoolean(), in.readDouble(), in.readBoolean(), in.readBoolean(), in.readBoolean(),
                 in.readDouble(), in.readDouble(), in.readDouble(), in.readInt(), in.readDouble(),
                 readHistory(in), readHistory(in), readHistory(in), readHistory(in)));
         List<ClusterSnapshot.Worker> workers = readList(in, () -> new ClusterSnapshot.Worker(
