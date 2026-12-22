@@ -5,7 +5,7 @@ import java.util.function.Supplier;
 
 /**
  * The red alarm. It sounds the whole time that a machine isn't replying: a steady tone that never
- * stops, with a two-beep chime over it every couple of seconds and a double red flash with each chime.
+ * stops, with two high beeps over it every couple of seconds and a double red flash with them.
  * The sound itself is made in DoubleSounds.
  */
 final class Alarm {
@@ -27,14 +27,14 @@ final class Alarm {
     private final byte[] loop = Sounds.samples(DoubleSounds.alarm());
     private final int pieces = loop.length / PIECE_BYTES;
     private final Supplier<Output> open;
-    private final Runnable chime;
+    private final Runnable beeps;
     private boolean on;
     private volatile boolean audible;
 
-    /** Open gives a place to play sound, or null when there is none. Chime runs with every two-beep chime. */
-    Alarm(Supplier<Output> open, Runnable chime) {
+    /** Open gives a place to play sound, or null when there is none. Beeps runs every time the two beeps sound. */
+    Alarm(Supplier<Output> open, Runnable beeps) {
         this.open = open;
-        this.chime = chime;
+        this.beeps = beeps;
         Thread thread = new Thread(this::run, "alarm");
         thread.setDaemon(true);
         thread.setPriority(Thread.MAX_PRIORITY); // so a busy window can't make the tone stutter
@@ -91,7 +91,7 @@ final class Alarm {
                 untilTry = TRY_AGAIN_PIECES;
             }
             // What's written now is heard once the pieces before it are played, so the flash waits for that.
-            if (piece == (output == null ? 0 : BUFFER_PIECES)) chime.run();
+            if (piece == (output == null ? 0 : BUFFER_PIECES)) beeps.run();
             if (output == null) {
                 Thread.sleep(PIECE_MILLIS);
                 continue;

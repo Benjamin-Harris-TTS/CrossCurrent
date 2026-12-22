@@ -118,34 +118,38 @@ public final class CueCheck {
         }
     }
 
-    /** The tone has no gaps, there's a chime every round, and it starts and stops right away. */
+    /** The tone has no gaps, there are two beeps every round, and it starts and stops right away. */
     private static void alarmNeverStopsUntilItsOver() {
         List<Recorder> speakers = new CopyOnWriteArrayList<>();
-        AtomicInteger chimes = new AtomicInteger();
+        AtomicInteger rounds = new AtomicInteger();
         Alarm alarm = new Alarm(() -> {
             speakers.add(new Recorder());
             return speakers.get(speakers.size() - 1);
-        }, chimes::incrementAndGet);
+        }, rounds::incrementAndGet);
         alarm.setAudible(true);
         try {
             Thread.sleep(100);
-            check(speakers.isEmpty() && chimes.get() == 0);
+            check(speakers.isEmpty() && rounds.get() == 0);
             for (int i = 0; i < 10; i++) { // it's told again and again while it lasts
                 alarm.set(true);
                 Thread.sleep(500);
-                if (i == 0) check(speakers.size() == 1 && chimes.get() == 1);
+                if (i == 0) check(speakers.size() == 1 && rounds.get() == 1);
             }
             alarm.set(false);
             Thread.sleep(150);
-            check(speakers.size() == 1 && speakers.get(0).closed && chimes.get() == 3);
+            check(speakers.size() == 1 && speakers.get(0).closed && rounds.get() == 3);
             double[] sound = speakers.get(0).sound();
             check(sound.length / Sounds.RATE > 4.9 && sound.length / Sounds.RATE < 5.3);
             for (double t = 0.02; t < 4.9; t += 0.02) check(loudness(sound, t, t + 0.02) > 0.03);
             for (double round = 0; round < 4; round += 2) {
-                for (double beep : new double[] {0, 0.2}) {
+                for (double beep : new double[] {0, DoubleSounds.ALARM_ON + DoubleSounds.ALARM_OFF}) {
                     check(loudness(sound, round + beep + 0.01, round + beep + 0.05) > 3 * loudness(sound, round + 1.5, round + 1.9));
                 }
             }
+            // Between the beeps and after them there's only the steady tone: these beeps don't ring like the chime.
+            double quiet = loudness(sound, 1.5, 1.9);
+            check(loudness(sound, DoubleSounds.ALARM_ON + 0.005, DoubleSounds.ALARM_ON + 0.065) < quiet * 1.1);
+            check(loudness(sound, 0.26, 0.4) < quiet * 1.1);
             double jump = 0;
             for (int i = 1; i < sound.length; i++) jump = Math.max(jump, Math.abs(sound[i] - sound[i - 1]));
             double[] once = DoubleSounds.alarm();
@@ -159,7 +163,7 @@ public final class CueCheck {
             Thread.sleep(300);
             alarm.setAudible(false);
             Thread.sleep(2300);
-            check(speakers.size() == 2 && speakers.get(1).closed && chimes.get() == 5);
+            check(speakers.size() == 2 && speakers.get(1).closed && rounds.get() == 5);
             alarm.setAudible(true);
             Thread.sleep(100);
             check(speakers.size() == 3 && !speakers.get(2).closed);
