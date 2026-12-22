@@ -21,6 +21,8 @@ final class SimulationCheck {
         new SimulationCheck().slammedWorkerGoesPastTheWatchdog();
         new SimulationCheck().heldLeasesKeepTheLoad();
         new SimulationCheck().leaseAndPlayerCountsCanBeRaised();
+        new SimulationCheck().playersNeedEnoughWorkers();
+        new SimulationCheck().crowdedWorkerSharesItsPlayers();
         new SimulationCheck().morePlayersMeanMoreLeases();
         new SimulationCheck().hugeTypedNumbersWork();
         new SimulationCheck().totalLoadOnlyChangesPing();
@@ -308,11 +310,49 @@ final class SimulationCheck {
         cluster.set(SimulatedCluster.EVERYTHING, SimulatedCluster.Knob.TOTAL_LEASES, null);
         cluster.set(SimulatedCluster.EVERYTHING, SimulatedCluster.Knob.TOTAL_PLAYERS, 200.0);
         cluster.set("worker-c", SimulatedCluster.Knob.PLAYERS, 7.0);
+        assertEquals(7, worker("Worker C").players());
         steps(20);
         assertEquals(200, cluster.snapshot(-1).players().size());
-        assertEquals(7, worker("Worker C").players());
         assertTrue(cluster.snapshot(-1).players().stream().allMatch(p -> p.name().matches("Player \\d+")));
         assertEquals(200L, cluster.snapshot(-1).players().stream().map(ClusterSnapshot.Player::name).distinct().count());
+    }
+
+    /** Players are the main load: 25,000 need about 200 workers, like the plan in docs/architecture.md. */
+    void playersNeedEnoughWorkers() {
+        double[] mspt = new double[3];
+        int[] workers = {20, 100, 200};
+        for (int i = 0; i < workers.length; i++) {
+            SimulatedCluster c = new SimulatedCluster(5);
+            c.setWorkerCount(workers[i]);
+            c.set(SimulatedCluster.EVERYTHING, SimulatedCluster.Knob.TOTAL_PLAYERS, 25000.0);
+            assertTrue(c.groups().get(0).name().matches("Everything, needs about (19|20|21)\\d workers"));
+            for (int step = 0; step < 240; step++) c.step();
+            ClusterSnapshot now = c.snapshot(-1);
+            mspt[i] = now.workers().stream().mapToDouble(ClusterSnapshot.Worker::mspt).max().orElseThrow();
+            if (workers[i] == 20) assertTrue(now.triggers().size() >= 20);
+            if (workers[i] == 20) assertTrue(now.averagePing() > 150);
+            if (workers[i] == 100) assertTrue(now.workers().stream().allMatch(w -> w.online() && w.tps() < 17));
+            if (workers[i] == 200) assertTrue(now.workers().stream().allMatch(w -> w.online() && w.tps() == 20 && w.mspt() < 45)
+                    && now.triggers().isEmpty());
+            if (workers[i] > 20) continue;
+            // Adding the missing workers rescues it.
+            c.setWorkerCount(200);
+            for (int step = 0; step < 160; step++) c.step();
+            assertTrue(c.snapshot(-1).workers().stream().allMatch(w -> w.online() && w.tps() == 20));
+        }
+        assertTrue(mspt[1] > mspt[2] * 1.5);
+    }
+
+    /** Lots of players on one worker: it gets busy and hands them to the others with its leases. */
+    void crowdedWorkerSharesItsPlayers() {
+        double before = worker("Worker A").mspt();
+        cluster.set("worker-a", SimulatedCluster.Knob.PLAYERS, 300.0);
+        assertEquals(300, worker("Worker A").players());
+        assertTrue(worker("Worker A").mspt() > before + 70);
+        int total = cluster.snapshot(-1).players().size();
+        run(40);
+        assertTrue(worker("Worker A").players() < 200 && worker("Worker B").players() > 40);
+        assertEquals(total, cluster.snapshot(-1).players().size());
     }
 
     void morePlayersMeanMoreLeases() {
@@ -339,17 +379,15 @@ final class SimulationCheck {
         cluster.set(SimulatedCluster.EVERYTHING, totalLeases, 120.0);
         steps(5);
         assertEquals(120.0, knob(SimulatedCluster.EVERYTHING, totalLeases));
-        assertEquals(300, worker("Worker B").players());
     }
 
     /** Typed numbers can go far past the end of the sliders, and it all still runs in real time. */
     void hugeTypedNumbersWork() {
+        cluster.setWorkerCount(200);
         cluster.set(SimulatedCluster.EVERYTHING, SimulatedCluster.Knob.TOTAL_LEASES, 25000.0);
         cluster.set(SimulatedCluster.EVERYTHING, SimulatedCluster.Knob.TOTAL_PLAYERS, 25000.0);
         steps(30);
         assertEquals(25000, cluster.snapshot(-1).players().size());
-        assertTrue(cluster.snapshot(-1).workers().stream()
-                .allMatch(w -> w.leases() > 6000 && w.players() > 5000 && w.mspt() < 40));
         long start = System.nanoTime();
         cluster.set("worker-a", SimulatedCluster.Knob.LOAD, 150.0);
         for (int i = 0; i < 40; i++) {
@@ -360,10 +398,11 @@ final class SimulationCheck {
         double millis = (System.nanoTime() - start) / 40e6;
         System.out.printf("25000 leases and 25000 players: %.0f ms of every 250 ms%n", millis);
         assertTrue(millis < 125);
-        assertTrue(worker("Worker A").leases() < 6000);
+        cluster.setWorkerCount(4);
 
         cluster.setScenario(SimulatedCluster.Scenario.HEALTHY);
-        steps(60);
+        steps(120);
+        assertEquals(4, workerIds().size());
         assertEquals(40, cluster.snapshot(-1).players().size());
         for (SimulatedCluster.Group group : cluster.groups()) {
             for (SimulatedCluster.KnobView k : group.knobs()) {

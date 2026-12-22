@@ -210,7 +210,8 @@ final class ControlWindow extends JFrame {
         void update(SimulatedCluster.Group group) {
             powered = group.powered();
             heading.setText(group.name() + (!powered ? " (off)" : group.frozen() ? " (watchdog triggered)" : group.leaving() ? " (removing)" : group.worker()
-                    ? ", now at " + Math.round(group.mspt()) + " ms" : ""));
+                    ? ", now at " + Math.round(group.mspt()) + " ms with " + group.players()
+                            + (group.players() == 1 ? " player" : " players") : ""));
             power.setText(powered ? "Turn off" : "Turn on");
             remove.setEnabled(!group.leaving());
             for (int i = 0; i < rows.size(); i++) {
