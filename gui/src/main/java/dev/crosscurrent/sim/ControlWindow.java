@@ -166,7 +166,7 @@ final class ControlWindow extends JFrame {
 
         void update(SimulatedCluster.Group group) {
             powered = group.powered();
-            heading.setText(group.name() + (!powered ? " (off)" : group.leaving() ? " (removing)" : group.worker()
+            heading.setText(group.name() + (!powered ? " (off)" : group.frozen() ? " (watchdog triggered)" : group.leaving() ? " (removing)" : group.worker()
                     ? ", now at " + Math.round(group.mspt()) + " ms" : ""));
             power.setText(powered ? "Turn off" : "Turn on");
             remove.setEnabled(!group.leaving());
@@ -180,10 +180,11 @@ final class ControlWindow extends JFrame {
         private final SimulatedCluster.Knob knob;
         private final JLabel name;
         private final JSlider slider;
-        private final JTextField box = new JTextField(5);
+        private final JTextField box = new JTextField(6);
         private final JLabel unit;
         private final Switch auto = new Switch();
         private boolean updating;
+        private double current;
 
         KnobRow(GroupPanel parent, String groupName, SimulatedCluster.KnobView view, JPanel grid, int row) {
             group = parent.id;
@@ -209,7 +210,7 @@ final class ControlWindow extends JFrame {
                 }
             });
             auto.addActionListener(e -> {
-                cluster.set(group, knob, auto.isSelected() ? null : (Double) (slider.getValue() * knob.step));
+                cluster.set(group, knob, auto.isSelected() ? null : (Double) current);
                 refresh();
             });
 
@@ -252,8 +253,11 @@ final class ControlWindow extends JFrame {
 
         void update(SimulatedCluster.KnobView view, boolean enabled) {
             for (JComponent part : List.of(slider, box, auto)) part.setEnabled(enabled);
+            current = view.value();
             if (slider.getValueIsAdjusting()) return;
             updating = true;
+            // A typed number can be past the end, so the slider stretches to reach it.
+            slider.setMaximum((int) Math.round(Math.max(view.max(), view.value()) / knob.step));
             slider.setValue((int) Math.round(view.value() / knob.step));
             updating = false;
             auto.setSelected(view.auto());

@@ -7,7 +7,7 @@ The CrossCurrent master GUI, for server owners, and a temporary simulator that f
 | **GUI** | Only shows the data it receives and sends commands. It makes up nothing, so it's blank when nothing is connected. |
 | **Simulator** | Pretends to be a master. It makes up the numbers, and its window controls workers, load and presets. Close it and the data stops. |
 
-In the simulator, every number has a slider, a box to type in and an Auto switch. Moving a slider turns Auto off for that number. Load belongs to the leases, so when a busy worker hands leases to the others, their load goes up. The Load slider sets how much load starts on a worker, and the heading shows what it runs at now. The others only take leases they have room for, so the worker you changed stays the busiest. Switch Leases off Auto to stop a worker from handing them away.
+In the simulator, every number has a slider, a box to type in and an Auto switch. Moving a slider turns Auto off for that number. Typed numbers can go far past the end of the slider (up to 100,000 leases or players). Load belongs to the leases, so when a busy worker hands leases to the others, their load goes up. The Load slider sets how much load starts on a worker, and the heading shows what it runs at now. The others only take leases they have room for, so the worker you changed stays the busiest. At 200 ms or more it freezes: no replies, the watchdog triggers at 10 seconds, and it restarts. Switch Leases off Auto to stop a worker from handing them away.
 
 There is no real master to connect to yet. The simulator follows the rules in [the architecture doc](../docs/architecture.md).
 

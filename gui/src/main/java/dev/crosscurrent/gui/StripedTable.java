@@ -206,7 +206,7 @@ final class StripedTable extends JPanel {
                 g.setColor(colors[i]);
                 g.fillOval(x, getHeight() / 2 - 4, 8, 8);
                 g.drawString(String.valueOf(numbers[i]), x + 12, middle(fm));
-                x += 44;
+                x += Math.max(44, fm.stringWidth(String.valueOf(numbers[i])) + 24);
             }
             if (x == 8) {
                 g.setColor(c.muted());
