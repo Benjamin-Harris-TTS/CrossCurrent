@@ -44,6 +44,22 @@ All in `src/main/java/dev/crosscurrent/`:
 
 `gui` never uses anything from `sim`, so the whole `sim` folder can be deleted once the master exists.
 
+## Commands
+
+Type `/` in the box at the bottom to see them. Short words work as long as it's clear what they mean, and they're filled in after a space or Enter: `/m sh b` becomes `/machine shutdown vm-worker-b`. Tab or Enter fills in the highlighted suggestion, and Up and Down pick another one.
+
+| Command | What it does |
+|---|---|
+| `/machine shutdown <machine>` | Moves everything off a machine, then turns it off |
+| `/machine start <machine>` | Turns it back on |
+| `/machine restart <machine>` | Restarts a drained machine |
+| `/cluster shutdown` | Asks you to type `/cluster shutdown confirm`. Then everyone is disconnected, every region is saved, and all workers turn off |
+| `/cluster start` | Turns on every worker that was turned off by the cluster shutdown |
+| `/workers list`, `drain`, `resume` | See the workers, empty one, or let it take regions again |
+| `/region info`, `move` | Look at a region, or move it to another worker |
+
+These are examples until the real list is decided, and the simulator only pretends to do them.
+
 ## Sounds and flashes
 
 Every sound comes with a double flash of the whole window in its color:

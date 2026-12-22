@@ -36,7 +36,9 @@ import javax.swing.text.StyledDocument;
 
 /**
  * The command line: colors each part as you type and shows suggestions above the cursor, like the
- * in-game chat box. Tab accepts, Up and Down pick a suggestion or go through past commands.
+ * in-game chat box. Tab fills in the highlighted one, Up and Down pick another or go through past
+ * commands. Short words are filled in by themselves after a space or Enter, so "/machine shutdown a"
+ * becomes "/machine shutdown vm-worker-a".
  */
 final class CommandBox extends JPanel {
     private static final int VISIBLE = 8;
@@ -48,6 +50,8 @@ final class CommandBox extends JPanel {
     private int historyIndex;
     private List<String> suggestions = List.of();
     private int selected;
+    /** Whether Up or Down was used to pick from the list. */
+    private boolean picked;
     private boolean changing;
 
     CommandBox(ClusterSource source) {
@@ -115,6 +119,11 @@ final class CommandBox extends JPanel {
         return now == null ? List.of() : now.commands().suggest(typed);
     }
 
+    private String expand(String typed) {
+        ClusterSnapshot now = source.snapshot();
+        return now == null ? typed : now.commands().expand(typed);
+    }
+
     private void bind(String key, Runnable action) {
         input.getInputMap().put(KeyStroke.getKeyStroke(key), "cc-" + key);
         input.getActionMap().put("cc-" + key, new AbstractAction() {
@@ -130,13 +139,20 @@ final class CommandBox extends JPanel {
     }
 
     private void refresh() {
-        highlight();
         String typed = input.getText();
         boolean atEnd = input.getCaretPosition() == typed.length();
+        if (atEnd && typed.endsWith(" ") && !expand(typed).equals(typed)) {
+            type(expand(typed));
+            return;
+        }
+        highlight();
         List<String> next = atEnd ? suggest(typed) : List.of();
         String word = typed.substring(typed.lastIndexOf(' ') + 1);
         if (next.size() == 1 && next.get(0).equals(word)) next = List.of();
-        if (!next.equals(suggestions)) selected = 0;
+        if (!next.equals(suggestions)) {
+            selected = 0;
+            picked = false;
+        }
         suggestions = next;
         placePopup(typed.length() - word.length());
     }
@@ -197,9 +213,20 @@ final class CommandBox extends JPanel {
     }
 
     private void submit() {
-        String command = input.getText().trim();
+        String typed = input.getText();
+        ClusterSnapshot now = source.snapshot();
         // Keep what was typed if there is nothing to send it to.
-        if (command.isEmpty() || source.snapshot() == null) return;
+        if (typed.isBlank() || now == null) return;
+        if (popup.isVisible() && picked) {
+            accept(); // picked from the list, so fill it in first
+            return;
+        }
+        String command = expand(typed.trim());
+        if (!now.commands().isComplete(command) && popup.isVisible()) {
+            // Not finished yet. Fill in the word that was started, and otherwise leave the list open.
+            if (!typed.endsWith(" ")) accept();
+            return;
+        }
         history.remove(command);
         history.add(command);
         historyIndex = history.size();
@@ -210,6 +237,7 @@ final class CommandBox extends JPanel {
     private void move(int by) {
         if (popup.isVisible()) {
             selected = Math.floorMod(selected + by, suggestions.size());
+            picked = true;
             popup.repaint();
             return;
         }

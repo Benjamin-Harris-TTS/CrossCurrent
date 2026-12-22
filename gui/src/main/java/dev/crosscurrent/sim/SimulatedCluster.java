@@ -120,6 +120,7 @@ public final class SimulatedCluster {
     /** At this load a worker stops answering, so it can't even hand its leases over. */
     static final double FROZEN_MSPT = 200;
     static final double RESTART_SECONDS = 6;
+    private static final double SAVE_SECONDS = 3;
 
     /** As many leases or players as the connection to the GUI can carry. */
     private static final int MOST_ITEMS = 100_000;
@@ -154,6 +155,8 @@ public final class SimulatedCluster {
         /** It turns off as soon as it's empty. */
         boolean turningOff;
         boolean drainedBefore;
+        /** Off because the whole cluster was shut down. */
+        boolean offWithCluster;
         double idle = IDLE_MSPT;
         double overloadedFor;
         boolean overloaded;
@@ -337,6 +340,9 @@ public final class SimulatedCluster {
     private final Deque<ClusterSnapshot.Cue> cues = new ArrayDeque<>();
     private long nextLogId;
     private long latestCue;
+    /** The whole cluster is shut down or shutting down, so nobody can join. */
+    private boolean closed;
+    private double savedIn;
     /** Commands the workers are still busy with. */
     private final List<Running> runningCommands = new ArrayList<>();
     private double sinceHistory;
@@ -398,11 +404,12 @@ public final class SimulatedCluster {
     // ---- Used by the control window ----
 
     public synchronized void setScenario(Scenario scenario) {
+        closed = false;
         manual.clear();
         for (MachineState m : machines) m.manual.clear();
         for (WorkerState w : workers) {
             w.idle = IDLE_MSPT;
-            if (!w.machine.powered && w.machine.restartIn < 0) beginRestart(w.machine);
+            if (!w.machine.powered && w.machine.restartIn < 0) start(w.machine);
             if (w.machine.powered) keepOn(w);
         }
         for (Region r : regions) r.added.clear();
@@ -665,7 +672,7 @@ public final class SimulatedCluster {
         WorkerState w = worker(id);
         if (w == null) return;
         if (!w.machine.powered) {
-            if (w.machine.restartIn < 0) beginRestart(w.machine);
+            if (w.machine.restartIn < 0) start(w.machine);
         } else if (w.turningOff) {
             keepOn(w);
             info(w.machine.name + " stays on");
@@ -682,16 +689,40 @@ public final class SimulatedCluster {
 
     private void keepOn(WorkerState w) {
         if (!w.turningOff) return;
+        closed = false;
         w.turningOff = false;
+        w.offWithCluster = false;
         w.draining = w.drainedBefore || w.leaving;
         rebalanceFor = 30;
+    }
+
+    /** Shuts down everything at once: players leave, every region is saved, and then the machines turn off. */
+    private void shutDown() {
+        info("Shutting down the cluster: disconnecting " + players.size() + " players and saving " + regions.size() + " regions");
+        closed = true;
+        savedIn = SAVE_SECONDS;
+        for (WorkerState w : workers) {
+            if (w.turningOff && !w.machine.powered) continue; // it was already off on purpose, so it stays off
+            if (!w.turningOff) w.drainedBefore = w.draining;
+            w.turningOff = true;
+            w.offWithCluster = true;
+            drain(w);
+        }
+    }
+
+    private void stepShutDown() {
+        if (!closed || savedIn <= 0) return;
+        savedIn -= STEP;
+        if (savedIn > 0) return;
+        info("All " + regions.size() + " regions are saved");
+        unloadRegions(new HashSet<>(regions));
     }
 
     private void stepTurnOffs() {
         for (WorkerState w : workers) {
             if (!w.turningOff || !w.machine.powered || !drained(w)) continue;
             w.machine.powered = false;
-            info(w.machine.name + " is empty and turned off");
+            note(false, w.machine.name + (closed ? " turned off" : " is empty and turned off"), "%d machines turned off", 0);
         }
     }
 
@@ -828,6 +859,7 @@ public final class SimulatedCluster {
 
     /** How many players there should be: 40, plus any extra given to single workers, or the slider's number. */
     private int wantedPlayers() {
+        if (closed) return 0;
         double total = NORMAL_PLAYERS;
         for (WorkerState w : workers) {
             Double held = w.machine.manual.get(Knob.PLAYERS);
@@ -955,6 +987,7 @@ public final class SimulatedCluster {
         stepExpired();
         stepDrains();
         removeEmptied();
+        stepShutDown();
         stepTurnOffs();
         joinSplits();
         stepRebalance();
@@ -987,7 +1020,7 @@ public final class SimulatedCluster {
                 m.sinceReply = 0;
                 rebalanceFor = 30;
                 if (m.worker != null) keepOn(m.worker);
-                info(m.name + " is back online");
+                note(false, m.name + " is back online", "%d machines are back online", 0);
                 return;
             }
         }
@@ -1455,9 +1488,10 @@ public final class SimulatedCluster {
         received.clear();
     }
 
-    private void beginRestart(MachineState m) {
+    private void start(MachineState m) {
+        closed = false;
         m.restartIn = 4;
-        info("Restarting " + m.name);
+        note(false, "Starting " + m.name, "Starting %d machines", 0);
     }
 
     private void updateUsage(MachineState m) {
@@ -1607,7 +1641,12 @@ public final class SimulatedCluster {
             "/workers resume <worker>",
             "/region info <region>",
             "/region move <region> <worker>",
-            "/machine restart <machine>");
+            "/machine restart <machine>",
+            "/machine shutdown <machine>",
+            "/machine start <machine>",
+            "/cluster shutdown",
+            "/cluster shutdown confirm",
+            "/cluster start");
 
     /** A command that workers have to carry out, and how to tell that it worked or can't anymore. */
     private record Running(String command, BooleanSupplier done, BooleanSupplier failed) {}
@@ -1641,11 +1680,12 @@ public final class SimulatedCluster {
     }
 
     public synchronized void execute(String command) {
-        String typed = command.trim();
+        CommandSet commands = commands(Integer.MAX_VALUE);
+        String typed = commands.expand(command.trim());
         if (typed.isEmpty()) return;
         info("> " + typed);
         String[] words = typed.split(" +");
-        if (!commands(Integer.MAX_VALUE).isComplete(typed)) {
+        if (!commands.isComplete(typed)) {
             warn("Unknown or incomplete command. Type /help for the list");
             return;
         }
@@ -1705,15 +1745,52 @@ public final class SimulatedCluster {
                 }
             }
             case "/machine restart" -> {
-                WorkerState w = workers.stream().filter(x -> x.machine.name.equals(words[2])).findFirst().orElseThrow();
+                WorkerState w = workerOn(words[2]);
                 if (w.machine.powered && !ownedBy(w).isEmpty()) {
                     warn("Drain it first: /workers drain " + w.id);
                 } else if (w.machine.restartIn >= 0) {
                     info(w.machine.name + " is already restarting");
                 } else {
                     w.machine.powered = false;
-                    beginRestart(w.machine);
+                    start(w.machine);
                     track(typed, w.machine::up, () -> !machines.contains(w.machine));
+                }
+            }
+            case "/machine shutdown" -> {
+                WorkerState w = workerOn(words[2]);
+                if (!w.machine.powered) info(w.machine.name + " is already off");
+                else if (w.turningOff) info(w.machine.name + " is already turning off");
+                else {
+                    turnOff(w.id);
+                    if (w.turningOff) track(typed, () -> !w.machine.powered,
+                            () -> !w.turningOff || !w.machine.powered && !drained(w));
+                }
+            }
+            case "/machine start" -> {
+                WorkerState w = workerOn(words[2]);
+                if (w.machine.restartIn >= 0) info(w.machine.name + " is already starting");
+                else if (w.machine.powered && !w.turningOff) info(w.machine.name + " is already on");
+                else {
+                    turnOn(w.id);
+                    track(typed, () -> w.machine.up(), () -> !machines.contains(w.machine));
+                }
+            }
+            case "/cluster shutdown" -> {
+                if (closed) info("The cluster is already " + (workers.stream().anyMatch(w -> w.machine.powered) ? "shutting down" : "off"));
+                else if (words.length == 2) {
+                    warn("Are you sure? " + players.size() + " players will leave. Type /cluster shutdown confirm");
+                } else {
+                    shutDown();
+                    track(typed, () -> workers.stream().noneMatch(w -> w.machine.powered), () -> !closed);
+                }
+            }
+            case "/cluster start" -> {
+                List<WorkerState> off = workers.stream().filter(w -> w.offWithCluster).toList();
+                if (off.isEmpty()) info("The cluster is already on");
+                else {
+                    info("Starting " + off.size() + " workers");
+                    off.forEach(w -> turnOn(w.id));
+                    track(typed, () -> off.stream().allMatch(w -> w.machine.up()), () -> closed);
                 }
             }
             default -> warn("Not handled: " + key);
@@ -1722,6 +1799,10 @@ public final class SimulatedCluster {
 
     private WorkerState worker(String id) {
         return workersById.get(id);
+    }
+
+    private WorkerState workerOn(String machine) {
+        return workers.stream().filter(w -> w.machine.name.equals(machine)).findFirst().orElseThrow();
     }
 
     private Region region(String name) {

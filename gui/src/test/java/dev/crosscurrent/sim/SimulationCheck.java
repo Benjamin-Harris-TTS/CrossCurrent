@@ -13,6 +13,8 @@ final class SimulationCheck {
         new SimulationCheck().failedMachineLosesItsRegionsAfterTheTimeout();
         new SimulationCheck().drainEmptiesAWorkerBeforeRestart();
         new SimulationCheck().suggestionsFollowWhatWasTyped();
+        new SimulationCheck().shortWordsAreFilledIn();
+        new SimulationCheck().shutdownCommands();
         new SimulationCheck().workersCanBeAddedAndRemoved();
         new SimulationCheck().thousandsOfWorkersKeepUp();
         new SimulationCheck().everyWorkerOffloadsInTurn();
@@ -108,8 +110,116 @@ final class SimulationCheck {
         assertTrue(logged("safe to shut down"));
     }
 
+    /** Short words work anywhere, as long as it's clear what they mean. */
+    void shortWordsAreFilledIn() {
+        cluster.setWorkerCount(28); // worker-a to worker-ab
+        var commands = cluster.snapshot(-1).commands();
+        assertEquals(List.of("worker-a", "worker-aa", "worker-ab"), commands.suggest("/workers drain a"));
+        assertEquals("worker-b", commands.suggest("/workers drain b").get(0));
+        assertEquals("/workers drain worker-a", commands.expand("/workers drain a"));
+        assertEquals("/workers drain worker-ab", commands.expand("/w dr ab"));
+        assertEquals("/workers drain worker-b", commands.expand("/workers drain B"));
+        assertEquals("/machine shutdown vm-worker-c", commands.expand("/machine shutdown c"));
+        assertEquals("/machine shutdown vm-worker-c", commands.expand("/m sh worker-c"));
+        assertEquals("/machine restart vm-worker-aa ", commands.expand("/m r aa "));
+        // Not clear, not finished or not a command: it's left as it was typed.
+        assertEquals("/machine s", commands.expand("/machine s"));
+        assertEquals("/workers drain worker-w", commands.expand("/w dr w"));
+        assertEquals("/workers drain wo", commands.expand("/w dr wo"));
+        assertEquals("/workers drain ", commands.expand("/w dr "));
+        assertEquals("/workers drain zz", commands.expand("/w dr zz"));
+        assertEquals("hello a", commands.expand("hello a"));
+        assertEquals("/", commands.expand("/"));
+        // Regions: a minus sign belongs to the number.
+        var regions = new dev.crosscurrent.link.CommandSet(List.of("/region move <region> <worker>"),
+                java.util.Map.of("<region>", List.of("r.2.1", "r.-2.1", "r.2.-1"), "<worker>", List.of("worker-a", "worker-b")));
+        assertEquals("/region move r.2.1 worker-b", regions.expand("/region move 2.1 b"));
+        assertEquals("/region move r.-2.1 worker-a", regions.expand("/r m -2.1 a"));
+        assertEquals("/region move r.2.-1 ", regions.expand("/r m 2.-1 "));
+        assertEquals("/region move 1 a", regions.expand("/region move 1 a")); // two regions end with 1
+        // The master takes short words too, like the text console will.
+        run(5);
+        cluster.execute("/w dr a");
+        assertTrue(logged("> /workers drain worker-a") && logged("Draining Worker A"));
+    }
+
+    void shutdownCommands() {
+        run(5);
+        cluster.execute("/machine shutdown b");
+        run(0.5);
+        assertTrue(machine("vm-worker-b").online() && !logged("Completed: /machine shutdown"));
+        cluster.execute("/machine shutdown b");
+        assertTrue(logged("vm-worker-b is already turning off"));
+        run(30);
+        assertTrue(!machine("vm-worker-b").online() && machine("vm-worker-b").drained() && logged("Completed: /machine shutdown vm-worker-b"));
+        cluster.execute("/machine shutdown b");
+        assertTrue(logged("vm-worker-b is already off"));
+
+        // One that crashes before it's empty wasn't shut down.
+        cluster.execute("/machine shutdown d");
+        run(0.5);
+        cluster.fail("worker-d");
+        run(1);
+        assertTrue(logged("Not completed: /machine shutdown vm-worker-d"));
+        cluster.execute("/machine start d");
+        run(60);
+        assertTrue(logged("Completed: /machine start vm-worker-d") && worker("Worker D").leases() > 0);
+
+        // The whole cluster asks first. Then everyone leaves, everything is saved, and nothing alarms.
+        cluster.execute("/cluster shutdown");
+        run(5);
+        assertTrue(logged("Type /cluster shutdown confirm") && cluster.snapshot(-1).players().size() == 40);
+        cluster.fail("worker-c");
+        run(4);
+        assertTrue(alarm() == YELLOW);
+        cluster.execute("/cluster shutdown confirm");
+        cluster.step();
+        assertTrue(cluster.snapshot(-1).players().isEmpty() && machine("vm-worker-a").online());
+        cluster.execute("/cluster shutdown confirm");
+        assertTrue(logged("The cluster is already shutting down"));
+        run(4);
+        ClusterSnapshot off = cluster.snapshot(-1);
+        assertTrue(off.machines().stream().filter(ClusterSnapshot.Machine::watched).allMatch(m -> !m.online() && m.drained()));
+        assertTrue(off.workers().stream().allMatch(w -> w.leases() + w.expired() == 0) && logged("regions are saved"));
+        assertTrue(logged("Completed: /cluster shutdown confirm"));
+        for (int i = 0; i < 240; i++) {
+            cluster.step();
+            assertTrue(alarm() == null && cluster.snapshot(-1).players().isEmpty());
+        }
+
+        // Starting brings everything back, except the machine that was already off on purpose.
+        cluster.execute("/cluster start");
+        for (int i = 0; i < 240; i++) {
+            cluster.step();
+            assertTrue(alarm() == null);
+        }
+        assertTrue(logged("Completed: /cluster start") && cluster.snapshot(-1).players().size() == 40);
+        for (String name : List.of("Worker A", "Worker C", "Worker D")) {
+            assertTrue(worker(name).leases() > 0 && !worker(name).draining());
+        }
+        assertTrue(!machine("vm-worker-b").online() && machine("vm-worker-b").drained());
+        cluster.execute("/cluster start");
+        assertTrue(logged("The cluster is already on"));
+        cluster.execute("/m start b");
+        run(60);
+        assertTrue(worker("Worker B").leases() > 0);
+
+        // Changing your mind while it's still saving, and the presets, also bring it back.
+        cluster.execute("/cluster shutdown confirm");
+        run(1);
+        cluster.execute("/cluster start");
+        run(30);
+        assertTrue(cluster.snapshot(-1).workers().stream().allMatch(w -> w.online() && w.leases() > 0 && !w.draining()));
+        cluster.execute("/cluster shutdown confirm");
+        run(20);
+        cluster.setScenario(SimulatedCluster.Scenario.HEALTHY);
+        run(60);
+        assertTrue(cluster.snapshot(-1).workers().stream().allMatch(w -> w.online() && w.leases() > 0 && !w.draining()));
+        assertEquals(40, cluster.snapshot(-1).players().size());
+    }
+
     void suggestionsFollowWhatWasTyped() {
-        assertEquals(List.of("/help", "/workers", "/region", "/machine"), cluster.snapshot(-1).commands().suggest("/"));
+        assertEquals(List.of("/help", "/workers", "/region", "/machine", "/cluster"), cluster.snapshot(-1).commands().suggest("/"));
         assertEquals(List.of("list", "drain", "resume"), cluster.snapshot(-1).commands().suggest("/workers "));
         assertEquals(List.of("worker-a", "worker-b", "worker-c", "worker-d"), cluster.snapshot(-1).commands().suggest("/region move r.0.0 "));
         assertTrue(cluster.snapshot(-1).commands().suggest("/region move nowhere ").isEmpty());
