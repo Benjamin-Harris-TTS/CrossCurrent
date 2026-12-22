@@ -3,9 +3,9 @@
 **Dynamic multi-server scaling for Minecraft.** One world, running across multiple machines.
 
 > [!WARNING]
-> **Very early work in progress.** CrossCurrent is still being designed. There is no server software to download or run yet.
+> **Early work in progress.** The first piece you can try is the **[beta GUI](https://github.com/Benny027/CrossCurrent/releases)**, which runs on made-up data. The server software is still being designed, so there is nothing to run a Minecraft server with yet.
 
-[Website](https://benny027.github.io/CrossCurrent/) · [Architecture](docs/architecture.md) · [FAQ](https://benny027.github.io/CrossCurrent/faq.html) · [Contact the dev](https://github.com/Benny027/CrossCurrent/issues/new)
+[Download the beta GUI](https://github.com/Benny027/CrossCurrent/releases) · [Website](https://benny027.github.io/CrossCurrent/) · [Architecture](docs/architecture.md) · [FAQ](https://benny027.github.io/CrossCurrent/faq.html) · [Contact the dev](https://github.com/Benny027/CrossCurrent/issues/new)
 
 ## Why
 
@@ -35,11 +35,11 @@ Full details are in the [architecture doc](docs/architecture.md).
 - **Stays live without the master.** Players already online keep playing. New joins and rebalancing wait until it returns.
 - **Normal world files.** Tools that read Minecraft worlds, such as BlueMap and backup software, should keep working.
 - **Paper plugin support.** Most plugins should work unchanged. Ones with global data, such as economy or permissions, need a shared database.
-- **Management GUI.** Machine stats, lease health and a command box with in-game style autofill.
+- **Management GUI ([beta out now](https://github.com/Benny027/CrossCurrent/releases)).** Machine stats, lease health, alarms and a command box with in-game style autofill.
 
 ![Mockup of the master GUI](docs/images/gui-healthy.svg)
 
-*Design mockup, not a working screenshot. [See more GUI examples](https://benny027.github.io/CrossCurrent/gui-examples.html).*
+*This is the design mockup. The [beta GUI](https://github.com/Benny027/CrossCurrent/releases) is a working version of it. [See more GUI examples](https://benny027.github.io/CrossCurrent/gui-examples.html).*
 
 ## Planned requirements
 
@@ -64,7 +64,7 @@ For a sample setup, see the [8-machine example](docs/architecture.md#example-dep
 - [ ] Paper worker
 - [ ] Gateway
 - [ ] Border crossing
-- [ ] GUI and console
+- [ ] GUI and console (the GUI is in beta)
 - [ ] Later: built-in backups, very large servers, more loaders, Bedrock
 
 ## Repository layout
@@ -76,14 +76,14 @@ For a sample setup, see the [8-machine example](docs/architecture.md#example-dep
 | `master/` | Assigns regions to workers based on load |
 | `gateway/` | The proxy players connect to |
 | `platforms/paper/` | The PaperMC worker |
-| `gui/` | The master GUI, an early version, and a temporary simulator that feeds it |
+| `gui/` | The master GUI, in beta, and a temporary simulator that feeds it |
 | `docs/` | Design docs and diagrams |
 
 Apart from `gui/`, the code folders only hold short descriptions for now.
 
 ## Contributing
 
-Code contributions will open once development starts. Until then, feedback on the design is welcome: [open an issue](https://github.com/Benny027/CrossCurrent/issues/new).
+Code contributions will open once development of the server software starts. Until then, feedback on the design and the beta GUI is welcome: [open an issue](https://github.com/Benny027/CrossCurrent/issues/new).
 
 ## License
 

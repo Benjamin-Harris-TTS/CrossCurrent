@@ -915,7 +915,11 @@ owners can pick whichever OS they prefer.
   6200/6300 CPUs have these; older Opteron 6100 CPUs lack SSE4.2, so they'd
   need Windows Server 2022 instead. Check which CPUs the R715 has first.
 
-## Master GUI and console (Planned)
+## Master GUI and console (GUI in beta, console planned)
+
+A beta of the GUI is in [`gui/`](../gui) and on the [releases page](https://github.com/Benny027/CrossCurrent/releases). It runs on
+made-up data from a simulator until there is a real master. This section
+describes the full plan, so some of it isn't in the beta yet.
 
 > **Who it's for:** the GUI and console are for server owners and managers
 > running a CrossCurrent cluster, not for players. Players never see them.

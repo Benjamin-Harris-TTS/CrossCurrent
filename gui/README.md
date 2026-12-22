@@ -1,9 +1,9 @@
-# gui
+# gui (beta)
 
 > [!WARNING]
 > **Flashing lights.** For alerts the whole window flashes, up to six times a second right before the red alarm. That can cause seizures in people with photosensitive epilepsy. The Flashes switch at the top of the window turns it off, and it stays off.
 
-The CrossCurrent master GUI, for server owners, and a temporary simulator that feeds it. Both are Java apps that run on Windows and macOS (and Linux).
+The beta of the CrossCurrent master GUI, for server owners, and a temporary simulator that feeds it. To just try it, [download it from the releases page](https://github.com/Benny027/CrossCurrent/releases). Both are Java apps that run on Windows and macOS (and Linux).
 
 | Program | What it does |
 |---|---|
@@ -14,7 +14,7 @@ In the simulator, every number has a slider, a box to type in and an Auto switch
 
 There is no real master to connect to yet. The simulator follows the rules in [the architecture doc](../docs/architecture.md).
 
-## Run them
+## Run them from the code
 
 You need Java 21 or newer (JDK). From this folder, in two terminals (use `./gradlew` on macOS and Linux):
 
