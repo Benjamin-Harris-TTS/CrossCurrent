@@ -13,6 +13,7 @@ import java.awt.GridBagLayout;
 import java.awt.Image;
 import java.awt.Insets;
 import java.awt.Toolkit;
+import java.awt.Window;
 import java.awt.event.WindowAdapter;
 import java.awt.event.WindowEvent;
 import java.net.URL;
@@ -20,7 +21,6 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import javax.swing.BorderFactory;
-import javax.swing.ButtonGroup;
 import javax.swing.JComponent;
 import javax.swing.JFrame;
 import javax.swing.JLabel;
@@ -99,22 +99,26 @@ final class MainWindow extends JFrame {
         JPanel bar = new JPanel(new BorderLayout());
         JPanel left = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 0));
         if (source instanceof SimulatedCluster simulated) {
-            left.add(new JLabel("Simulated data:"));
-            ButtonGroup choices = new ButtonGroup();
-            for (SimulatedCluster.Scenario scenario : SimulatedCluster.Scenario.values()) {
-                Toggle button = new Toggle(scenario.toString(), false, scenario == SimulatedCluster.Scenario.HEALTHY);
-                button.addActionListener(e -> {
-                    simulated.setScenario(scenario);
-                    commands.focusInput();
-                });
-                choices.add(button);
-                left.add(button);
-            }
+            ControlWindow controls = new ControlWindow(simulated);
+            Toggle open = new Toggle("Simulation controls", false, false);
+            open.addActionListener(e -> {
+                open.setSelected(false);
+                controls.setVisible(true);
+                controls.toFront();
+            });
+            left.add(new JLabel("Simulated data"));
+            left.add(open);
+            addWindowListener(new WindowAdapter() {
+                @Override
+                public void windowOpened(WindowEvent e) {
+                    controls.showBeside(MainWindow.this);
+                }
+            });
         }
         Toggle dark = new Toggle("Dark mode", true, Theme.isDark());
         dark.addActionListener(e -> {
             Theme.setDark(dark.isSelected());
-            SwingUtilities.updateComponentTreeUI(this);
+            for (Window window : Window.getWindows()) SwingUtilities.updateComponentTreeUI(window);
             commands.applyTheme();
             refresh();
             commands.focusInput();

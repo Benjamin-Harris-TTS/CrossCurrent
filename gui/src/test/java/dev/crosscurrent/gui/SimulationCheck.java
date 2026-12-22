@@ -10,6 +10,8 @@ final class SimulationCheck {
         new SimulationCheck().failedMachineLosesItsRegionsAfterTheTimeout();
         new SimulationCheck().drainEmptiesAWorkerBeforeRestart();
         new SimulationCheck().suggestionsFollowWhatWasTyped();
+        new SimulationCheck().workersCanBeAddedAndRemoved();
+        new SimulationCheck().manualLoadHoldsAndShedsRegions();
         System.out.println("Simulation checks passed");
     }
 
@@ -85,5 +87,39 @@ final class SimulationCheck {
         assertTrue(cluster.suggest("/region move nowhere ").isEmpty());
         assertTrue(cluster.suggest("hello").isEmpty());
         assertTrue(!cluster.suggest("/machine restart vm").isEmpty());
+    }
+
+    void workersCanBeAddedAndRemoved() {
+        cluster.addWorker();
+        run(40);
+        assertTrue(worker("Worker E").leases() > 5);
+        cluster.removeWorker("worker-b");
+        run(40);
+        assertEquals(4, cluster.controls().size());
+        assertTrue(logged("Worker B removed"));
+        cluster.addWorker();
+        assertEquals("worker-b", cluster.controls().get(4).id());
+        for (int i = 0; i < 20; i++) cluster.addWorker();
+        assertEquals(12, cluster.controls().size());
+        // An offline worker can be removed too, once its regions have new owners.
+        cluster.setOnline("worker-c", false);
+        cluster.removeWorker("worker-c");
+        run(40);
+        assertEquals(11, cluster.controls().size());
+        // The last available worker has to stay.
+        for (SimulatedCluster.Control c : cluster.controls()) cluster.removeWorker(c.id());
+        run(120);
+        assertEquals(1, cluster.controls().size());
+    }
+
+    void manualLoadHoldsAndShedsRegions() {
+        cluster.setLoad("worker-a", 80.0);
+        run(60);
+        assertEquals(80.0, worker("Worker A").mspt());
+        assertEquals(1, worker("Worker A").leases());
+        cluster.setLoad("worker-a", null);
+        run(40);
+        assertTrue(worker("Worker A").leases() > 5);
+        assertTrue(worker("Worker A").mspt() < 40);
     }
 }

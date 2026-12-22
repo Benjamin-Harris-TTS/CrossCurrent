@@ -38,6 +38,7 @@ public final class SimulatedCluster implements ClusterSource {
     static final double SECONDS_BETWEEN_MOVES = 2;
     static final double MOVE_SECONDS = 1.5;
     static final double COOLDOWN_SECONDS = 60;
+    static final int MAX_WORKERS = 12;
 
     private static final double STEP = 0.25;
     private static final int HISTORY = 40;
@@ -51,6 +52,9 @@ public final class SimulatedCluster implements ClusterSource {
         final String name;
         final MachineState machine;
         boolean draining;
+        boolean leaving;
+        /** Set from the control window. While set, this worker's MSPT stays at this number. */
+        Double manualMspt;
         double overloadedFor;
         boolean overloaded;
 
@@ -139,12 +143,7 @@ public final class SimulatedCluster implements ClusterSource {
     public SimulatedCluster(long seed) {
         random = new Random(seed);
         machines.add(master);
-        for (String letter : List.of("a", "b", "c", "d")) {
-            String name = "Worker " + letter.toUpperCase(Locale.ROOT);
-            MachineState machine = new MachineState("vm-worker-" + letter, name, 8, 35 + random.nextInt(8));
-            machines.add(machine);
-            workers.add(new WorkerState("worker-" + letter, name, machine));
-        }
+        for (int i = 0; i < 4; i++) newWorker();
         for (int i = 0; i < 40; i++) {
             Region region = new Region("r." + (i % 8 - 3) + "." + (i / 8 - 1));
             region.owner = workers.get((i % 8) / 2);
@@ -186,6 +185,7 @@ public final class SimulatedCluster implements ClusterSource {
     public synchronized void setScenario(Scenario scenario) {
         for (Region r : regions) r.crowdGoal = 0;
         for (WorkerState w : workers) {
+            w.manualMspt = null;
             if (!w.machine.replying && w.machine.restartIn < 0) beginRestart(w.machine);
         }
         switch (scenario) {
@@ -215,6 +215,81 @@ public final class SimulatedCluster implements ClusterSource {
         }
     }
 
+    // ---- Used by the control window ----
+
+    /** What the control window shows for one worker. The load is null when it's automatic. */
+    public record Control(String id, String name, boolean online, boolean leaving, double mspt, Double manualLoad) {}
+
+    public synchronized List<Control> controls() {
+        return workers.stream().map(w -> new Control(
+                w.id, w.name, w.machine.replying, w.leaving, mspt(w), w.manualMspt)).toList();
+    }
+
+    public synchronized boolean canAddWorker() {
+        return workers.size() < MAX_WORKERS;
+    }
+
+    public synchronized void addWorker() {
+        if (!canAddWorker()) return;
+        WorkerState w = newWorker();
+        rebalanceFor = 30;
+        info(w.name + " joined on " + w.machine.name);
+    }
+
+    /** Moves the worker's regions away first. It disappears once it's empty. */
+    public synchronized void removeWorker(String id) {
+        WorkerState w = worker(id);
+        if (w == null || w.leaving) return;
+        if (leastBusy(w) == null) {
+            warn("Can't remove the last available worker");
+            return;
+        }
+        w.leaving = true;
+        w.draining = true;
+        info("Removing " + w.name + ": moving " + ownedBy(w).size() + " regions away first");
+    }
+
+    /** Holds a worker at this many ms per tick, or null to go back to automatic. */
+    public synchronized void setLoad(String id, Double mspt) {
+        WorkerState w = worker(id);
+        if (w == null) return;
+        w.manualMspt = mspt;
+        if (mspt == null) rebalanceFor = 30;
+    }
+
+    public synchronized void setOnline(String id, boolean online) {
+        WorkerState w = worker(id);
+        if (w == null) return;
+        if (online && !w.machine.replying && w.machine.restartIn < 0) beginRestart(w.machine);
+        if (!online && w.machine.replying) {
+            w.machine.replying = false;
+            info(w.machine.name + " lost power");
+        }
+    }
+
+    private WorkerState newWorker() {
+        String letter = "a";
+        for (char c = 'a'; c <= 'z'; c++) {
+            letter = String.valueOf(c);
+            if (worker("worker-" + letter) == null) break;
+        }
+        String name = "Worker " + letter.toUpperCase(Locale.ROOT);
+        MachineState machine = new MachineState("vm-worker-" + letter, name, 8, 35 + random.nextInt(8));
+        WorkerState w = new WorkerState("worker-" + letter, name, machine);
+        machines.add(machine);
+        workers.add(w);
+        return w;
+    }
+
+    private void removeEmptied() {
+        for (WorkerState w : List.copyOf(workers)) {
+            if (!w.leaving || regions.stream().anyMatch(r -> r.owner == w || r.target == w)) continue;
+            workers.remove(w);
+            machines.remove(w.machine);
+            info(w.name + " removed");
+        }
+    }
+
     /** Moves the simulation forward a quarter of a second. */
     synchronized void step() {
         for (MachineState m : machines) stepMachine(m);
@@ -223,6 +298,7 @@ public final class SimulatedCluster implements ClusterSource {
         untilReassign -= STEP;
         if (untilReassign <= 0) reassignOne();
         stepDrains();
+        removeEmptied();
         stepRebalance();
         stepPlayers();
         for (MachineState m : machines) if (m.replying) updateUsage(m);
@@ -320,7 +396,7 @@ public final class SimulatedCluster implements ClusterSource {
                 w.overloaded = false;
                 info(w.name + " recovered (MSPT " + Math.round(mspt) + ")");
             }
-            if (w.overloaded && untilMove <= 0 && !anyMovingFrom(w)) {
+            if (w.overloaded && untilMove <= 0 && !anyMovingFrom(w) && ownedBy(w).size() > 1) {
                 for (Region r : ownedBy(w)) {
                     if (r.lease == Lease.MOVING || r.cooldown > 0) continue;
                     WorkerState target = leastBusy(w);
@@ -447,6 +523,7 @@ public final class SimulatedCluster implements ClusterSource {
     }
 
     private double mspt(WorkerState w) {
+        if (w.manualMspt != null) return w.manualMspt;
         double total = 2;
         for (Region r : regions) if (r.owner == w) total += r.cost();
         return total;
@@ -559,6 +636,7 @@ public final class SimulatedCluster implements ClusterSource {
             case "/workers resume" -> {
                 WorkerState w = worker(words[2]);
                 w.draining = false;
+                w.leaving = false;
                 rebalanceFor = 30;
                 info(w.name + " can take regions again");
             }
@@ -592,7 +670,7 @@ public final class SimulatedCluster implements ClusterSource {
     }
 
     private WorkerState worker(String id) {
-        return workers.stream().filter(w -> w.id.equals(id)).findFirst().orElseThrow();
+        return workers.stream().filter(w -> w.id.equals(id)).findFirst().orElse(null);
     }
 
     private Region region(String name) {

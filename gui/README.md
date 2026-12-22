@@ -23,7 +23,8 @@ All in `src/main/java/dev/crosscurrent/gui/`:
 | Panels, columns, sizes and layout | `MainWindow.java` |
 | The command box and suggestions popup | `CommandBox.java` |
 | How table cells, graphs and bars are drawn | `StripedTable.java` |
-| Commands, scenarios and example settings | `SimulatedCluster.java` |
+| The temporary simulation controls window | `ControlWindow.java` |
+| Commands, presets and example settings | `SimulatedCluster.java` |
 | What data the GUI can show | `ClusterSnapshot.java` |
 
 ## Connecting the real master later

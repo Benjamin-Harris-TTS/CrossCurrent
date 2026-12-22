@@ -61,11 +61,12 @@ public final class Theme {
         dark = on;
         Palette c = colors();
         FontUIResource font = new FontUIResource(sansFamily, Font.PLAIN, 13);
-        for (String type : List.of("Label", "Table", "ToggleButton", "ToolTip", "TextPane", "List", "Panel")) {
+        for (String type : List.of("Label", "Table", "ToggleButton", "ToolTip", "TextPane", "List", "Panel", "Slider", "CheckBox")) {
             UIManager.put(type + ".font", font);
             UIManager.put(type + ".foreground", new ColorUIResource(c.text()));
             UIManager.put(type + ".background", new ColorUIResource(c.background()));
         }
+        UIManager.put("Button.font", font);
         for (String type : List.of("Table", "List", "TextPane", "ToolTip")) {
             UIManager.put(type + ".background", new ColorUIResource(c.row()));
         }
