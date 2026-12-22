@@ -1,10 +1,11 @@
 package dev.crosscurrent.gui;
 
+import dev.crosscurrent.link.ClusterSnapshot;
+import dev.crosscurrent.link.ClusterSource;
 import java.awt.BorderLayout;
 import java.awt.Color;
 import java.awt.Component;
 import java.awt.Dimension;
-import java.awt.FlowLayout;
 import java.awt.Font;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
@@ -13,7 +14,6 @@ import java.awt.GridBagLayout;
 import java.awt.Image;
 import java.awt.Insets;
 import java.awt.Toolkit;
-import java.awt.Window;
 import java.awt.event.WindowAdapter;
 import java.awt.event.WindowEvent;
 import java.net.URL;
@@ -48,10 +48,11 @@ final class MainWindow extends JFrame {
     private final LogView log = new LogView();
     private final TitledPanel playersPanel = new TitledPanel("Players");
     private final TitledPanel watchdogPanel = new TitledPanel("Watchdog");
+    private final JLabel status = new JLabel();
     private final CommandBox commands;
 
     MainWindow(ClusterSource source) {
-        super("CrossCurrent Master (simulated data)");
+        super("CrossCurrent Master");
         this.source = source;
         this.commands = new CommandBox(source);
         setDefaultCloseOperation(EXIT_ON_CLOSE);
@@ -67,7 +68,7 @@ final class MainWindow extends JFrame {
         Dimension screen = Toolkit.getDefaultToolkit().getScreenSize();
         setSize(Math.min(1120, screen.width - 40), Math.min(900, screen.height - 80));
         setMinimumSize(new Dimension(1000, 700));
-        setLocationRelativeTo(null);
+        setLocation(20, 20);
         refresh();
         new Timer(REFRESH_MILLIS, e -> refresh()).start();
         addWindowListener(new WindowAdapter() {
@@ -97,33 +98,16 @@ final class MainWindow extends JFrame {
 
     private JComponent topBar() {
         JPanel bar = new JPanel(new BorderLayout());
-        JPanel left = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 0));
-        if (source instanceof SimulatedCluster simulated) {
-            ControlWindow controls = new ControlWindow(simulated);
-            Toggle open = new Toggle("Simulation controls", false, false);
-            open.addActionListener(e -> {
-                open.setSelected(false);
-                controls.setVisible(true);
-                controls.toFront();
-            });
-            left.add(new JLabel("Simulated data"));
-            left.add(open);
-            addWindowListener(new WindowAdapter() {
-                @Override
-                public void windowOpened(WindowEvent e) {
-                    controls.showBeside(MainWindow.this);
-                }
-            });
-        }
         Toggle dark = new Toggle("Dark mode", true, Theme.isDark());
         dark.addActionListener(e -> {
             Theme.setDark(dark.isSelected());
-            for (Window window : Window.getWindows()) SwingUtilities.updateComponentTreeUI(window);
+            SwingUtilities.updateComponentTreeUI(this);
             commands.applyTheme();
             refresh();
             commands.focusInput();
         });
-        bar.add(left, BorderLayout.WEST);
+        status.setBorder(BorderFactory.createEmptyBorder(0, 8, 0, 0));
+        bar.add(status, BorderLayout.WEST);
         bar.add(dark, BorderLayout.EAST);
         return bar;
     }
@@ -198,6 +182,15 @@ final class MainWindow extends JFrame {
     private void refresh() {
         ClusterSnapshot s = source.snapshot();
         Theme.Palette c = Theme.colors();
+        log.update(source.log());
+        status.setText(s == null ? "Not connected. Waiting for data..." : "Connected: " + s.label());
+        status.setForeground(s == null ? c.warn() : c.good());
+        if (s == null) {
+            for (StripedTable table : List.of(machines, workers, players, watchdog, triggers)) table.setRows(List.of());
+            playersPanel.setTitle("Players");
+            watchdogPanel.setTitle("Watchdog");
+            return;
+        }
         machines.setRows(s.machines().stream().map(m -> machineRow(m, c)).toList());
         workers.setRows(s.workers().stream().map(w -> workerRow(w, c)).toList());
         playersPanel.setTitle("Players (" + s.players().size() + "), average ping " + s.averagePing() + " ms");
@@ -217,7 +210,6 @@ final class MainWindow extends JFrame {
                     new StripedTable.Text(t.machine(), null, true),
                     StripedTable.Text.of(t.reason()))).toList());
         }
-        log.update(s.log());
     }
 
     private static List<StripedTable.Cell> row(StripedTable.Cell... cells) {

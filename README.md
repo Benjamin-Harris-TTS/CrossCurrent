@@ -76,7 +76,7 @@ For a sample setup, see the [8-machine example](docs/architecture.md#example-dep
 | `master/` | Assigns regions to workers based on load |
 | `gateway/` | The proxy players connect to |
 | `platforms/paper/` | The PaperMC worker |
-| `gui/` | The master GUI, an early version running on simulated data |
+| `gui/` | The master GUI, an early version, and a temporary simulator that feeds it |
 | `docs/` | Design docs and diagrams |
 
 Apart from `gui/`, the code folders only hold short descriptions for now.

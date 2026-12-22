@@ -1,12 +1,12 @@
-package dev.crosscurrent.gui;
+package dev.crosscurrent.sim;
 
 import java.awt.BorderLayout;
 import java.awt.Dimension;
 import java.awt.FlowLayout;
+import java.awt.GraphicsEnvironment;
 import java.awt.GridBagConstraints;
 import java.awt.GridBagLayout;
 import java.awt.Insets;
-import java.awt.Point;
 import java.awt.Rectangle;
 import java.util.ArrayList;
 import java.util.List;
@@ -21,10 +21,7 @@ import javax.swing.JScrollPane;
 import javax.swing.JSlider;
 import javax.swing.Timer;
 
-/**
- * Temporary window for controlling the pretend cluster. Delete it, and the lines in MainWindow that
- * open it, once the GUI connects to a real master.
- */
+/** Temporary window that controls the pretend cluster. Closing it stops the simulator. */
 final class ControlWindow extends JFrame {
     private static final int MAX_LOAD = 120;
 
@@ -34,9 +31,9 @@ final class ControlWindow extends JFrame {
     private final JButton add = new JButton("Add worker");
 
     ControlWindow(SimulatedCluster cluster) {
-        super("Simulation controls (temporary)");
+        super("CrossCurrent simulator (temporary)");
         this.cluster = cluster;
-        setDefaultCloseOperation(HIDE_ON_CLOSE);
+        setDefaultCloseOperation(EXIT_ON_CLOSE);
 
         JPanel presets = new JPanel(new FlowLayout(FlowLayout.LEFT));
         presets.add(new JLabel("Presets:"));
@@ -68,23 +65,11 @@ final class ControlWindow extends JFrame {
         add(scroll, BorderLayout.CENTER);
         setSize(610, 420);
         setMinimumSize(new Dimension(560, 260));
+        // Right side of the screen; the GUI opens on the left.
+        Rectangle screen = GraphicsEnvironment.getLocalGraphicsEnvironment().getMaximumWindowBounds();
+        setLocation(screen.x + screen.width - getWidth(), screen.y + 20);
         refresh();
         new Timer(500, e -> refresh()).start();
-    }
-
-    /** Opens to the right of the main window, or over its corner if the screen is too small. */
-    void showBeside(JFrame main) {
-        Rectangle screen = main.getGraphicsConfiguration().getBounds();
-        int spare = screen.width - main.getWidth() - getWidth();
-        if (spare >= 0) {
-            main.setLocation(screen.x + spare / 2, main.getY());
-            setLocation(main.getX() + main.getWidth(), main.getY());
-        } else {
-            setLocation(new Point(screen.x + screen.width - getWidth() - 20, screen.y + 60));
-        }
-        setAutoRequestFocus(false);
-        setVisible(true);
-        setAutoRequestFocus(true);
     }
 
     private void refresh() {

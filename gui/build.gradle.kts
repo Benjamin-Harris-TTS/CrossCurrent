@@ -16,16 +16,32 @@ application {
     mainClass = "dev.crosscurrent.gui.Main"
 }
 
-// One file that runs on every OS: build/libs/crosscurrent-gui.jar
+// Two separate programs, one file each, in build/libs. Both run on every OS.
 tasks.jar {
     archiveFileName = "crosscurrent-gui.jar"
     manifest { attributes("Main-Class" to "dev.crosscurrent.gui.Main") }
+    exclude("dev/crosscurrent/sim/**")
+}
+
+val simulatorJar by tasks.registering(Jar::class) {
+    archiveFileName = "crosscurrent-simulator.jar"
+    manifest { attributes("Main-Class" to "dev.crosscurrent.sim.SimulatorMain") }
+    from(sourceSets.main.get().output)
+    include("dev/crosscurrent/sim/**", "dev/crosscurrent/link/**")
+}
+
+tasks.assemble { dependsOn(simulatorJar) }
+
+// "gradlew run" starts the GUI, and "gradlew simulator" starts the simulator.
+tasks.register<JavaExec>("simulator") {
+    classpath = sourceSets.main.get().runtimeClasspath
+    mainClass = "dev.crosscurrent.sim.SimulatorMain"
 }
 
 // Checks the simulated cluster's rules. Runs as part of "gradlew build".
 val simulationCheck by tasks.registering(JavaExec::class) {
     classpath = sourceSets.test.get().runtimeClasspath
-    mainClass = "dev.crosscurrent.gui.SimulationCheck"
+    mainClass = "dev.crosscurrent.sim.SimulationCheck"
 }
 
 tasks.check { dependsOn(simulationCheck) }

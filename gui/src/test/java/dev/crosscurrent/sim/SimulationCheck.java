@@ -1,10 +1,12 @@
-package dev.crosscurrent.gui;
+package dev.crosscurrent.sim;
 
+import dev.crosscurrent.gui.NetworkSource;
+import dev.crosscurrent.link.ClusterSnapshot;
 import java.util.List;
 
 /** Plain checks with no test library. Exits with an error if any rule is broken. */
 final class SimulationCheck {
-    public static void main(String[] args) {
+    public static void main(String[] args) throws Exception {
         new SimulationCheck().healthyClusterStaysHealthy();
         new SimulationCheck().overloadedWorkerShedsRegionsAndRecovers();
         new SimulationCheck().failedMachineLosesItsRegionsAfterTheTimeout();
@@ -12,6 +14,7 @@ final class SimulationCheck {
         new SimulationCheck().suggestionsFollowWhatWasTyped();
         new SimulationCheck().workersCanBeAddedAndRemoved();
         new SimulationCheck().manualLoadHoldsAndShedsRegions();
+        new SimulationCheck().guiReadsTheSimulatorAndGoesBlankWithoutIt();
         System.out.println("Simulation checks passed");
     }
 
@@ -29,22 +32,22 @@ final class SimulationCheck {
     private void run(double seconds) {
         for (int i = 0; i < seconds * 4; i++) {
             cluster.step();
-            assertEquals(40, cluster.snapshot().workers().stream().mapToInt(ClusterSnapshot.Worker::leases).sum());
+            assertEquals(40, cluster.snapshot(-1).workers().stream().mapToInt(ClusterSnapshot.Worker::leases).sum());
         }
     }
 
     private ClusterSnapshot.Worker worker(String name) {
-        return cluster.snapshot().workers().stream().filter(w -> w.name().equals(name)).findFirst().orElseThrow();
+        return cluster.snapshot(-1).workers().stream().filter(w -> w.name().equals(name)).findFirst().orElseThrow();
     }
 
     private boolean logged(String text) {
-        return cluster.snapshot().log().stream().anyMatch(l -> l.text().contains(text));
+        return cluster.snapshot(-1).newLog().stream().anyMatch(l -> l.text().contains(text));
     }
 
     void healthyClusterStaysHealthy() {
         run(120);
-        assertTrue(cluster.snapshot().triggers().isEmpty());
-        assertTrue(cluster.snapshot().workers().stream().allMatch(w -> w.mspt() < 40 && w.expired() == 0));
+        assertTrue(cluster.snapshot(-1).triggers().isEmpty());
+        assertTrue(cluster.snapshot(-1).workers().stream().allMatch(w -> w.mspt() < 40 && w.expired() == 0));
     }
 
     void overloadedWorkerShedsRegionsAndRecovers() {
@@ -52,7 +55,7 @@ final class SimulationCheck {
         run(90);
         assertTrue(logged("marked overloaded"));
         assertTrue(logged("recovered"));
-        assertTrue(cluster.snapshot().workers().stream().allMatch(w -> w.mspt() < 45));
+        assertTrue(cluster.snapshot(-1).workers().stream().allMatch(w -> w.mspt() < 45));
     }
 
     void failedMachineLosesItsRegionsAfterTheTimeout() {
@@ -63,7 +66,7 @@ final class SimulationCheck {
         assertTrue(worker("Worker D").expired() > 0);
         run(10);
         assertEquals(0, worker("Worker D").leases());
-        assertEquals(1, cluster.snapshot().triggers().size());
+        assertEquals(1, cluster.snapshot(-1).triggers().size());
 
         cluster.execute("/machine restart vm-worker-d");
         run(40);
@@ -81,12 +84,12 @@ final class SimulationCheck {
     }
 
     void suggestionsFollowWhatWasTyped() {
-        assertEquals(List.of("/help", "/workers", "/region", "/machine"), cluster.suggest("/"));
-        assertEquals(List.of("list", "drain", "resume"), cluster.suggest("/workers "));
-        assertEquals(List.of("worker-a", "worker-b", "worker-c", "worker-d"), cluster.suggest("/region move r.0.0 "));
-        assertTrue(cluster.suggest("/region move nowhere ").isEmpty());
-        assertTrue(cluster.suggest("hello").isEmpty());
-        assertTrue(!cluster.suggest("/machine restart vm").isEmpty());
+        assertEquals(List.of("/help", "/workers", "/region", "/machine"), cluster.commands().suggest("/"));
+        assertEquals(List.of("list", "drain", "resume"), cluster.commands().suggest("/workers "));
+        assertEquals(List.of("worker-a", "worker-b", "worker-c", "worker-d"), cluster.commands().suggest("/region move r.0.0 "));
+        assertTrue(cluster.commands().suggest("/region move nowhere ").isEmpty());
+        assertTrue(cluster.commands().suggest("hello").isEmpty());
+        assertTrue(!cluster.commands().suggest("/machine restart vm").isEmpty());
     }
 
     void workersCanBeAddedAndRemoved() {
@@ -121,5 +124,35 @@ final class SimulationCheck {
         run(40);
         assertTrue(worker("Worker A").leases() > 5);
         assertTrue(worker("Worker A").mspt() < 40);
+    }
+
+    void guiReadsTheSimulatorAndGoesBlankWithoutIt() throws Exception {
+        SimulatorServer server = new SimulatorServer(cluster, 0);
+        int port = server.port();
+        NetworkSource gui = new NetworkSource(port);
+        assertTrue(gui.snapshot() == null);
+        gui.start();
+        waitFor(() -> gui.snapshot() != null);
+        ClusterSnapshot sent = cluster.snapshot(-1);
+        ClusterSnapshot received = gui.snapshot();
+        assertEquals(sent.workers(), received.workers());
+        assertEquals(sent.players(), received.players());
+        assertEquals(sent.commands(), received.commands());
+        assertEquals(sent.machines().size(), received.machines().size());
+        gui.execute("/workers list");
+        waitFor(() -> gui.log().stream().anyMatch(l -> l.text().contains("worker-d: online")));
+        assertEquals(1L, gui.log().stream().filter(l -> l.text().contains("> /workers list")).count());
+
+        server.close();
+        waitFor(() -> gui.snapshot() == null);
+        assertTrue(!gui.log().isEmpty());
+        try (SimulatorServer again = new SimulatorServer(new SimulatedCluster(8), port)) {
+            waitFor(() -> gui.snapshot() != null);
+        }
+    }
+
+    private static void waitFor(java.util.function.BooleanSupplier condition) throws InterruptedException {
+        for (int i = 0; i < 100 && !condition.getAsBoolean(); i++) Thread.sleep(100);
+        assertTrue(condition.getAsBoolean());
     }
 }

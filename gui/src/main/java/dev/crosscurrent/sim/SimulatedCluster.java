@@ -1,20 +1,22 @@
-package dev.crosscurrent.gui;
+package dev.crosscurrent.sim;
 
+import dev.crosscurrent.link.ClusterSnapshot;
+import dev.crosscurrent.link.CommandSet;
 import java.time.LocalTime;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.Comparator;
 import java.util.Deque;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Random;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
 
 /** A pretend cluster that follows the rules in docs/architecture.md, for building the GUI against. */
-public final class SimulatedCluster implements ClusterSource {
+public final class SimulatedCluster {
     public enum Scenario {
         HEALTHY("Healthy"), SLOWING_DOWN("Worker slowing down"), MACHINE_FAILURE("Machine failure");
 
@@ -559,62 +561,35 @@ public final class SimulatedCluster implements ClusterSource {
 
     // ---- Commands. These are examples until the real command list is decided. ----
 
-    private static final String[][] COMMANDS = {
-        {"/help"},
-        {"/workers", "list"},
-        {"/workers", "drain", "<worker>"},
-        {"/workers", "resume", "<worker>"},
-        {"/region", "info", "<region>"},
-        {"/region", "move", "<region>", "<worker>"},
-        {"/machine", "restart", "<machine>"},
-    };
+    private static final List<String> COMMANDS = List.of(
+            "/help",
+            "/workers list",
+            "/workers drain <worker>",
+            "/workers resume <worker>",
+            "/region info <region>",
+            "/region move <region> <worker>",
+            "/machine restart <machine>");
 
-    @Override
-    public synchronized List<String> suggest(String typed) {
-        if (!typed.startsWith("/")) return List.of();
-        String[] words = typed.split(" +", -1);
-        int last = words.length - 1;
-        List<String> found = new ArrayList<>();
-        for (String[] command : COMMANDS) {
-            if (command.length <= last) continue;
-            boolean matches = true;
-            for (int i = 0; i < last; i++) matches &= options(command[i]).contains(words[i]);
-            if (!matches) continue;
-            for (String option : options(command[last])) {
-                if (option.startsWith(words[last].toLowerCase(Locale.ROOT)) && !found.contains(option)) found.add(option);
-            }
-        }
-        return found;
+    synchronized CommandSet commands() {
+        return new CommandSet(COMMANDS, Map.of(
+                "<worker>", workers.stream().map(w -> w.id).toList(),
+                "<region>", regions.stream().map(r -> r.name).sorted().toList(),
+                "<machine>", workers.stream().map(w -> w.machine.name).toList()));
     }
 
-    private List<String> options(String part) {
-        return switch (part) {
-            case "<worker>" -> workers.stream().map(w -> w.id).toList();
-            case "<region>" -> regions.stream().map(r -> r.name).sorted().toList();
-            case "<machine>" -> workers.stream().map(w -> w.machine.name).toList();
-            default -> List.of(part);
-        };
-    }
-
-    @Override
     public synchronized void execute(String command) {
         String typed = command.trim();
         if (typed.isEmpty()) return;
         info("> " + typed);
         String[] words = typed.split(" +");
-        boolean known = Arrays.stream(COMMANDS).anyMatch(c -> {
-            if (c.length != words.length) return false;
-            for (int i = 0; i < c.length; i++) if (!options(c[i]).contains(words[i])) return false;
-            return true;
-        });
-        if (!known) {
+        if (!commands().isComplete(typed)) {
             warn("Unknown or incomplete command. Type /help for the list");
             return;
         }
         String key = words.length > 1 ? words[0] + " " + words[1] : words[0];
         switch (key) {
             case "/help" -> {
-                for (String[] c : COMMANDS) info("  " + String.join(" ", c));
+                for (String c : COMMANDS) info("  " + c);
             }
             case "/workers list" -> {
                 for (WorkerState w : workers) {
@@ -696,8 +671,8 @@ public final class SimulatedCluster implements ClusterSource {
         while (log.size() > MAX_LOG) log.removeFirst();
     }
 
-    @Override
-    public synchronized ClusterSnapshot snapshot() {
+    /** The current state, with only the log lines newer than the given id (-1 for all). */
+    synchronized ClusterSnapshot snapshot(long afterLogId) {
         List<ClusterSnapshot.Machine> machineViews = new ArrayList<>();
         for (MachineState m : machines) {
             machineViews.add(new ClusterSnapshot.Machine(m.name, m.role, m.replying, m.sinceReply, m != master,
@@ -725,7 +700,7 @@ public final class SimulatedCluster implements ClusterSource {
             String where = p.region.lease == Lease.EXPIRED ? "Waiting" : p.region.owner.name;
             playerViews.add(new ClusterSnapshot.Player(p.name, where, p.ping));
         }
-        return new ClusterSnapshot(List.copyOf(machineViews), List.copyOf(workerViews), List.copyOf(playerViews),
-                List.copyOf(triggers), List.copyOf(log), WATCHDOG_SECONDS);
+        return new ClusterSnapshot("Simulated data", WATCHDOG_SECONDS, machineViews, workerViews, playerViews,
+                List.copyOf(triggers), log.stream().filter(line -> line.id() > afterLogId).toList(), commands());
     }
 }

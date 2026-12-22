@@ -1,11 +1,15 @@
-package dev.crosscurrent.gui;
+package dev.crosscurrent.link;
 
 import java.util.List;
 
-/** Everything the window shows at one moment. Immutable, so any thread can create one. */
+/**
+ * Everything the GUI shows at one moment. The label says where the data comes from, and newLog
+ * holds only the lines added since the last snapshot.
+ */
 public record ClusterSnapshot(
+        String label, double watchdogTimeout,
         List<Machine> machines, List<Worker> workers, List<Player> players,
-        List<Trigger> triggers, List<LogLine> log, double watchdogTimeout) {
+        List<Trigger> triggers, List<LogLine> newLog, CommandSet commands) {
 
     /** The history arrays hold values from 0 to 1, oldest first, for the small graphs. */
     public record Machine(

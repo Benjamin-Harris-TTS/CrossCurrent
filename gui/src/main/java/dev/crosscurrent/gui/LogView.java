@@ -1,5 +1,6 @@
 package dev.crosscurrent.gui;
 
+import dev.crosscurrent.link.ClusterSnapshot;
 import java.awt.BorderLayout;
 import java.awt.Component;
 import java.awt.event.ComponentAdapter;

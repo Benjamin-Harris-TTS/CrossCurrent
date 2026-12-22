@@ -1,5 +1,6 @@
 package dev.crosscurrent.gui;
 
+import dev.crosscurrent.link.Wire;
 import javax.swing.SwingUtilities;
 
 /** Starts the CrossCurrent master GUI. */
@@ -16,10 +17,10 @@ public final class Main {
 
         SwingUtilities.invokeLater(() -> {
             Theme.load();
-            // Swap SimulatedCluster for a network-backed ClusterSource once the master exists.
-            SimulatedCluster cluster = new SimulatedCluster(System.nanoTime());
-            cluster.start();
-            new MainWindow(cluster).setVisible(true);
+            // Reads from the simulator for now, and from the real master later.
+            NetworkSource source = new NetworkSource(Wire.PORT);
+            source.start();
+            new MainWindow(source).setVisible(true);
         });
     }
 }

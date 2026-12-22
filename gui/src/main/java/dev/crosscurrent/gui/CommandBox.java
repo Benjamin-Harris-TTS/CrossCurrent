@@ -1,5 +1,7 @@
 package dev.crosscurrent.gui;
 
+import dev.crosscurrent.link.ClusterSnapshot;
+import dev.crosscurrent.link.ClusterSource;
 import java.awt.BorderLayout;
 import java.awt.Color;
 import java.awt.Dimension;
@@ -108,6 +110,11 @@ final class CommandBox extends JPanel {
         refresh();
     }
 
+    private List<String> suggest(String typed) {
+        ClusterSnapshot now = source.snapshot();
+        return now == null ? List.of() : now.commands().suggest(typed);
+    }
+
     private void bind(String key, Runnable action) {
         input.getInputMap().put(KeyStroke.getKeyStroke(key), "cc-" + key);
         input.getActionMap().put("cc-" + key, new AbstractAction() {
@@ -126,7 +133,7 @@ final class CommandBox extends JPanel {
         highlight();
         String typed = input.getText();
         boolean atEnd = input.getCaretPosition() == typed.length();
-        List<String> next = atEnd ? source.suggest(typed) : List.of();
+        List<String> next = atEnd ? suggest(typed) : List.of();
         String word = typed.substring(typed.lastIndexOf(' ') + 1);
         if (next.size() == 1 && next.get(0).equals(word)) next = List.of();
         if (!next.equals(suggestions)) selected = 0;
@@ -185,13 +192,14 @@ final class CommandBox extends JPanel {
         String typed = input.getText();
         String start = typed.substring(0, typed.lastIndexOf(' ') + 1);
         String completed = start + suggestions.get(selected);
-        boolean more = !source.suggest(completed + " ").isEmpty();
+        boolean more = !suggest(completed + " ").isEmpty();
         type(more ? completed + " " : completed);
     }
 
     private void submit() {
         String command = input.getText().trim();
-        if (command.isEmpty()) return;
+        // Keep what was typed if there is nothing to send it to.
+        if (command.isEmpty() || source.snapshot() == null) return;
         history.remove(command);
         history.add(command);
         historyIndex = history.size();

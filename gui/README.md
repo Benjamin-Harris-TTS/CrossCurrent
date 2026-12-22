@@ -1,34 +1,42 @@
 # gui
 
-The CrossCurrent master GUI, for server owners. One Java app that runs the same on Windows and macOS (and Linux).
+The CrossCurrent master GUI, for server owners, and a temporary simulator that feeds it. Both are Java apps that run on Windows and macOS (and Linux).
 
-**It runs on simulated data for now.** There is no master to connect to yet, so a pretend cluster follows the rules in [the architecture doc](../docs/architecture.md).
+| Program | What it does |
+|---|---|
+| **GUI** | Only shows the data it receives and sends commands. It makes up nothing, so it's blank when nothing is connected. |
+| **Simulator** | Pretends to be a master. It makes up the numbers, and its window controls workers, load and presets. Close it and the data stops. |
 
-## Run it
+There is no real master to connect to yet. The simulator follows the rules in [the architecture doc](../docs/architecture.md).
 
-You need Java 21 or newer (JDK). From this folder:
+## Run them
 
-- **Windows:** `gradlew.bat run`
-- **macOS or Linux:** `./gradlew run`
+You need Java 21 or newer (JDK). From this folder, in two terminals (use `./gradlew` on macOS and Linux):
 
-To make one file that runs on any OS, use `gradlew build`. The result is `build/libs/crosscurrent-gui.jar`. Double-click it, or run `java -jar crosscurrent-gui.jar`.
+- `gradlew.bat run` starts the GUI
+- `gradlew.bat simulator` starts the simulator
+
+`gradlew build` makes one file for each in `build/libs`: `crosscurrent-gui.jar` and `crosscurrent-simulator.jar`. Start them in any order.
 
 ## Where to change things
 
-All in `src/main/java/dev/crosscurrent/gui/`:
+All in `src/main/java/dev/crosscurrent/`:
 
 | To change | Edit |
 |---|---|
-| Colors and fonts, light and dark | `Theme.java` |
-| Panels, columns, sizes and layout | `MainWindow.java` |
-| The command box and suggestions popup | `CommandBox.java` |
-| How table cells, graphs and bars are drawn | `StripedTable.java` |
-| The temporary simulation controls window | `ControlWindow.java` |
-| Commands, presets and example settings | `SimulatedCluster.java` |
-| What data the GUI can show | `ClusterSnapshot.java` |
+| Colors and fonts, light and dark | `gui/Theme.java` |
+| Panels, columns, sizes and layout | `gui/MainWindow.java` |
+| The command box and suggestions popup | `gui/CommandBox.java` |
+| How table cells, graphs and bars are drawn | `gui/StripedTable.java` |
+| How the GUI connects | `gui/NetworkSource.java` |
+| What data the GUI can show | `link/ClusterSnapshot.java`, and how it's sent in `link/Wire.java` |
+| The simulator's window | `sim/ControlWindow.java` |
+| Fake numbers, commands and presets | `sim/SimulatedCluster.java` |
+
+`gui` never uses anything from `sim`, so the whole `sim` folder can be deleted once the master exists.
 
 ## Connecting the real master later
 
-The window only talks to the `ClusterSource` interface. Write a version that connects to the master, then use it in `Main.java` instead of `SimulatedCluster`.
+The master sends the same snapshots the simulator does, and the GUI shows them. The list of commands comes from the master too.
 
-The commands are examples until the real list is decided. The design calls for Brigadier to handle them; this version uses a small built-in matcher so it needs no outside libraries. The login and encrypted connection aren't built yet either.
+Still to do: the connection only works on one computer and has no login or encryption. The design requires both before the GUI connects over a network. The commands are examples until the real list is decided, and the design calls for Brigadier to handle them.
