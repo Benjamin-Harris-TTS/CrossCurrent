@@ -5,7 +5,7 @@
 > [!WARNING]
 > **Very early work in progress.** CrossCurrent is still being designed. There is no server software to download or run yet.
 
-[Website](https://benjamin-harris-tts.github.io/CrossCurrent/) · [Architecture](docs/architecture.md) · [FAQ](https://benjamin-harris-tts.github.io/CrossCurrent/faq.html) · [Contact the dev](https://github.com/Benjamin-Harris-TTS/CrossCurrent/issues/new)
+[Website](https://benny027.github.io/CrossCurrent/) · [Architecture](docs/architecture.md) · [FAQ](https://benny027.github.io/CrossCurrent/faq.html) · [Contact the dev](https://github.com/Benny027/CrossCurrent/issues/new)
 
 ## Why
 
@@ -39,7 +39,7 @@ Full details are in the [architecture doc](docs/architecture.md).
 
 ![Mockup of the master GUI](docs/images/gui-healthy.svg)
 
-*Design mockup, not a working screenshot. [See more GUI examples](https://benjamin-harris-tts.github.io/CrossCurrent/gui-examples.html).*
+*Design mockup, not a working screenshot. [See more GUI examples](https://benny027.github.io/CrossCurrent/gui-examples.html).*
 
 ## Planned requirements
 
@@ -83,7 +83,7 @@ Apart from `gui/`, the code folders only hold short descriptions for now.
 
 ## Contributing
 
-Code contributions will open once development starts. Until then, feedback on the design is welcome: [open an issue](https://github.com/Benjamin-Harris-TTS/CrossCurrent/issues/new).
+Code contributions will open once development starts. Until then, feedback on the design is welcome: [open an issue](https://github.com/Benny027/CrossCurrent/issues/new).
 
 ## License
 
