@@ -221,7 +221,7 @@ public final class SoundCheck {
         }
     }
 
-    /** The tone has no gaps, there are two beeps every round, and it starts and stops right away. */
+    /** The tone has no gaps, the beeps are all the same distance apart, and it starts and stops right away. */
     private static void alarmNeverStopsUntilItsOver() {
         List<Recorder> speakers = new CopyOnWriteArrayList<>();
         AtomicInteger rounds = new AtomicInteger();
@@ -247,15 +247,13 @@ public final class SoundCheck {
             double[] sound = speakers.get(0).sound();
             check(sound.length / Sounds.RATE > 4.9 && sound.length / Sounds.RATE < 5.3);
             for (double t = 0.02; t < 4.9; t += 0.02) check(loudness(sound, t, t + 0.02) > 0.03);
-            for (double round = 0; round < 4; round += 2) {
-                for (double beep : new double[] {0, Tones.BEEP_ON + Tones.BEEP_OFF}) {
-                    check(loudness(sound, round + beep + 0.01, round + beep + 0.05) > 3 * loudness(sound, round + 1.5, round + 1.9));
-                }
+            double distance = Tones.BEEP_ON + Tones.BEEP_OFF;
+            double quiet = loudness(sound, Tones.BEEP_ON + 0.005, distance - 0.005);
+            check(Tones.ALARM_ROUND < 2.5); // so this goes past where the round starts again, twice
+            for (double beep = 0; beep < 4.7; beep += distance) {
+                check(loudness(sound, beep + 0.01, beep + 0.08) > 2.5 * quiet);
+                check(Math.abs(loudness(sound, beep + Tones.BEEP_ON + 0.005, beep + distance - 0.005) / quiet - 1) < 0.15);
             }
-            // Between the beeps and after them there's only the steady tone: these beeps don't ring like the chime.
-            double quiet = loudness(sound, 1.5, 1.9);
-            check(loudness(sound, Tones.BEEP_ON + 0.005, Tones.BEEP_ON + 0.065) < quiet * 1.1);
-            check(loudness(sound, 0.26, 0.4) < quiet * 1.1);
             double jump = 0;
             for (int i = 1; i < sound.length; i++) jump = Math.max(jump, Math.abs(sound[i] - sound[i - 1]));
             double[] once = Tones.alarm();

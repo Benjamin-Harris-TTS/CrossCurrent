@@ -8,7 +8,7 @@ import java.util.function.Supplier;
  * The sound for machines that aren't replying. It follows the watchdog bars:
  *
  * <p>Yellow bar: two high beeps with a double yellow flash, more and more often as the time runs out.
- * <br>Red bar: the same beeps with a double red flash, over a steady tone that never stops.
+ * <br>Red bar: the same beep nonstop, over a steady tone, with a double red flash every couple of seconds.
  *
  * <p>It's also red while the GUI isn't connected. The sounds themselves are made in Tones.
  */
@@ -35,7 +35,7 @@ final class Alarm {
     static final int BUFFER_PIECES = 5;
     private static final int TRY_AGAIN_PIECES = 25;
 
-    private final double[] warning = Tones.beeps();
+    private final double[] warning = Tones.warning();
     private final double[] alarm = Tones.alarm();
     private final Supplier<Output> open;
     private final Consumer<CueColor> beeps;
@@ -43,7 +43,8 @@ final class Alarm {
     private volatile boolean audible;
     private long lastBeeps = System.nanoTime() - 1_000_000_000_000L;
 
-    /** Open gives a place to play sound, or null when there is none. Beeps runs every time the two beeps sound. */
+    /** Open gives a place to play sound, or null when there is none. Beeps runs with every double yellow beep,
+     * and with every round of the red alarm. */
     Alarm(Supplier<Output> open, Consumer<CueColor> beeps) {
         this.open = open;
         this.beeps = beeps;

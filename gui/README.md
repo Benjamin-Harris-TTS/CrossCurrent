@@ -68,7 +68,7 @@ Every sound comes with a double flash of the whole window in its color:
 |---|---|---|
 | Green | The GUI starts, it connects, a machine was shut down properly, or a machine is back | One high chime, "ding" |
 | Yellow | A watchdog bar is yellow: 3 to 10 seconds without a reply | Two high beeps, from every 1.6 seconds to every 0.4 seconds as the time runs out |
-| Red | A watchdog bar is red: the watchdog triggered at 10 seconds. Or the GUI isn't connected | The same beeps every 2 seconds, over a steady tone that never stops |
+| Red | A watchdog bar is red: the watchdog triggered at 10 seconds. Or the GUI isn't connected | The same beep nonstop, all the same distance apart, over a steady tone. The window flashes about every 2 seconds |
 
 A machine that was emptied on purpose (drained, removed or turned off) is ignored by the watchdog, because there is nothing left to lose. If it stops before it's empty, that's still a failure.
 

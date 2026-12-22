@@ -8,7 +8,7 @@ enum Tones {
     GREEN_CHIME,
     /** Two beeps: a machine is late. */
     YELLOW_BEEPS,
-    /** The same beeps over a steady tone: the watchdog triggered, or the GUI isn't connected. This is one round of it. */
+    /** The same beep nonstop over a steady tone: the watchdog triggered, or the GUI isn't connected. This is one round of it. */
     RED_ALARM;
 
     // The chime: one "ding", like in an old car but higher.
@@ -17,17 +17,19 @@ enum Tones {
     private static final double CHIME_RING = 0.2;
     private static final double CHIME_TAIL = 1.3;
 
-    // The beeps: two short, high beeps, in time with the flashes.
+    // The beeps: short and high. Yellow has two at a time, and red has them nonstop.
     private static final double BEEP_PITCH = 2000;
-    private static final int BEEPS = 2;
+    private static final int YELLOW_COUNT = 2;
     private static final double BEEP_VOLUME = 0.41;
     static final double BEEP_ON = 0.09;
     static final double BEEP_OFF = 0.07;
 
-    // The red alarm also has a steady tone that never stops. This is one round of it, with the beeps at the start.
-    // The tone has to fit a whole number of waves in a round, so nobody hears where it starts again.
-    private static final double ALARM_ROUND = 2;
-    private static final double STEADY_PITCH = 355;
+    // The red alarm repeats one round. The beeps in it are all the same distance apart, also from the last one
+    // to the first one of the next round. It also has a steady tone that never stops, with a whole number of
+    // waves in a round, so nobody hears where it starts again.
+    private static final int RED_COUNT = 12;
+    static final double ALARM_ROUND = RED_COUNT * (BEEP_ON + BEEP_OFF);
+    private static final double STEADY_PITCH = Math.round(355 * ALARM_ROUND) / ALARM_ROUND;
     private static final double STEADY_VOLUME = 0.1;
 
     private static final double VOLUME = 0.32;
@@ -37,7 +39,7 @@ enum Tones {
     double[] make() {
         double[] sound = switch (this) {
             case GREEN_CHIME -> chime();
-            case YELLOW_BEEPS -> beeps();
+            case YELLOW_BEEPS -> beeps(YELLOW_COUNT);
             case RED_ALARM -> alarm();
         };
         for (int i = 0; i < sound.length; i++) sound[i] *= edges(i / (double) Sounds.RATE, sound.length / Sounds.RATE);
@@ -46,7 +48,7 @@ enum Tones {
 
     /** One round of the red alarm, made to be repeated without a gap. */
     static double[] alarm() {
-        double[] sound = Arrays.copyOf(beeps(), silence(ALARM_ROUND).length);
+        double[] sound = Arrays.copyOf(beeps(RED_COUNT), silence(ALARM_ROUND).length);
         for (int i = 0; i < sound.length; i++) {
             sound[i] += pulseWave(STEADY_PITCH, 0.3, i / (double) Sounds.RATE) * STEADY_VOLUME;
         }
@@ -71,9 +73,14 @@ enum Tones {
         return sound;
     }
 
-    /** The two beeps. They start and stop at once, with no ringing. */
-    static double[] beeps() {
-        double[] sound = silence(BEEPS * (BEEP_ON + BEEP_OFF) - BEEP_OFF);
+    /** The two beeps of the yellow warning. */
+    static double[] warning() {
+        return beeps(YELLOW_COUNT);
+    }
+
+    /** Beeps that start and stop at once, with no ringing. */
+    private static double[] beeps(int count) {
+        double[] sound = silence(count * (BEEP_ON + BEEP_OFF) - BEEP_OFF);
         for (int i = 0; i < sound.length; i++) {
             double time = i / Sounds.RATE;
             sound[i] = pulseWave(BEEP_PITCH, 0.5, time) * BEEP_VOLUME * edges(time % (BEEP_ON + BEEP_OFF), BEEP_ON);
