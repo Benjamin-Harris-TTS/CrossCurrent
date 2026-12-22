@@ -329,7 +329,9 @@ public final class SimulatedCluster {
     private final List<PlayerState> players = new ArrayList<>();
     private final Deque<ClusterSnapshot.LogLine> log = new ArrayDeque<>();
     private final Deque<ClusterSnapshot.Trigger> triggers = new ArrayDeque<>();
+    private final Deque<ClusterSnapshot.Cue> cues = new ArrayDeque<>();
     private long nextLogId;
+    private long latestCue;
     private double sinceHistory;
     private double untilRebalance;
     private double untilReassign;
@@ -423,6 +425,22 @@ public final class SimulatedCluster {
                 info("Preset: " + victim.name + " lost power");
             }
         }
+    }
+
+    /** Makes every connected GUI flash and beep. */
+    public synchronized void cue(ClusterSnapshot.CueColor color, int flashes) {
+        cues.addLast(new ClusterSnapshot.Cue(++latestCue, color, flashes));
+        while (cues.size() > 20) cues.removeFirst();
+        notifyAll();
+    }
+
+    synchronized long latestCue() {
+        return latestCue;
+    }
+
+    /** Waits until there is a newer cue, so it goes out right away, or until the time is up. */
+    synchronized void waitForCue(long after, long millis) throws InterruptedException {
+        if (latestCue <= after) wait(millis);
     }
 
     /** Every block of sliders, with the real numbers right now. */
@@ -1639,6 +1657,11 @@ public final class SimulatedCluster {
 
     /** The current state, with only the log lines newer than the given id (-1 for all). */
     synchronized ClusterSnapshot snapshot(long afterLogId) {
+        return snapshot(afterLogId, Long.MAX_VALUE);
+    }
+
+    /** The same, with the cues newer than the given id. */
+    synchronized ClusterSnapshot snapshot(long afterLogId, long afterCueId) {
         List<ClusterSnapshot.Machine> machineViews = new ArrayList<>();
         for (MachineState m : machines) {
             machineViews.add(new ClusterSnapshot.Machine(m.name, m.role, m.up(), m.sinceReply, m != master,
@@ -1669,6 +1692,7 @@ public final class SimulatedCluster {
             playerViews.add(new ClusterSnapshot.Player(p.name, w == null ? "Waiting" : w.name, ping));
         }
         return new ClusterSnapshot("Simulated data", WATCHDOG_SECONDS, machineViews, workerViews, playerViews,
-                List.copyOf(triggers), log.stream().filter(line -> line.id() > afterLogId).toList(), commands(SUGGESTED_REGIONS));
+                List.copyOf(triggers), log.stream().filter(line -> line.id() > afterLogId).toList(),
+                cues.stream().filter(cue -> cue.id() > afterCueId).toList(), commands(SUGGESTED_REGIONS));
     }
 }

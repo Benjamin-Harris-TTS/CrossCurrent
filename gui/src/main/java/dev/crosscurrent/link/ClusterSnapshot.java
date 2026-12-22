@@ -4,12 +4,13 @@ import java.util.List;
 
 /**
  * Everything the GUI shows at one moment. The label says where the data comes from, and newLog
- * holds only the lines added since the last snapshot.
+ * and newCues hold only what was added since the last snapshot.
  */
 public record ClusterSnapshot(
         String label, double watchdogTimeout,
         List<Machine> machines, List<Worker> workers, List<Player> players,
-        List<Trigger> triggers, List<LogLine> newLog, CommandSet commands) {
+        List<Trigger> triggers, List<LogLine> newLog, List<Cue> newCues,
+        CommandSet commands) {
 
     /** The history arrays hold values from 0 to 1, oldest first, for the small graphs. */
     public record Machine(
@@ -32,6 +33,11 @@ public record ClusterSnapshot(
 
     /** The id only ever goes up, so the log view can tell which lines are new. */
     public record LogLine(long id, String text, boolean warning) {}
+
+    /** Tells the GUI to flash and beep, to get the owner's attention. */
+    public record Cue(long id, CueColor color, int flashes) {}
+
+    public enum CueColor { RED, YELLOW, GREEN }
 
     public int averagePing() {
         return (int) Math.round(players.stream().mapToInt(Player::ping).average().orElse(0));

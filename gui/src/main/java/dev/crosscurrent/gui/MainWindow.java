@@ -7,6 +7,7 @@ import java.awt.BorderLayout;
 import java.awt.Color;
 import java.awt.Component;
 import java.awt.Dimension;
+import java.awt.FlowLayout;
 import java.awt.Font;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
@@ -50,6 +51,9 @@ final class MainWindow extends JFrame {
     private final TitledPanel playersPanel = new TitledPanel("Players");
     private final TitledPanel watchdogPanel = new TitledPanel("Watchdog");
     private final JLabel status = new JLabel();
+    private final Toggle sound = new Toggle("Sound", true, true);
+    private final Sounds sounds = new Sounds(worked ->
+            sound.setText(worked ? "Sound" : "Sound (no speakers found)"));
     private final CommandBox commands;
 
     MainWindow(ClusterSource source) {
@@ -64,6 +68,9 @@ final class MainWindow extends JFrame {
         content.add(topBar(), BorderLayout.NORTH);
         content.add(panels(), BorderLayout.CENTER);
         setContentPane(content);
+        Cues cues = new Cues(sounds::play);
+        setGlassPane(cues);
+        source.onCue(cue -> SwingUtilities.invokeLater(() -> cues.play(cue)));
         commands.attachPopup(getLayeredPane());
 
         Dimension screen = Toolkit.getDefaultToolkit().getScreenSize();
@@ -109,7 +116,15 @@ final class MainWindow extends JFrame {
         });
         status.setBorder(BorderFactory.createEmptyBorder(0, 8, 0, 0));
         bar.add(status, BorderLayout.WEST);
-        bar.add(dark, BorderLayout.EAST);
+        sound.setSelected(sounds.isOn());
+        sound.addActionListener(e -> {
+            sounds.setOn(sound.isSelected());
+            commands.focusInput();
+        });
+        JPanel switches = new JPanel(new FlowLayout(FlowLayout.RIGHT, 12, 0));
+        switches.add(sound);
+        switches.add(dark);
+        bar.add(switches, BorderLayout.EAST);
         return bar;
     }
 

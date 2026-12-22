@@ -17,7 +17,7 @@ import java.util.Map;
  */
 public final class Wire {
     public static final int PORT = 25590;
-    public static final int HEADER = 0x43433031; // "CC01": change the number when the format changes
+    public static final int HEADER = 0x43433032; // "CC02": change the number when the format changes
     private static final int MAX_ITEMS = 100_000;
 
     private Wire() {}
@@ -77,6 +77,11 @@ public final class Wire {
             out.writeUTF(l.text());
             out.writeBoolean(l.warning());
         });
+        writeList(out, s.newCues(), c -> {
+            out.writeLong(c.id());
+            out.writeByte(c.color().ordinal());
+            out.writeInt(c.flashes());
+        });
         writeList(out, s.commands().patterns(), out::writeUTF);
         writeList(out, List.copyOf(s.commands().options().entrySet()), e -> {
             out.writeUTF(e.getKey());
@@ -101,11 +106,13 @@ public final class Wire {
                 in.readUTF(), in.readUTF(), in.readUTF()));
         List<ClusterSnapshot.LogLine> log = readList(in, () -> new ClusterSnapshot.LogLine(
                 in.readLong(), in.readUTF(), in.readBoolean()));
+        List<ClusterSnapshot.Cue> cues = readList(in, () -> new ClusterSnapshot.Cue(
+                in.readLong(), readColor(in), in.readInt()));
         List<String> patterns = readList(in, in::readUTF);
         Map<String, List<String>> options = new LinkedHashMap<>();
         int count = readCount(in);
         for (int i = 0; i < count; i++) options.put(in.readUTF(), readList(in, in::readUTF));
-        return new ClusterSnapshot(label, timeout, machines, workers, players, triggers, log,
+        return new ClusterSnapshot(label, timeout, machines, workers, players, triggers, log, cues,
                 new CommandSet(patterns, options));
     }
 
@@ -119,6 +126,13 @@ public final class Wire {
         List<T> items = new ArrayList<>();
         for (int i = 0; i < count; i++) items.add(reader.read());
         return items;
+    }
+
+    private static ClusterSnapshot.CueColor readColor(DataInputStream in) throws IOException {
+        int number = in.readUnsignedByte();
+        ClusterSnapshot.CueColor[] colors = ClusterSnapshot.CueColor.values();
+        if (number >= colors.length) throw new IOException("Bad data: color " + number);
+        return colors[number];
     }
 
     private static int readCount(DataInputStream in) throws IOException {

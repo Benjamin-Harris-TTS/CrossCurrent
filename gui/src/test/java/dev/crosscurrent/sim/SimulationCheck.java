@@ -1,5 +1,6 @@
 package dev.crosscurrent.sim;
 
+import dev.crosscurrent.gui.CueCheck;
 import dev.crosscurrent.gui.NetworkSource;
 import dev.crosscurrent.link.ClusterSnapshot;
 import java.util.List;
@@ -29,6 +30,8 @@ final class SimulationCheck {
         new SimulationCheck().totalLoadOnlyChangesPing();
         new SimulationCheck().everyNumberCanBeHeldAndReleased();
         new SimulationCheck().survivesRandomUse();
+        CueCheck.run();
+        new SimulationCheck().cuesReachTheGuiOnce();
         new SimulationCheck().guiReadsTheSimulatorAndGoesBlankWithoutIt();
         System.out.println("Simulation checks passed");
     }
@@ -505,6 +508,27 @@ assertTrue(cluster.snapshot(-1).workers().stream().allMatch(w -> w.leases() > 11
         steps(120);
         run(30);
         assertTrue(cluster.snapshot(-1).workers().stream().allMatch(w -> w.mspt() < 45));
+    }
+
+    void cuesReachTheGuiOnce() throws Exception {
+        cluster.cue(ClusterSnapshot.CueColor.RED, 2); // before the GUI opens, so it must not arrive
+        try (SimulatorServer server = new SimulatorServer(cluster, 0)) {
+            NetworkSource gui = new NetworkSource(server.port());
+            List<String> heard = new java.util.concurrent.CopyOnWriteArrayList<>();
+            gui.onCue(cue -> heard.add(cue.color() + " " + cue.flashes()));
+            gui.start();
+            waitFor(() -> gui.snapshot() != null);
+            long start = System.nanoTime();
+            cluster.cue(ClusterSnapshot.CueColor.GREEN, 1);
+            while (heard.isEmpty() && System.nanoTime() - start < 3e9) Thread.sleep(2);
+            double millis = (System.nanoTime() - start) / 1e6;
+            System.out.printf("A flash reaches the GUI in %.0f ms%n", millis);
+            assertTrue(millis < 150);
+            cluster.cue(ClusterSnapshot.CueColor.YELLOW, 2);
+            cluster.cue(ClusterSnapshot.CueColor.RED, 1);
+            Thread.sleep(900);
+            assertEquals(List.of("GREEN 1", "YELLOW 2", "RED 1"), List.copyOf(heard));
+        }
     }
 
     void guiReadsTheSimulatorAndGoesBlankWithoutIt() throws Exception {

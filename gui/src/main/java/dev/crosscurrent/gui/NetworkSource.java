@@ -15,6 +15,7 @@ import java.util.Deque;
 import java.util.List;
 import java.util.concurrent.BlockingQueue;
 import java.util.concurrent.LinkedBlockingQueue;
+import java.util.function.Consumer;
 
 /** Reads snapshots from the simulator (later, the master). Keeps trying whenever it's not connected. */
 public final class NetworkSource implements ClusterSource {
@@ -27,6 +28,7 @@ public final class NetworkSource implements ClusterSource {
     private final BlockingQueue<String> outgoing = new LinkedBlockingQueue<>();
     private long nextLogId;
     private volatile ClusterSnapshot latest;
+    private volatile Consumer<ClusterSnapshot.Cue> cueListener = cue -> { };
 
     public NetworkSource(int port) {
         this.port = port;
@@ -71,6 +73,7 @@ public final class NetworkSource implements ClusterSource {
             while (log.size() > MAX_LOG) log.removeFirst();
         }
         latest = snapshot;
+        snapshot.newCues().forEach(cueListener);
     }
 
     private void sendCommands(Socket socket) {
@@ -102,6 +105,11 @@ public final class NetworkSource implements ClusterSource {
         synchronized (log) {
             return List.copyOf(log);
         }
+    }
+
+    @Override
+    public void onCue(Consumer<ClusterSnapshot.Cue> listener) {
+        cueListener = listener;
     }
 
     @Override

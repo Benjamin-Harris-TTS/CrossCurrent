@@ -45,12 +45,14 @@ final class SimulatorServer implements AutoCloseable {
             DataOutputStream out = new DataOutputStream(new BufferedOutputStream(socket.getOutputStream()));
             out.writeInt(Wire.HEADER);
             long lastLogId = -1;
+            long lastCueId = cluster.latestCue(); // a GUI that just opened doesn't get old flashes
             while (!server.isClosed()) {
-                ClusterSnapshot snapshot = cluster.snapshot(lastLogId);
+                ClusterSnapshot snapshot = cluster.snapshot(lastLogId, lastCueId);
                 if (!snapshot.newLog().isEmpty()) lastLogId = snapshot.newLog().get(snapshot.newLog().size() - 1).id();
                 Wire.write(out, snapshot);
                 out.flush();
-                Thread.sleep(SEND_EVERY_MILLIS);
+                if (!snapshot.newCues().isEmpty()) lastCueId = snapshot.newCues().get(snapshot.newCues().size() - 1).id();
+                cluster.waitForCue(lastCueId, SEND_EVERY_MILLIS);
             }
         } catch (IOException | InterruptedException e) {
             // The GUI closed.

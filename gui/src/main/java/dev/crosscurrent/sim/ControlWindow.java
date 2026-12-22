@@ -1,5 +1,6 @@
 package dev.crosscurrent.sim;
 
+import dev.crosscurrent.link.ClusterSnapshot.CueColor;
 import dev.crosscurrent.link.Version;
 import java.awt.BorderLayout;
 import java.awt.Color;
@@ -96,7 +97,8 @@ final class ControlWindow extends JFrame {
         counts.add(shown);
         JPanel head = new JPanel(new BorderLayout());
         head.add(top, BorderLayout.NORTH);
-        head.add(counts, BorderLayout.SOUTH);
+        head.add(counts, BorderLayout.CENTER);
+        head.add(cueButtons(), BorderLayout.SOUTH);
 
         list.setLayout(new BoxLayout(list, BoxLayout.Y_AXIS));
         JPanel holder = new JPanel(new BorderLayout());
@@ -115,6 +117,33 @@ final class ControlWindow extends JFrame {
         setLocation(screen.x + screen.width - getWidth(), screen.y + 20);
         refresh();
         new Timer(REFRESH_MILLIS, e -> refresh()).start();
+    }
+
+    /** Flashes in the GUI, once or twice, in each color. */
+    private JPanel cueButtons() {
+        JPanel row = new JPanel(new FlowLayout(FlowLayout.LEFT));
+        for (int flashes = 1; flashes <= 2; flashes++) {
+            row.add(new JLabel(flashes == 1 ? "Single flash:" : "   Double flash:"));
+            for (CueColor color : CueColor.values()) {
+                int count = flashes;
+                JButton button = new JButton(switch (color) {
+                    case RED -> "Red";
+                    case YELLOW -> "Yellow";
+                    case GREEN -> "Green";
+                });
+                button.setBackground(switch (color) {
+                    case RED -> new Color(0xC62828);
+                    case YELLOW -> new Color(0xFFD21F);
+                    case GREEN -> new Color(0x4CCB6E);
+                });
+                button.setForeground(color == CueColor.RED ? Color.WHITE : Color.BLACK);
+                button.getAccessibleContext().setAccessibleName(
+                        (count == 1 ? "Single " : "Double ") + button.getText().toLowerCase(Locale.ROOT) + " flash");
+                button.addActionListener(e -> cluster.cue(color, count));
+                row.add(button);
+            }
+        }
+        return row;
     }
 
     private void turnPage(int by) {
