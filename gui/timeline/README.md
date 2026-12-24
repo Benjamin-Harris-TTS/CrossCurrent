@@ -1,8 +1,8 @@
 # GUI timeline
 
-Every version of the master GUI and its simulator, from the first one to v27. All of them were made on December 22, 2026. Times are Eastern.
+Every version of the master GUI and its simulator, from the first one to v28. Versions 1 to 27 were made on December 22, 2026. Times are Eastern.
 
-**27 versions in about 6 hours.** The version number is in both window titles since v11. Versions 1 to 10 were counted afterward.
+**The first 27 versions took about 6 hours.** The version number is in both window titles since v11. Versions 1 to 10 were counted afterward.
 
 Click a version to see its code.
 
@@ -90,3 +90,11 @@ Click a version to see its code.
 ![Version 24: every worker is off after a cluster shutdown](images/v24-cluster-shutdown.png)
 
 *Version 24. The whole cluster was shut down with one command.*
+
+## 6. Fixes after the beta
+
+| Version | Time | What was new |
+|---|---|---|
+| [v28](https://github.com/Benny027/CrossCurrent/commit/8f6c0c0) | Dec 23, 7:53 PM | A fix for the simulator closing right away on a Mac, which v5 to v27 did. Both programs say why if they can't start |
+
+**[Download v28](https://github.com/Benny027/CrossCurrent/raw/main/gui/timeline/downloads/CrossCurrent-GUI-v28.zip)** (zip, needs Java 21 or newer). It isn't a full release yet because the fix hasn't been tried on a real Mac. The window flashes for alerts, so read the [flashing lights warning](../README.md) first if that's a problem for you.
