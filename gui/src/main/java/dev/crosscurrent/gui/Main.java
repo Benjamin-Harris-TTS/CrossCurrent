@@ -1,7 +1,7 @@
 package dev.crosscurrent.gui;
 
+import dev.crosscurrent.link.Startup;
 import dev.crosscurrent.link.Wire;
-import javax.swing.SwingUtilities;
 
 /** Starts the CrossCurrent master GUI. */
 public final class Main {
@@ -15,7 +15,7 @@ public final class Main {
         // Smooth text on Linux desktops that don't ask for it. Windows and macOS already do.
         if (System.getProperty("os.name").startsWith("Linux")) System.setProperty("awt.useSystemAAFontSettings", "on");
 
-        SwingUtilities.invokeLater(() -> {
+        Startup.open("CrossCurrent Master", () -> {
             Theme.load();
             // Reads from the simulator for now, and from the real master later.
             NetworkSource source = new NetworkSource(Wire.PORT);

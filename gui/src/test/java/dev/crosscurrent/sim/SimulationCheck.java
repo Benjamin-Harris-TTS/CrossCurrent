@@ -8,6 +8,7 @@ import java.util.List;
 /** Plain checks with no test library. Exits with an error if any rule is broken. */
 final class SimulationCheck {
     public static void main(String[] args) throws Exception {
+        worksWithTheLookOfAMac();
         new SimulationCheck().healthyClusterStaysHealthy();
         new SimulationCheck().overloadedWorkerShedsRegionsAndRecovers();
         new SimulationCheck().failedMachineLosesItsRegionsAfterTheTimeout();
@@ -109,6 +110,23 @@ final class SimulationCheck {
         run(40);
         assertEquals(0, worker("Worker A").leases());
         assertTrue(logged("safe to shut down"));
+    }
+
+    /**
+     * macOS starts with its own look, where Metal's sliders crash. That closed the simulator right away in
+     * v27. Motif stands in for it here, because the real one only exists on a Mac.
+     */
+    private static void worksWithTheLookOfAMac() throws Exception {
+        javax.swing.UIManager.setLookAndFeel("com.sun.java.swing.plaf.motif.MotifLookAndFeel");
+        boolean crashed = false;
+        try {
+            new javax.swing.JSlider().setUI(new javax.swing.plaf.metal.MetalSliderUI());
+        } catch (NullPointerException e) {
+            crashed = true;
+        }
+        assertTrue(crashed);
+        dev.crosscurrent.link.Startup.useSameLookEverywhere();
+        new javax.swing.JSlider().setUI(new javax.swing.plaf.metal.MetalSliderUI());
     }
 
     /** Short words work anywhere, as long as it's clear what they mean. */

@@ -1,6 +1,7 @@
 package dev.crosscurrent.gui;
 
 import dev.crosscurrent.link.ClusterSnapshot.CueColor;
+import dev.crosscurrent.link.Startup;
 import java.awt.Color;
 import java.awt.Component;
 import java.awt.Container;
@@ -17,7 +18,6 @@ import javax.swing.JScrollPane;
 import javax.swing.JTable;
 import javax.swing.JViewport;
 import javax.swing.UIManager;
-import javax.swing.UnsupportedLookAndFeelException;
 import javax.swing.plaf.ColorUIResource;
 import javax.swing.plaf.FontUIResource;
 import javax.swing.table.JTableHeader;
@@ -61,12 +61,7 @@ public final class Theme {
                 GraphicsEnvironment.getLocalGraphicsEnvironment().getAvailableFontFamilyNames()));
         monoFamily = firstInstalled(installed, monoFamily, "Cascadia Mono", "Consolas", "Menlo", "DejaVu Sans Mono");
         sansFamily = firstInstalled(installed, sansFamily, "Segoe UI", "Helvetica Neue", "Inter", "DejaVu Sans");
-        try {
-            // The same look on every OS, so Windows and Mac match.
-            UIManager.setLookAndFeel(UIManager.getCrossPlatformLookAndFeelClassName());
-        } catch (ReflectiveOperationException | UnsupportedLookAndFeelException e) {
-            throw new IllegalStateException("Could not set up the window style", e);
-        }
+        Startup.useSameLookEverywhere();
         apply(PREFS.getBoolean("dark", false));
     }
 
